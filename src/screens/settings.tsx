@@ -1,28 +1,193 @@
 /*
- * Instellingen (ScreenSettings.kt), achter het tandwiel. Voorlopige stub met alleen Weergave en Taal, om het frame te testen.
+ * Instellingen (ScreenSettings.kt), achter het tandwiel: Categorieën, Weergave (thema, dagplanning, lettertype), Taal, Geluid,
+ * Exporteren/Importeren en Herstel en reset. Meldingen (herinneringen, testmelding, toestemmingen, precieze tijden) bestaan
+ * op het web niet en zijn weggelaten; alleen "Geluid bij afvinken" blijft (en Pauze, zolang die vanuit een import aan staat).
  */
+import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
-import { tr } from '../core/i18n'
-import { Card, Heading, LanguageDropdown, RadioLine, Btn } from '../ui'
+import { Json } from '../core/store'
+import { Planner } from '../core/planner'
+import { tr, trn } from '../core/i18n'
+import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn } from '../ui'
+import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, canShareFile, pickTextFile } from './settings-parts'
 
 export function SettingsScreen() {
   const db = AppStore.db; const s = db.settings
-  const theme = (t: string) => { s.theme = t; Ui.commit() }
   return (
     <>
+      <CategoriesCard />
+      <Card>
+        <Heading text={tr('appearance')} />
+        <ThemeChoice cur={s.theme} onPick={v => { s.theme = v; Ui.commit() }} />
+        {/* 5.5: één keuze voor de dagplanning en het lettertype van de namen in Dag */}
+        <Body text={tr('day_planner_view')} size={15} weight={600} style={{ paddingTop: 14, paddingBottom: 6 }} />
+        <div role="radiogroup" aria-label={tr('day_planner_view')} data-testid="dagweergave" style={{ display: 'flex', gap: 6 }}>
+          <Chip text={tr('view_compact')} selected={s.dayView !== 'large'} onClick={() => { s.dayView = 'compact'; Ui.commit() }} />
+          <Chip text={tr('view_large')} selected={s.dayView === 'large'} onClick={() => { s.dayView = 'large'; Ui.commit() }} />
+        </div>
+        <Muted text={tr('only_for_the_day_tab')} size={12} style={{ paddingTop: 4 }} />
+        <Body text={tr('day_planner_font')} size={15} weight={600} style={{ paddingTop: 14, paddingBottom: 6 }} />
+        <FontCards cur={s.dayFont} view={s.dayView} onPick={v => { s.dayFont = v; Ui.commit() }} />
+      </Card>
       <Card>
         <Heading text={tr('language')} />
-        <LanguageDropdown current={db.lang} onPick={l => { s.lang = l; Ui.commit() }} />
+        <LanguageDropdown current={db.lang} onPick={l => { db.setLang(l); Ui.commit() }} />
       </Card>
-      <Card>
-        <RadioLine title="auto" selected={s.theme === 'auto'} onClick={() => theme('auto')} />
-        <RadioLine title="light" selected={s.theme === 'light'} onClick={() => theme('light')} />
-        <RadioLine title="dark" selected={s.theme === 'dark'} onClick={() => theme('dark')} />
-        <div class="flow" style={{ paddingTop: 6 }}>
-          <Btn text="Melding" onClick={() => { Ui.fb = tr('reset_done') }} />
-          <Btn text="Toast" onClick={() => { void Ui.toast(tr('reset_done'), tr('undo')) }} />
-        </div>
-      </Card>
+      <SoundCard />
+      <DataCard />
+      <RestoreCard />
+      <Muted text={'CrossHabit ' + WEB_VERSION} size={12} style={{ textAlign: 'center', padding: '8px 0 16px' }} />
     </>
+  )
+}
+
+/** Op het web alleen het afvinkgeluid (geen meldingen). Pauze alleen als die aan staat (bijv. na een import van de telefoon). */
+function SoundCard() {
+  const db = AppStore.db; const s = db.settings
+  return (
+    <Card>
+      {s.paused && (
+        <SwitchLine title={tr('pause')} desc={tr('a_moment_of_rest_no_notifications')} checked={s.paused} onChange={on => {
+          Planner.setPaused(db, AppStore.rt, on, Date.now()); Ui.commit()
+          Ui.fb = on ? tr('pause_is_on') : tr('reminders_follow_your_plan_again')
+        }} />
+      )}
+      <SwitchLine title={tr('sound_when_ticking_off')} desc={tr('a_short_soft_strike_through_sound')} checked={s.sound} onChange={on => { s.sound = on; Ui.commit() }} />
+    </Card>
+  )
+}
+
+/**
+ * Categorieën: veeg naar rechts = naam inline bewerken (✓ en Annuleren), veeg naar links = knop "Verwijderen".
+ * Bij verwijderen krijgen de habits "Geen categorie"; de habits zelf blijven bestaan (ongedaan maken kan).
+ */
+function CategoriesCard() {
+  const db = AppStore.db
+  const [newName, setNewName] = useState('')
+  const [editId, setEditId] = useState<string | null>(null); const [editName, setEditName] = useState('')
+  const add = () => {
+    if (newName.trim() === '') return
+    if (AppStore.dbRaw.addCategory(newName) != null) { setNewName(''); Ui.commit() } else Ui.fb = tr('that_category_already_exists')
+  }
+  return (
+    <Card>
+      <Heading text={tr('categories')} />
+      <Muted text={tr('tap_the_circle_for_an_icon')} size={12} style={{ paddingBottom: 6 }} />
+      {db.categories.slice().map(c => {
+        const name = c.name(db.lang)
+        if (editId === c.id) {
+          const ok = () => { if (db.renameCategory(c.id, editName)) { setEditId(null); Ui.commit() } else Ui.fb = tr('that_name_already_exists_or_is') }
+          return (
+            <div key={c.id} style={{ padding: '4px 0' }} data-testid="categorie-bewerken">
+              <TextField value={editName} onValue={v => setEditName(v.slice(0, 40))} max={40} label={tr('name')} mic={tr('category_name')} autoFocus radius={10}
+                enterKey="done" onEnter={() => { if (editName.trim() !== '') ok() }} />
+              <div style={{ display: 'flex', gap: 8, paddingTop: 6 }}>
+                <Btn text={'✓  ' + tr('confirm')} primary enabled={editName.trim() !== ''} style={{ flex: '1 1 0' }} onClick={ok} />
+                <Btn text={tr('cancel')} style={{ flex: '1 1 0' }} onClick={() => setEditId(null)} />
+              </div>
+            </div>
+          )
+        }
+        return (
+          <div key={c.id} style={{ padding: '3px 0' }}><SwipeCard deleteLabel={tr('delete_category_0', name)}
+            onEdit={() => { setEditId(c.id); setEditName(name) }}
+            onDelete={() => {
+              const removed = db.deleteCategory(c.id, null); if (!removed) return
+              Ui.resetFilters(c.id); Ui.commit()
+              void Ui.toast(tr('category_0_deleted_its_habits_now', name), tr('undo')).then(acted => {
+                if (acted) { AppStore.dbRaw.undoDeleteCategory(removed); Ui.commit() }
+              })
+            }}>
+            <div data-testid="categorie" style={{ display: 'flex', alignItems: 'center', minHeight: 52, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--line)', padding: '0 12px 0 2px' }}>
+              {/* icoon kiezen (zichtbaar in het filter van de habitlijst) */}
+              <EmojiButton emoji={c.emoji} fallback="" description={tr('icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
+              <Body text={name} size={15} class="grow" style={{ paddingLeft: 2 }} />
+              <Muted text={trn('n_habits', db.categoryUsage(c.id))} size={12} style={{ flex: '0 0 auto', paddingLeft: 8 }} />
+            </div>
+          </SwipeCard></div>
+        )
+      })}
+      <div style={{ display: 'flex', alignItems: 'center', paddingTop: 8 }}>
+        <TextField value={newName} onValue={v => setNewName(v.slice(0, 40))} max={40} placeholder={'+ ' + tr('new_category')} ariaLabel={tr('new_category')}
+          mic={tr('new_category')} radius={10} enterKey="done" onEnter={add} class="grow" />
+        <Btn text="✓" primary enabled={newName.trim() !== ''} label={tr('add_category')} style={{ marginLeft: 6, fontSize: 18 }} onClick={add} />
+      </div>
+    </Card>
+  )
+}
+
+/** Exporteren (downloaden, of delen als de browser dat kan) en importeren (bestand kiezen; Android- en webexports). */
+function DataCard() {
+  const [pending, setPending] = useState<{ text: string; planned: number } | null>(null)
+  const share = canShareFile()
+  return (
+    <Card>
+      <Heading text={tr('export_import')} />
+      <Muted text={tr('includes_habits_categories_people_daily_rhythms')} size={12} style={{ paddingBottom: 8 }} />
+      <div class="flow">
+        <Btn text={tr('export')} testId="exporteren" onClick={downloadExport} />
+        <Btn text={tr('import')} testId="importeren" onClick={() => pickTextFile(text => {
+          const d = text != null ? Json.parseImport(text) : null
+          if (text == null || d == null) Ui.fb = tr('this_file_can_t_be_imported')
+          else setPending({ text, planned: d.habits.filter(h => h.active).length })
+        })} />
+        {share && <Btn text={webText('share')} testId="delen" onClick={() => { void shareExport() }} />}
+      </div>
+      <Muted text={tr('your_data_stays_on_this_device')} size={12} style={{ paddingTop: 8 }} />
+      {pending && (
+        <Dialog onDismiss={() => setPending(null)} testId="import-vraag" buttons={<>
+          <TextBtn text={tr('cancel')} onClick={() => setPending(null)} />
+          <TextBtn text={tr('import')} testId="import-ja" onClick={() => {
+            const t = pending.text; setPending(null)
+            if (AppStore.importText(t)) { Ui.resetFilters(); Ui.fb = tr('imported') } else Ui.fb = tr('this_file_can_t_be_imported')
+          }} />
+        </>}>
+          <div style={{ color: 'var(--ink)' }}>{trn('import_n_planned_habits', pending.planned)}</div>
+        </Dialog>
+      )}
+    </Card>
+  )
+}
+
+/**
+ * 5.4: de oorspronkelijke bekende personen en hun habits terugzetten (eerst een bevestiging).
+ * 5.6: kop "Herstel en reset", met daaronder "Reset naar standaard": alles wissen en opnieuw beginnen zoals bij het eerste gebruik.
+ */
+function RestoreCard() {
+  const [ask, setAsk] = useState(false); const [askReset, setAskReset] = useState(false)
+  return (
+    <Card>
+      <Heading text={tr('default_content')} />
+      <Muted text={tr('regret_changes_to_the_well_known')} size={12} style={{ paddingBottom: 8 }} />
+      <Btn text={tr('restore_default_content')} testId="herstel-knop" onClick={() => setAsk(true)} />
+      <Muted text={tr('reset_explain')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
+      <Btn text={tr('reset_to_default')} testId="reset-knop" onClick={() => setAskReset(true)} />
+      {ask && (
+        <Dialog title={tr('restore_default_content_2')} onDismiss={() => setAsk(false)} testId="herstel-vraag" buttons={<>
+          <TextBtn text={tr('cancel')} onClick={() => setAsk(false)} />
+          <TextBtn text={tr('restore')} testId="herstel-ja" onClick={() => {
+            AppStore.dbRaw.restoreDefaults(); Ui.commit(); setAsk(false); Ui.fb = tr('default_content_restored_your_own_content')
+          }} />
+        </>}>
+          <div style={{ whiteSpace: 'pre-line' }}>{tr('the_original_people_in_inspiration_and')}</div>
+        </Dialog>
+      )}
+      {/* Annuleren is de veilige keuze (ook terugknop, Escape en tikken naast het venster); Resetten staat in rood. */}
+      {askReset && (
+        <Dialog onDismiss={() => setAskReset(false)} testId="reset-vraag"
+          title={<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}><WarningSign size={40} /><span>{tr('reset_title')}</span></div>}
+          buttons={<>
+            <TextBtn text={tr('cancel')} onClick={() => setAskReset(false)} />
+            <TextBtn text={tr('export_first')} testId="reset-exporteren" onClick={downloadExport} />
+            <TextBtn text={tr('reset_button')} color="var(--remove)" testId="reset-ja" onClick={() => {
+              setAskReset(false)
+              AppStore.resetAll(); Ui.resetState(); Ui.commit()
+              Ui.fb = tr('reset_done')            // na de reset: in de (nieuwe) taal van het toestel
+            }} />
+          </>}>
+          <div style={{ whiteSpace: 'pre-line' }}>{tr('reset_body')}</div>
+        </Dialog>
+      )}
+    </Card>
   )
 }
