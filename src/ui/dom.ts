@@ -77,9 +77,13 @@ export function installTouchGuard(): void {
 }
 /** Na een sleep of veeg: de klik die de browser daarna nog stuurt, negeren. */
 export function swallowNextClick(): void {
-  const h = (e: Event) => { e.stopPropagation(); e.preventDefault() }
-  window.addEventListener('click', h, { capture: true, once: true })
-  setTimeout(() => window.removeEventListener('click', h, { capture: true }), 350)
+  // Alleen de klik die bij deze beweging hoort: na een vingerveeg stuurt de browser vaak géén klik,
+  // dus een nieuwe aanraking zet de valstrik meteen uit (anders zou de volgende echte tik verloren gaan).
+  const h = (e: Event) => { e.stopPropagation(); e.preventDefault(); off() }
+  const off = () => { window.removeEventListener('click', h, { capture: true }); window.removeEventListener('pointerdown', off, { capture: true }); clearTimeout(t) }
+  window.addEventListener('click', h, { capture: true })
+  window.addEventListener('pointerdown', off, { capture: true })
+  const t = setTimeout(off, 350)
 }
 /** Afstand voordat een beweging telt (touchSlop van Android ≈ 8dp). */
 export const SLOP = 8

@@ -63,7 +63,7 @@ svg { display: block; }
 
 /* bovenbalk */
 .datebar { display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 6px; min-height: 54px; touch-action: pan-y; }
-.datebar-date { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; }
+.datebar-date { display: flex; align-items: center; min-width: 0; flex: 1 1 0; }
 .datebar-gap { flex: 1 1 0; }
 .datebar-trail { display: flex; align-items: center; flex: 0 0 auto; margin-left: auto; }
 .datebar-chiprow { flex-basis: 100%; display: flex; }
@@ -240,3 +240,6 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+/* lange plaatsaanduiding eindigt op … (zoals Android) */
+.tf input { text-overflow: ellipsis; }

@@ -18,7 +18,7 @@ import {
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
-import { EditHabitLayer } from './people-edit'
+import { openEditHabit } from './habits-edit'
 
 export function PeopleScreen() {
   const db = AppStore.db; void Ui.version.value
@@ -62,7 +62,6 @@ export function PeopleScreen() {
       )} />
       {/* 4.9: zolang je zoekt, blijft de zoekbalk bovenaan staan: genoeg ruimte eronder, ook als er weinig treffers zijn */}
       {(q !== '' || searchFocused) && <div data-testid="zoekruimte" style={{ height: Ui.viewport?.height ?? window.innerHeight }} />}
-      <EditHost />
     </div>
   )
 }
@@ -193,12 +192,5 @@ const IN_HABITS_SEP = '\u00a0\u00a0•\u00a0\u00a0'
 
 /* ---------------- habit bewerken ---------------- */
 
-let setEditId: ((id: string | null) => void) | null = null
-function editHabit(id: string): void { setEditId?.(id) }
-
-/** Eén bewerkvenster voor het hele scherm (blijft staan als de kaart eronder opnieuw tekent). */
-function EditHost() {
-  const [id, setId] = useState<string | null>(null)
-  useEffect(() => { setEditId = setId; return () => { if (setEditId === setId) setEditId = null } }, [])
-  return id == null ? null : <EditHabitLayer key={id} id={id} onClose={() => setId(null)} />
-}
+/** Habit bewerken: dezelfde laag als in Habits (map vooraf gekozen via de gekoppelde habit). */
+function editHabit(id: string): void { openEditHabit(id) }

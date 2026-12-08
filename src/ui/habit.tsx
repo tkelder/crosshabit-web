@@ -38,12 +38,12 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
       border: h.active ? '2.5px solid color-mix(in srgb, var(--acc) 70%, transparent)' : '1px solid var(--line)', ...handle?.style }}>
       <div class="grow">
         <Body text={name} size={15} weight={600} />
-        {h.goal != null && h.goal.trim() !== '' && <div style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '16px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{h.goal}</div>}
+        {h.goal != null && h.goal.trim() !== '' && <div style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '24px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{h.goal}</div>}
         {((line != null && line !== '') || small != null) && (
           <div class="row" style={{ paddingTop: 2 }}>
             {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 11, lineHeight: '12px', paddingRight: 5, opacity: .85, whiteSpace: 'nowrap' }}>{Emoji.show(small, '')}</span>}
             {line != null && line !== '' && <span class={dayTag == null ? 'ellipsis' : undefined} data-testid={dayTag != null ? 'habit-infoline' : undefined}
-              style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '16px', minWidth: 0 }}>{line}</span>}
+              style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '24px', minWidth: 0, whiteSpace: dayTag == null ? 'pre' : 'pre-wrap' }}>{line}</span>}
           </div>
         )}
       </div>
