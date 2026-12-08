@@ -23,7 +23,7 @@ Opbouw: zie [ARCHITECTURE.md](ARCHITECTURE.md). De teksten (5 talen) in `src/i18
 ## Publiceren op GitHub Pages
 ```bash
 scripts/deploy.sh                 # bouwt en zet dist/ op de branch gh-pages
-git push -f origin gh-pages
+git push origin gh-pages
 ```
 Eenmalig in de repo: *Settings → Pages → Build and deployment → Deploy from a branch → `gh-pages` / `(root)`*.
 De site gebruikt relatieve paden, dus hij werkt onder elk adres (bijv. `…github.io/crosshabit-web/`).
