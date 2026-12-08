@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# schermafbeeldingen van scripts/shot.mjs
+shots
