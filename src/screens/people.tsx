@@ -1,9 +1,204 @@
 /*
- * Tabblad Inspiratie (ScreenPeople.kt). Voorlopige stub.
+ * Tabblad Inspiratie (ScreenPeople.kt): bekende en eigen personen met hun habits. Maakt nooit meldingen.
+ * 5.1: één compacte kopregel: zoekbalk, sorteericoon en de plusknop. 5.6: meerdere personen tegelijk open; blijft open bij
+ * wisselen van tabblad (Ui.openPersons). 4.9: het dagschema blijft bewaard maar wordt niet getoond; alleen de habits.
  */
-import { Card, Muted } from '../ui'
+import type { JSX } from 'preact'
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { AppStore, Ui } from '../state'
+import type { Habit, Person } from '../core/model'
 import { tr } from '../core/i18n'
+import { personMatches } from '../core/search'
+import { HabitLinks } from '../core/links'
+import { planLabel } from '../core/labels'
+import { DEFAULT_PERSON_ICON } from '../core/content'
+import {
+  AddHabitButton, Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, RoundAddButton, SearchField, SortIcon, SwipeCard,
+  TextField, openSpotlight, scrollElementToTop,
+} from '../ui'
+import type { DragHandle } from '../ui'
+import { LibraryToggle } from './people-library'
+import { EditHabitLayer } from './people-edit'
 
 export function PeopleScreen() {
-  return <Card><Muted text={tr('inspiration')} /></Card>
+  const db = AppStore.db; void Ui.version.value
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)              // inline: alleen naam en rol
+  const [query, setQuery] = useState('')
+  const [searchFocused, setSearchFocused] = useState(false)
+  const [showHint] = useState(() => DeviceHints.firstOpenings('hint-people'))   // eigen teller, los van die in Habits
+  const q = query.trim()
+  const shown = db.sortedPersons(q === '' ? [...db.persons] : db.persons.filter(p => personMatches(p, q, db.lang)))
+  // de volgorde komt uit het sorteermenu; 5.2: bij "Handmatig" (en niet tijdens zoeken) versleep je personen zelf
+  const reorder = (from: number, to: number) => { if (AppStore.dbRaw.settings.personSort === 'manual' && q === '') { AppStore.dbRaw.movePerson(from, to); Ui.commit() } }
+  return (
+    <div data-testid="personen">
+      <div class="row" style={{ width: '100%', paddingBottom: 8 }}>
+        <PeopleSearch query={query} onQuery={setQuery} onFocus={setSearchFocused} />
+        <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
+        <RoundAddButton description={tr('add_a_person')} onClick={() => setAdding(true)} />
+      </div>
+      {/* nieuwe persoon: dezelfde compacte rij als bewerken, direct onder de kopregel; daarna habits in de kaart zelf */}
+      {adding && (
+        <div style={{ paddingBottom: 8 }}>
+          <NameRoleEditor initName="" initRole="" onCancel={() => setAdding(false)} onSave={(name, role) => {
+            const pr = db.addPerson(name, []); db.setPersonNameAndRole(pr.id, name, role); Ui.commit()
+            setAdding(false); Ui.setPersonOpen(pr.id, true)
+            Ui.fb = tr('0_is_at_the_top_add', name)
+          }} />
+        </div>
+      )}
+      {db.persons.length === 0
+        ? (!adding && <Muted text={tr('no_people_yet_tap_the_plus')} size={13} style={{ paddingLeft: 4, paddingBottom: 8 }} />)
+        : (showHint && <Muted text={tr('tap_a_person_for_the_habits')} size={12} style={{ paddingBottom: 8 }} />)}
+      {q !== '' && shown.length === 0 && <Muted text={tr('no_people_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
+      <ReorderColumn items={shown} keyOf={p => p.id} onMove={reorder} render={(person, _dragging, handle) => (
+        <PersonCard person={person} isOpen={Ui.isPersonOpen(person.id)} isEditing={editing === person.id} handle={q === '' ? handle : undefined}
+          onToggle={() => Ui.togglePerson(person.id)} onEdit={() => setEditing(person.id)} onEditDone={() => setEditing(null)}
+          onDelete={() => {
+            const d = AppStore.dbRaw; const name = person.name(d.lang); const removed = d.deletePerson(person.id); if (removed == null) return; Ui.commit()
+            void Ui.toast(tr('0_deleted_2', name), tr('undo')).then(undo => { if (undo) { AppStore.dbRaw.undoDeletePerson(removed); Ui.commit() } })
+          }} />
+      )} />
+      {/* 4.9: zolang je zoekt, blijft de zoekbalk bovenaan staan: genoeg ruimte eronder, ook als er weinig treffers zijn */}
+      {(q !== '' || searchFocused) && <div data-testid="zoekruimte" style={{ height: Ui.viewport?.height ?? window.innerHeight }} />}
+      <EditHost />
+    </div>
+  )
+}
+
+/* ---------------- zoekbalk ---------------- */
+
+/** Zoekbalk in de kopregel: zelfde stijl als het zoekveld in Habits. Schuift bij focus (en bij leeg ↔ niet leeg) naar boven. */
+function PeopleSearch({ query, onQuery, onFocus }: { query: string; onQuery: (v: string) => void; onFocus: (f: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null); const input = useRef<HTMLInputElement>(null)
+  const empty = query === ''
+  useEffect(() => {
+    const t = setTimeout(() => { if (box.current && document.activeElement === input.current) scrollElementToTop(box.current, 8) }, 60)
+    return () => clearTimeout(t)
+  }, [empty])
+  return (
+    <div ref={box} class="grow">
+      {/* placeholder op één regel met … (maxLines = 1, Ellipsis) */}
+      <style>{'.people-search input { text-overflow: ellipsis; }'}</style>
+      <SearchField class="people-search" value={query} onValue={onQuery} max={60} placeholder={tr('search_people')} inputRef={input} onFocusChange={onFocus} />
+    </div>
+  )
+}
+
+/* ---------------- naam en rol ---------------- */
+
+/** Compacte bewerking van alleen naam en rol, met ✓ (bevestigen) en Annuleren. Ook voor een nieuwe persoon. */
+function NameRoleEditor({ initName, initRole, onCancel, onSave }: { initName: string; initRole: string; onCancel: () => void; onSave: (name: string, role: string) => void }) {
+  const [name, setName] = useState(initName); const [role, setRole] = useState(initRole)
+  return (
+    <div style={{ width: '100%' }}>
+      <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} />
+      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} style={{ marginTop: 6 }} />
+      <div class="row" style={{ paddingTop: 6, gap: 8 }}>
+        <Btn text={'✓  ' + tr('confirm')} primary enabled={name.trim() !== ''} class="grow" onClick={() => onSave(name.trim(), role.trim())} />
+        <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- persoonskaart ---------------- */
+
+function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEditDone, onDelete }: {
+  person: Person; isOpen: boolean; isEditing: boolean; handle?: DragHandle; onToggle: () => void; onEdit: () => void; onEditDone: () => void; onDelete: () => void }) {
+  const db = AppStore.db; const name = person.name(db.lang); const about = person.about(db.lang); const emoji = person.emoji()
+  const habits = person.habitIds.map(id => db.habit(id)).filter((h): h is Habit => h != null)
+  return (
+    <div data-testid="persoon-kaart" style={{ width: '100%', marginBottom: 10, borderRadius: 14, background: 'var(--surface)', border: '1px solid var(--line)', overflow: 'hidden' }}>
+      {isEditing
+        ? (
+          <div style={{ padding: 12 }}>
+            <NameRoleEditor initName={name} initRole={about} onCancel={onEditDone} onSave={(n, r) => { db.setPersonNameAndRole(person.id, n, r); Ui.commit(); onEditDone() }} />
+          </div>
+        )
+        // veeg op de kop (naam + rol): → alleen naam en rol bewerken, ← knop "Verwijderen"
+        : (
+          <SwipeCard onEdit={onEdit} onDelete={onDelete} deleteLabel={tr('delete_0', name)}>
+            {/* de hele kop is aan te tikken; de schermlezer krijgt de knop (met uitgeklapt/ingeklapt) op naam en rol, los van de icoonknop */}
+            <div {...(handle as JSX.HTMLAttributes<HTMLDivElement>)} data-testid="persoon-kop" onClick={onToggle}
+              class="row" style={{ width: '100%', background: 'var(--surface)', padding: '8px 6px', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', ...handle?.style }}>
+              <span onClick={e => e.stopPropagation()} style={{ display: 'flex', flex: '0 0 auto' }}>
+                <EmojiButton emoji={emoji} fallback={DEFAULT_PERSON_ICON} description={emoji === '' ? tr('choose_icon_for_0', name) : tr('icon_0', emoji)} size={40} clearable
+                  onPick={e => { db.setPersonEmoji(person.id, e); Ui.commit() }} />
+              </span>
+              <div class="grow row" role="button" tabIndex={0} aria-expanded={isOpen}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onToggle() } }}>
+                <div class="grow" style={{ paddingLeft: 6 }}>
+                  <Body text={name} size={17} weight={700} />
+                  {about !== '' && <Muted text={about} size={13} />}
+                </div>
+                {/* ▴/▾ (16sp in Roboto is een klein driehoekje; het weblettertype tekent hem groter, dus kleiner gezet) */}
+                <span aria-hidden="true" style={{ color: 'var(--muted)', fontSize: 11, lineHeight: '16px', paddingRight: 8, flex: '0 0 auto' }}>{isOpen ? '▴' : '▾'}</span>
+              </div>
+            </div>
+          </SwipeCard>
+        )}
+      {isOpen && (
+        <>
+          <div style={{ width: '100%', height: 1, background: 'var(--line)' }} />{/* dun lijntje: alleen de kop is horizontaal veegbaar */}
+          <div style={{ padding: '8px 12px 12px' }}>
+            <Legend text={tr('habits')} />
+            <ReorderColumn items={habits} keyOf={h => h.id} onMove={(from, to) => { AppStore.dbRaw.movePersonHabit(person.id, from, to); Ui.commit() }}
+              render={(h, _d, dragHandle) => (
+                // veeg → bewerken, ← verwijderen (met Ongedaan maken); een kopie in Habits blijft gewoon staan. Lang indrukken = slepen
+                <PersonHabitRow h={h} handle={dragHandle} onEdit={() => editHabit(h.id)} onDelete={() => {
+                  const d = AppStore.dbRaw; const hn = h.name(d.lang); const pn = person.name(d.lang)
+                  const removed = d.deleteHabit(h.id); if (removed == null) return; Ui.commit()
+                  void Ui.toast(tr('0_deleted_from_1', hn, pn), tr('undo')).then(undo => {
+                    if (undo && AppStore.dbRaw.canUndoDelete(removed)) { AppStore.dbRaw.undoDelete(removed); Ui.commit() }
+                  })
+                }} />
+              )} />
+            {/* 5.5: kiezen uit Habits koppelt de habit aan deze persoon (meteen het vinkje); dubbel koppelen kan niet */}
+            <AddHabitButton onClick={() => openSpotlight(id => HabitLinks.isAtPerson(AppStore.dbRaw, person.id, id),
+              h => { HabitLinks.addToPerson(AppStore.dbRaw, person.id, h.id); Ui.commit() },
+              n => { AppStore.dbRaw.addHabitForPerson(person.id, n, null); Ui.commit() })} />
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Habit bij een persoon (4.9). 5.4: de boekjesknop met een klein groen + zet hem in Habits (alleen als hij daar nog niet staat);
+ * staat hij al in Habits, dan staat er op dezelfde plek een klein vinkje: alleen een teken, niet aan te tikken.
+ * Uit Habits halen gaat in Habits zelf (veeg ←); dan komt het + vanzelf terug. De habit bij de persoon blijft altijd staan.
+ */
+function PersonHabitRow({ h, handle, onEdit, onDelete }: { h: Habit; handle: DragHandle; onEdit: () => void; onDelete: () => void }) {
+  const db = AppStore.db; const name = h.name(db.lang)
+  const copy = HabitLinks.libraryHabitOf(db, h.id)
+  return (
+    <HabitRow h={h} handle={handle} bg="var(--bg)" showPlan={false} onEdit={onEdit} onDelete={onDelete} deleteLabel={tr('delete_0', name)} style={{ marginBottom: 6 }}
+      // 5.6.1: tijd en dagen blijven altijd staan; staat de habit in Habits, dan rechts daarvan "•  In Habits" (alleen een status, geen knop)
+      subline={planLabel(h, db.lang) + (copy != null ? IN_HABITS_SEP + tr('in_habits') : '')}
+      trailing={
+        <LibraryToggle inLibrary={copy != null} addLabel={tr('add_0_to_habits', name)} presentLabel={tr('0_is_in_your_habits_library', name)} onAdd={() => {
+          const d = AppStore.dbRaw; const n = d.habits.length; HabitLinks.addToLibrary(d, h.id); Ui.commit()
+          // 5.4: geen melding bovenaan (die liet het scherm verspringen); een korte melding onderin. Bestond hij al, dan alleen het vinkje.
+          if (d.habits.length > n) { Ui.circle(1); void Ui.toast(tr('habit_added_to_your_habits_library')) }   // 5.5: handgetekende groene cirkel om Habits
+        }} />
+      } />
+  )
+}
+
+/** "  •  " zoals in Kotlin; harde spaties, want HTML voegt gewone spaties samen (de regel in HabitRow heeft geen white-space: pre). */
+const IN_HABITS_SEP = '\u00a0\u00a0•\u00a0\u00a0'
+
+/* ---------------- habit bewerken ---------------- */
+
+let setEditId: ((id: string | null) => void) | null = null
+function editHabit(id: string): void { setEditId?.(id) }
+
+/** Eén bewerkvenster voor het hele scherm (blijft staan als de kaart eronder opnieuw tekent). */
+function EditHost() {
+  const [id, setId] = useState<string | null>(null)
+  useEffect(() => { setEditId = setId; return () => { if (setEditId === setId) setEditId = null } }, [])
+  return id == null ? null : <EditHabitLayer key={id} id={id} onClose={() => setId(null)} />
 }
