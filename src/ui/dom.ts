@@ -104,15 +104,41 @@ export const Feedback = {
       if (!Ctx) return
       audio = audio ?? new Ctx(); const ac = audio
       if (ac.state === 'suspended') void ac.resume()
-      const dur = 0.16, n = Math.floor(ac.sampleRate * dur)
-      const buf = ac.createBuffer(1, n, ac.sampleRate); const d = buf.getChannelData(0)
-      for (let i = 0; i < n; i++) { const t = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.sin(t * 60)) }
-      const src = ac.createBufferSource(); src.buffer = buf
-      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 0.8
-      const g = ac.createGain(); g.gain.value = 0.25
-      src.connect(bp).connect(g).connect(ac.destination); src.start()
+      penStroke(ac, ac.currentTime + 0.01)
     } catch { /* geen geluid */ }
   },
+}
+
+/**
+ * Penstreek op papier: roze ruis (zachter dan witte) met korrel van de papiervezels, gefilterd tot het schuren van een
+ * penpunt (ca. 1–6 kHz), met een toonhoogte die licht oploopt terwijl de streek versnelt. Zacht in- en uitfaden, zodat er
+ * geen klik te horen is. Los gehouden van Feedback zodat het ook in een OfflineAudioContext te maken is (beluisteren/testen).
+ */
+export function penStroke(ac: BaseAudioContext, at: number, volume = 0.22): void {
+  const dur = 0.3, sr = ac.sampleRate, n = Math.floor(sr * dur)
+  const buf = ac.createBuffer(1, n, sr); const d = buf.getChannelData(0)
+  let b0 = 0, b1 = 0, b2 = 0, grain = 1, target = 1
+  for (let i = 0; i < n; i++) {
+    const w = Math.random() * 2 - 1
+    b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913
+    const pink = (b0 + b1 + b2 + w * 0.1848) * 0.2
+    if (i % Math.floor(sr / 180) === 0) target = 0.55 + Math.random() * 0.9      // vezels: ~180 korrels per seconde
+    grain += (target - grain) * 0.004
+    d[i] = pink * grain
+  }
+  const src = ac.createBufferSource(); src.buffer = buf
+  const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; hp.Q.value = 0.5
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9
+  bp.frequency.setValueAtTime(2300, at); bp.frequency.linearRampToValueAtTime(3600, at + dur * 0.8)
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500
+  const g = ac.createGain()
+  g.gain.setValueAtTime(0.0001, at)
+  g.gain.exponentialRampToValueAtTime(volume, at + 0.03)                           // zachte aanzet van de pen
+  g.gain.setValueAtTime(volume, at + dur * 0.55)
+  g.gain.linearRampToValueAtTime(volume * 0.7, at + dur * 0.75)
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur)                            // pen loskomen, zonder klik
+  src.connect(hp).connect(bp).connect(lp).connect(g).connect(ac.destination)
+  src.start(at); src.stop(at + dur + 0.02)
 }
 
 /* ---------------- DeviceHints ---------------- */
@@ -154,7 +180,7 @@ export function appleWebKit(): boolean {
   return /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua)
 }
 
-function nativePicker(kind: 'time' | 'date', value: string, onPick: (v: string) => void): boolean {
+function nativePicker(kind: 'date', value: string, onPick: (v: string) => void): boolean {
   if (appleWebKit()) return false
   const inp = document.createElement('input')
   inp.type = kind; inp.value = value; inp.className = 'hidden-picker'; inp.tabIndex = -1
@@ -170,7 +196,8 @@ function nativePicker(kind: 'time' | 'date', value: string, onPick: (v: string) 
 /** Tijdkiezer (24-uurs): start bij [initial] of 09:00; [onPick] krijgt "HH:mm". Aanroepen vanuit een tik. */
 export function pickTime(initial: string | null | undefined, onPick: (hm: string) => void): void {
   const v = initial != null && HM_RE.test(initial) ? initial : '09:00'
-  if (nativePicker('time', v, onPick)) return
+  // Altijd de eigen kiezer (uren en minuten): de tijdkiezer van de browser werkt niet overal (Firefox op de computer,
+  // Vivaldi op Android, iPhone), en zo ziet hij er in elke browser hetzelfde uit.
   pickerFallback.ask?.({ kind: 'time', value: v, onPick })
 }
 /** Datumkiezer: [initial] = "yyyy-MM-dd"; [onPick] krijgt dezelfde vorm. */

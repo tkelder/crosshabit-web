@@ -25,6 +25,9 @@ export function PeopleScreen() {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)              // inline: alleen naam en rol
   const [query, setQuery] = useState('')
+  // tijdens zoeken staan de treffers uitgeklapt; wat je dan zelf inklapt, onthouden we tot de zoekterm verandert
+  const [foldedInSearch, setFoldedInSearch] = useState<ReadonlySet<string>>(new Set())
+  const onQuery = (v: string) => { setQuery(v); setFoldedInSearch(new Set()) }
   const [searchFocused, setSearchFocused] = useState(false)
   const [showHint] = useState(() => DeviceHints.firstOpenings('hint-people'))   // eigen teller, los van die in Habits
   const q = query.trim()
@@ -34,7 +37,7 @@ export function PeopleScreen() {
   return (
     <div data-testid="personen">
       <div class="row" style={{ width: '100%', paddingBottom: 8 }}>
-        <PeopleSearch query={query} onQuery={setQuery} onFocus={setSearchFocused} />
+        <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
         <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
         <RoundAddButton description={tr('add_a_person')} onClick={() => setAdding(true)} />
       </div>
@@ -53,8 +56,11 @@ export function PeopleScreen() {
         : (showHint && <Muted text={tr('tap_a_person_for_the_habits')} size={12} style={{ paddingBottom: 8 }} />)}
       {q !== '' && shown.length === 0 && <Muted text={tr('no_people_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
       <ReorderColumn items={shown} keyOf={p => p.id} onMove={reorder} render={(person, _dragging, handle) => (
-        <PersonCard person={person} isOpen={Ui.isPersonOpen(person.id)} isEditing={editing === person.id} handle={q === '' ? handle : undefined}
-          onToggle={() => Ui.togglePerson(person.id)} onEdit={() => setEditing(person.id)} onEditDone={() => setEditing(null)}
+        <PersonCard person={person} isOpen={q !== '' ? !foldedInSearch.has(person.id) : Ui.isPersonOpen(person.id)} isEditing={editing === person.id} handle={q === '' ? handle : undefined}
+          onToggle={() => {
+            if (q === '') { Ui.togglePerson(person.id); return }
+            const n = new Set(foldedInSearch); if (n.has(person.id)) n.delete(person.id); else n.add(person.id); setFoldedInSearch(n)
+          }} onEdit={() => setEditing(person.id)} onEditDone={() => setEditing(null)}
           onDelete={() => {
             const d = AppStore.dbRaw; const name = person.name(d.lang); const removed = d.deletePerson(person.id); if (removed == null) return; Ui.commit()
             void Ui.toast(tr('0_deleted_2', name), tr('undo')).then(undo => { if (undo) { AppStore.dbRaw.undoDeletePerson(removed); Ui.commit() } })

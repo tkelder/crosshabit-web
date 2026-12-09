@@ -8,6 +8,7 @@
  * - De geneste klassen van Db (TodayParts, Removed, RemovedTask, RemovedCategory, RemovedPerson, MonthRow) staan los op het hoogste niveau.
  */
 import { I18n, LANG_KEYS, trl } from './i18n'
+import { OLD_GOALS } from './oldgoals'
 import { ALL_DAYS, HM_RE, addDaysKey, toMin, hmFromMin, validHm, weekday as weekdayOf, zonedEpoch, localZone } from './dates'
 import {
   STD_CATEGORIES, STD_HABITS, STD_PEOPLE, STD_FOLDERS, PERSON_REC, OLD_ICONS_54, STD_SORT_KEYS,
@@ -441,6 +442,10 @@ export class Db {
       s.goalsFromHints = true
       this.habits.forEach(h => { if (h.goal == null && h.customName == null) h.goal = stdHabit(h.key)?.hint.of(this.lang) ?? null })
     }
+    // web 12-2026: een Doel dat nog letterlijk de oude standaardtekst is (vaak een moment), wordt het nieuwe doel; ook na import van Android
+    const newGoal = (h: Habit) => { const old = h.key != null && h.customName == null ? OLD_GOALS[h.key] : undefined
+      if (old && h.goal != null && old.includes(h.goal)) h.goal = stdHabit(h.key)?.hint.of(this.lang) ?? h.goal }
+    this.habits.forEach(newGoal); this.archive.forEach(a => newGoal(a.habit))
     if (!s.todayZones) {              // 3.8: zonder tijdstip boven of onder het kader
       s.todayZones = true; let timedSeen = false
       this.habits.forEach(h => { if (h.active) { if (h.times.length > 0) timedSeen = true; else h.below = timedSeen } })

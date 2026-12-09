@@ -18,6 +18,11 @@ export const WEB_VERSION = '5.6.2 (web)'
  */
 const WEB_TEXT: Record<string, Record<string, string>> = {
   share: { nl: 'Delen', en: 'Share', de: 'Teilen', fr: 'Partager', es: 'Compartir' },
+  share_failed: {
+    nl: 'Delen lukt niet in deze browser. Gebruik Exporteren.', en: "Sharing doesn't work in this browser. Use Export.",
+    de: 'Teilen klappt in diesem Browser nicht. Nutze Exportieren.', fr: 'Le partage ne fonctionne pas dans ce navigateur. Utilise Exporter.',
+    es: 'Compartir no funciona en este navegador. Usa Exportar.',
+  },
   hours: { nl: 'Uren', en: 'Hours', de: 'Stunden', fr: 'Heures', es: 'Horas' },
   minutes: { nl: 'Minuten', en: 'Minutes', de: 'Minuten', fr: 'Minutes', es: 'Minutos' },
   cal_title: { nl: 'Herinneringen in je agenda', en: 'Reminders in your calendar', de: 'Erinnerungen im Kalender', fr: 'Rappels dans ton agenda', es: 'Recordatorios en tu calendario' },
@@ -194,10 +199,6 @@ function fileName(): string {
   const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
   return `crosshabit-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
 }
-function exportFile(): File | null {
-  try { return new File([AppStore.exportText()], fileName(), { type: 'application/json' }) } catch { return null }
-}
-
 /** Export als bestand downloaden (Blob + <a download>), hetzelfde JSON als de Android-app. */
 export function downloadExport(): void {
   try {
@@ -210,21 +211,26 @@ export function downloadExport(): void {
   } catch { Ui.fb = tr('saving_failed') }
 }
 
-/** Kan deze browser een bestand delen (Web Share met bestanden)? */
+/** Heeft deze browser een deelmenu (Web Share)? Zo niet, dan geen knop "Delen" (anders doet hij hetzelfde als Exporteren). */
 export function canShareFile(): boolean {
-  try {
-    const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-    if (typeof n.share !== 'function' || typeof n.canShare !== 'function') return false
-    const f = new File(['{}'], 'x.json', { type: 'application/json' })
-    return n.canShare({ files: [f] })
-  } catch { return false }
+  try { return typeof navigator.share === 'function' } catch { return false }
 }
 
-/** Export delen (bijv. naar Drive, mail of de telefoon zelf). Annuleren = niets. */
+/**
+ * Export delen via het deelmenu van het toestel (bijv. Signal, mail, Drive). Nooit stilletjes downloaden: dat is Exporteren.
+ * Volgorde: als .json-bestand; mag dat niet (Chrome op Android deelt geen JSON-bestanden), als .txt-bestand met dezelfde
+ * inhoud (Importeren leest beide); kan ook dat niet, dan de tekst zelf. Annuleren = niets.
+ */
 export async function shareExport(): Promise<void> {
-  const f = exportFile(); if (!f) { Ui.fb = tr('saving_failed'); return }
-  try { await navigator.share({ files: [f], title: f.name }) }
-  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') downloadExport() }
+  const text = AppStore.exportText(); const name = fileName()
+  const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  const can = (d: ShareData) => { try { return typeof n.canShare !== 'function' || n.canShare(d) } catch { return false } }
+  const files = (type: string, nm: string): ShareData | null => { try { return { files: [new File([text], nm, { type })], title: nm } } catch { return null } }
+  const options = [files('application/json', name), files('text/plain', name.replace(/\.json$/, '.txt')), { title: name, text }]
+  const data = options.find((d): d is ShareData => d != null && can(d))
+  if (!data) { Ui.fb = webText('share_failed'); return }
+  try { await navigator.share(data) }
+  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed') }
 }
 
 /* ---------------- herinneringen als agendabestand ---------------- */

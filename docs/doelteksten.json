@@ -1,0 +1,821 @@
+{
+ "_uitleg": "Doelteksten van de standaardhabits (sleutel = i18n-sleutel, gelijk in web en Android). Bron: src/i18n/*.json van crosshabit-web. Android kan deze waarden overnemen in zijn eigen catalogi.",
+ "goals": {
+  "c_before_you_open_your_email": {
+   "habit": "w01",
+   "nl": "Elke werkdag eerst aan je belangrijkste taak werken.",
+   "en": "Work on your most important task first, every workday.",
+   "de": "Jeden Arbeitstag zuerst an deiner wichtigsten Aufgabe arbeiten.",
+   "fr": "Avancer d'abord sur ta tâche principale, chaque jour de travail.",
+   "es": "Dedicarte primero a tu tarea más importante cada día laborable."
+  },
+  "c_stand_up_stretch_look_outside": {
+   "habit": "w02",
+   "nl": "Elk werkuur minimaal vijf minuten pauze nemen.",
+   "en": "Take at least a five-minute break every working hour.",
+   "de": "Jede Arbeitsstunde mindestens fünf Minuten Pause machen.",
+   "fr": "Faire au moins cinq minutes de pause par heure de travail.",
+   "es": "Hacer al menos cinco minutos de pausa por cada hora de trabajo."
+  },
+  "c_fifteen_minutes_is_enough": {
+   "habit": "w03",
+   "nl": "Elke werkdag 15 minuten je inbox opruimen.",
+   "en": "Spend 15 minutes tidying your inbox every workday.",
+   "de": "Jeden Arbeitstag 15 Minuten dein Postfach aufräumen.",
+   "fr": "Ranger ta boîte mail 15 minutes chaque jour de travail.",
+   "es": "Ordenar tu bandeja de entrada 15 minutos cada día laborable."
+  },
+  "c_three_things_on_a_note": {
+   "habit": "w04",
+   "nl": "Elke werkdag afsluiten met drie prioriteiten voor morgen.",
+   "en": "End each workday with three priorities for tomorrow.",
+   "de": "Jeden Arbeitstag mit drei Prioritäten für morgen abschließen.",
+   "fr": "Finir chaque journée de travail avec trois priorités pour demain.",
+   "es": "Cerrar cada jornada con tres prioridades para mañana."
+  },
+  "c_a_real_break_for_a_moment": {
+   "habit": "w05",
+   "nl": "Elke werkdag lunchen weg van je bureau en scherm.",
+   "en": "Have lunch away from your desk and screen every workday.",
+   "de": "Jeden Arbeitstag weg von Schreibtisch und Bildschirm essen.",
+   "fr": "Déjeuner loin de ton bureau et de l'écran chaque jour de travail.",
+   "es": "Comer lejos de tu escritorio y tu pantalla cada día laborable."
+  },
+  "c_switch_them_off_for_a_while": {
+   "habit": "w06",
+   "nl": "Dagelijks minimaal één uur zonder meldingen werken.",
+   "en": "Work at least one hour a day without notifications.",
+   "de": "Täglich mindestens eine Stunde ohne Benachrichtigungen arbeiten.",
+   "fr": "Travailler au moins une heure par jour sans notifications.",
+   "es": "Trabajar al menos una hora al día sin notificaciones."
+  },
+  "c_look_around_carefully_first": {
+   "habit": "v01",
+   "nl": "Elke vakantiedag één foto maken waar je trots op bent.",
+   "en": "Take one photo you're proud of each day of your trip.",
+   "de": "An jedem Urlaubstag ein Foto machen, auf das du stolz bist.",
+   "fr": "Prendre chaque jour de vacances une photo qui te plaît vraiment.",
+   "es": "Hacer cada día de vacaciones una foto que te encante."
+  },
+  "c_a_street_a_path_or_a": {
+   "habit": "v02",
+   "nl": "Elke vakantiedag minimaal één nieuwe plek ontdekken.",
+   "en": "Discover at least one new place each day of your holiday.",
+   "de": "An jedem Urlaubstag mindestens einen neuen Ort entdecken.",
+   "fr": "Découvrir au moins un nouvel endroit chaque jour de vacances.",
+   "es": "Descubrir al menos un lugar nuevo cada día de vacaciones."
+  },
+  "c_what_do_you_want_to_remember": {
+   "habit": "v03",
+   "nl": "Elke vakantiedag een paar regels in je reisdagboek schrijven.",
+   "en": "Write a few lines in your travel journal each day of your trip.",
+   "de": "An jedem Urlaubstag ein paar Zeilen ins Reisetagebuch schreiben.",
+   "fr": "Écrire quelques lignes dans ton carnet de voyage chaque jour.",
+   "es": "Escribir unas líneas en tu diario de viaje cada día."
+  },
+  "c_sea_lake_or_river": {
+   "habit": "v04",
+   "nl": "Elke vakantiedag minimaal een halfuur bij het water zijn.",
+   "en": "Spend at least half an hour by the water each holiday day.",
+   "de": "An jedem Urlaubstag mindestens eine halbe Stunde am Wasser sein.",
+   "fr": "Passer au moins une demi-heure au bord de l'eau chaque jour.",
+   "es": "Pasar al menos media hora junto al agua cada día de vacaciones."
+  },
+  "c_you_re_on_holiday": {
+   "habit": "v05",
+   "nl": "Elke vakantiedag op je eigen ritme wakker worden, zonder wekker.",
+   "en": "Wake up at your own pace, without an alarm, every holiday day.",
+   "de": "Jeden Urlaubstag im eigenen Rhythmus ohne Wecker aufwachen.",
+   "fr": "Te réveiller à ton rythme, sans réveil, chaque jour de vacances.",
+   "es": "Despertarte a tu ritmo, sin alarma, cada día de vacaciones."
+  },
+  "c_leave_it_in_your_room": {
+   "habit": "v06",
+   "nl": "Je vakantieochtenden telefoonvrij houden.",
+   "en": "Keep your holiday mornings phone-free.",
+   "de": "Deine Urlaubsmorgen ohne Handy verbringen.",
+   "fr": "Passer tes matinées de vacances sans téléphone.",
+   "es": "Pasar las mañanas de vacaciones sin el móvil."
+  },
+  "c_gently_and_at_your_own_pace": {
+   "habit": "s01",
+   "nl": "Rustige yoga doen, minimaal tien minuten per keer.",
+   "en": "Do calm yoga for at least ten minutes each time.",
+   "de": "Ruhiges Yoga machen, mindestens zehn Minuten am Stück.",
+   "fr": "Faire du yoga doux, au moins dix minutes à chaque fois.",
+   "es": "Hacer yoga suave, al menos diez minutos cada vez."
+  },
+  "c_plan_it_into_your_day_or": {
+   "habit": "s02",
+   "nl": "Regelmatig ontspannen onder je infrarooddeken.",
+   "en": "Relax regularly under your infrared blanket.",
+   "de": "Regelmäßig unter deiner Infrarotdecke entspannen.",
+   "fr": "Te détendre régulièrement sous ta couverture infrarouge.",
+   "es": "Relajarte con regularidad bajo tu manta de infrarrojos."
+  },
+  "c_a_few_pages_on_the_sofa": {
+   "habit": "s03",
+   "nl": "Elke dag minimaal een paar bladzijden in een boek lezen.",
+   "en": "Read at least a few pages of a book every day.",
+   "de": "Jeden Tag mindestens ein paar Seiten in einem Buch lesen.",
+   "fr": "Lire au moins quelques pages d'un livre chaque jour.",
+   "es": "Leer al menos unas páginas de un libro cada día."
+  },
+  "c_no_hurry_and_no_phone": {
+   "habit": "s04",
+   "nl": "Helemaal ontspannen in een warm bad, zonder haast of telefoon.",
+   "en": "Fully unwind in a warm bath, without rushing or your phone.",
+   "de": "Im warmen Bad ganz entspannen, ohne Eile und ohne Handy.",
+   "fr": "Te détendre dans un bain chaud, sans te presser ni téléphone.",
+   "es": "Relajarte del todo en un baño caliente, sin prisa ni móvil."
+  },
+  "c_slowly_in_and_out": {
+   "habit": "s05",
+   "nl": "Elke dag vijf minuten rustig ademhalen.",
+   "en": "Breathe calmly for five minutes every day.",
+   "de": "Jeden Tag fünf Minuten ruhig atmen.",
+   "fr": "Respirer calmement cinq minutes par jour.",
+   "es": "Respirar con calma cinco minutos al día."
+  },
+  "c_twenty_minutes_with_your_eyes_closed": {
+   "habit": "s06",
+   "nl": "Opladen met een powernap van maximaal twintig minuten.",
+   "en": "Recharge with a power nap of no more than twenty minutes.",
+   "de": "Mit einem Powernap von höchstens zwanzig Minuten auftanken.",
+   "fr": "Te ressourcer avec une sieste de vingt minutes maximum.",
+   "es": "Recargar energía con una siesta de veinte minutos como máximo."
+  },
+  "c_just_sit_and_taste_for_a": {
+   "habit": "s07",
+   "nl": "Elke dag één kop thee drinken zonder scherm erbij.",
+   "en": "Drink one cup of tea a day without a screen.",
+   "de": "Jeden Tag eine Tasse Tee ohne Bildschirm trinken.",
+   "fr": "Boire chaque jour une tasse de thé sans écran.",
+   "es": "Tomar cada día una taza de té sin pantallas."
+  },
+  "c_lying_down_with_your_eyes_closed": {
+   "habit": "s08",
+   "nl": "Dagelijks 15 minuten ontspannen bij muziek of een luisterboek.",
+   "en": "Relax for 15 minutes a day with music or an audiobook.",
+   "de": "Täglich 15 Minuten bei Musik oder einem Hörbuch entspannen.",
+   "fr": "Te détendre 15 minutes par jour avec de la musique ou un livre audio.",
+   "es": "Relajarte 15 minutos al día con música o un audiolibro."
+  },
+  "c_softer_light_screens_off_the_same": {
+   "habit": "s09",
+   "nl": "Dagelijks tot rust komen met een vast avondritueel.",
+   "en": "Wind down daily with a fixed evening routine.",
+   "de": "Täglich mit einem festen Abendritual zur Ruhe kommen.",
+   "fr": "Retrouver le calme chaque jour grâce à un rituel du soir fixe.",
+   "es": "Relajarte a diario con un ritual fijo de noche."
+  },
+  "c_keeping_space_is_part_of_looking": {
+   "habit": "s10",
+   "nl": "Ruimte in je agenda houden door af te zeggen wat te veel is.",
+   "en": "Keep room in your diary by cancelling what's too much.",
+   "de": "Platz im Kalender schaffen, indem du absagst, was zu viel ist.",
+   "fr": "Garder de l'espace dans ton agenda en annulant le superflu.",
+   "es": "Dejar espacio en tu agenda cancelando lo que es demasiado."
+  },
+  "c_a_compliment_or_thinking_of_you": {
+   "habit": "s11",
+   "nl": "Elke dag iemand een lief bericht sturen.",
+   "en": "Send someone a kind message every day.",
+   "de": "Jeden Tag jemandem eine liebe Nachricht schicken.",
+   "fr": "Envoyer chaque jour un message gentil à quelqu'un.",
+   "es": "Enviar cada día un mensaje cariñoso a alguien."
+  },
+  "c_a_small_gesture_for_no_reason": {
+   "habit": "s12",
+   "nl": "Elke dag iets aardigs doen voor een ander.",
+   "en": "Do one kind thing for someone else every day.",
+   "de": "Jeden Tag etwas Nettes für jemand anderen tun.",
+   "fr": "Faire chaque jour un petit geste gentil pour quelqu'un.",
+   "es": "Hacer cada día algo amable por otra persona."
+  },
+  "c_five_minutes_is_enough": {
+   "habit": "s13",
+   "nl": "Elke week iemand bellen die je mist.",
+   "en": "Call someone you miss once a week.",
+   "de": "Jede Woche jemanden anrufen, den du vermisst.",
+   "fr": "Appeler chaque semaine quelqu'un qui te manque.",
+   "es": "Llamar cada semana a alguien a quien echas de menos."
+  },
+  "c_say_why_it_helped_you": {
+   "habit": "s14",
+   "nl": "Elke dag iemand bedanken en zeggen waarom.",
+   "en": "Thank someone every day and tell them why.",
+   "de": "Jeden Tag jemandem danken und sagen, warum.",
+   "fr": "Remercier quelqu'un chaque jour en lui disant pourquoi.",
+   "es": "Dar las gracias a alguien cada día y decirle por qué."
+  },
+  "c_check_which_ones_are_thirsty": {
+   "habit": "s15",
+   "nl": "Je planten gezond houden door ze regelmatig water te geven.",
+   "en": "Keep your plants healthy by watering them regularly.",
+   "de": "Deine Pflanzen durch regelmäßiges Gießen gesund halten.",
+   "fr": "Garder tes plantes en forme en les arrosant régulièrement.",
+   "es": "Mantener tus plantas sanas regándolas con regularidad."
+  },
+  "c_starting_small_counts_too": {
+   "habit": "s16",
+   "nl": "Elke dag één hoekje in huis opruimen.",
+   "en": "Tidy one corner of your home every day.",
+   "de": "Jeden Tag eine Ecke in deiner Wohnung aufräumen.",
+   "fr": "Ranger un coin de ton chez-toi chaque jour.",
+   "es": "Ordenar un rincón de tu casa cada día."
+  },
+  "c_a_calm_start_to_the_day": {
+   "habit": "s17",
+   "nl": "Elke dag je bed opmaken.",
+   "en": "Make your bed every day.",
+   "de": "Jeden Tag dein Bett machen.",
+   "fr": "Faire ton lit chaque jour.",
+   "es": "Hacer tu cama cada día."
+  },
+  "c_a_new_recipe_every_week_or": {
+   "habit": "s18",
+   "nl": "Minimaal één keer per week een nieuw gerecht koken.",
+   "en": "Cook a new dish at least once a week.",
+   "de": "Mindestens einmal pro Woche ein neues Gericht kochen.",
+   "fr": "Cuisiner un nouveau plat au moins une fois par semaine.",
+   "es": "Cocinar un plato nuevo al menos una vez por semana."
+  },
+  "c_at_lunch_or_dinner": {
+   "habit": "s19",
+   "nl": "Dagelijks minimaal één portie groenten eten.",
+   "en": "Eat at least one portion of vegetables every day.",
+   "de": "Täglich mindestens eine Portion Gemüse essen.",
+   "fr": "Manger au moins une portion de légumes chaque jour.",
+   "es": "Comer al menos una ración de verdura cada día."
+  },
+  "c_a_glass_with_every_meal": {
+   "habit": "s20",
+   "nl": "Dagelijks minimaal anderhalve liter water drinken.",
+   "en": "Drink at least 1.5 litres of water every day.",
+   "de": "Täglich mindestens anderthalb Liter Wasser trinken.",
+   "fr": "Boire au moins un litre et demi d'eau par jour.",
+   "es": "Beber al menos litro y medio de agua al día."
+  },
+  "c_without_your_phone_in_your_hand": {
+   "habit": "s21",
+   "nl": "Elke dag minimaal 20 minuten buiten wandelen.",
+   "en": "Walk outside for at least 20 minutes every day.",
+   "de": "Jeden Tag mindestens 20 Minuten draußen spazieren gehen.",
+   "fr": "Marcher dehors au moins 20 minutes chaque jour.",
+   "es": "Caminar al aire libre al menos 20 minutos al día."
+  },
+  "c_neck_shoulders_and_back": {
+   "habit": "s22",
+   "nl": "Elke dag vijf minuten je nek, schouders en rug rekken.",
+   "en": "Stretch your neck, shoulders and back for five minutes daily.",
+   "de": "Täglich fünf Minuten Nacken, Schultern und Rücken dehnen.",
+   "fr": "Étirer ta nuque, tes épaules et ton dos cinq minutes par jour.",
+   "es": "Estirar cuello, hombros y espalda cinco minutos al día."
+  },
+  "c_choose_a_fixed_time": {
+   "habit": "s23",
+   "nl": "Elke dag op een vaste tijd naar bed gaan.",
+   "en": "Go to bed at a set time every day.",
+   "de": "Jeden Tag zur festen Zeit ins Bett gehen.",
+   "fr": "Te coucher chaque jour à heure fixe.",
+   "es": "Acostarte cada día a una hora fija."
+  },
+  "c_paper_or_screen_it_doesn_t": {
+   "habit": "s24",
+   "nl": "Elke dag minimaal tien bladzijden lezen.",
+   "en": "Read at least ten pages every day.",
+   "de": "Jeden Tag mindestens zehn Seiten lesen.",
+   "fr": "Lire au moins dix pages chaque jour.",
+   "es": "Leer al menos diez páginas cada día."
+  },
+  "c_three_things_briefly": {
+   "habit": "s25",
+   "nl": "Elke dag drie dingen opschrijven waar je dankbaar voor bent.",
+   "en": "Write down three things you're grateful for every day.",
+   "de": "Jeden Tag drei Dinge aufschreiben, für die du dankbar bist.",
+   "fr": "Noter chaque jour trois motifs de gratitude.",
+   "es": "Anotar cada día tres cosas por las que dar las gracias."
+  },
+  "c_leave_it_in_another_room": {
+   "habit": "s26",
+   "nl": "Elke dag minimaal één uur zonder telefoon doorbrengen.",
+   "en": "Spend at least one hour a day without your phone.",
+   "de": "Täglich mindestens eine Stunde ohne Handy verbringen.",
+   "fr": "Passer au moins une heure par jour sans téléphone.",
+   "es": "Pasar al menos una hora al día sin el móvil."
+  },
+  "c_pick_something_you_really_feel_like": {
+   "habit": "s27",
+   "nl": "Bewust genieten van een film of aflevering die je echt wilt zien.",
+   "en": "Enjoy a film or episode you really want to watch.",
+   "de": "Bewusst einen Film oder eine Folge genießen, auf die du Lust hast.",
+   "fr": "Profiter d'un film ou d'un épisode qui te fait vraiment envie.",
+   "es": "Disfrutar de una peli o un episodio que de verdad te apetezca."
+  },
+  "c_without_guilt_it_s_there_for": {
+   "habit": "s28",
+   "nl": "Zonder schuldgevoel genieten van een spelletje.",
+   "en": "Enjoy a game without feeling guilty.",
+   "de": "Ein Spiel ohne schlechtes Gewissen genießen.",
+   "fr": "Profiter d'un jeu sans culpabiliser.",
+   "es": "Disfrutar de un juego sin sentirte culpable."
+  },
+  "c_a_diary_page_a_short_story": {
+   "habit": "s29",
+   "nl": "Elke dag iets schrijven, al is het maar een paar zinnen.",
+   "en": "Write something every day, even if it's just a few lines.",
+   "de": "Jeden Tag etwas schreiben, und seien es nur ein paar Sätze.",
+   "fr": "Écrire quelque chose chaque jour, même quelques lignes.",
+   "es": "Escribir algo cada día, aunque sean solo unas líneas."
+  },
+  "c_one_piece_at_a_time_is": {
+   "habit": "s30",
+   "nl": "Regelmatig aan een puzzel werken, stukje voor stukje.",
+   "en": "Work on a puzzle regularly, piece by piece.",
+   "de": "Regelmäßig an einem Puzzle arbeiten, Stück für Stück.",
+   "fr": "Avancer régulièrement sur un puzzle, pièce par pièce.",
+   "es": "Avanzar con un puzle con regularidad, pieza a pieza."
+  },
+  "c_or_a_card_game_or_an": {
+   "habit": "s31",
+   "nl": "Minimaal één keer per week een spel spelen met iemand.",
+   "en": "Play a game with someone at least once a week.",
+   "de": "Mindestens einmal pro Woche mit jemandem ein Spiel spielen.",
+   "fr": "Jouer à un jeu avec quelqu'un au moins une fois par semaine.",
+   "es": "Jugar a un juego con alguien al menos una vez por semana."
+  },
+  "c_from_start_to_finish_doing_nothing": {
+   "habit": "s32",
+   "nl": "Een heel album van begin tot eind beluisteren, zonder afleiding.",
+   "en": "Listen to a whole album, start to finish, without distractions.",
+   "de": "Ein ganzes Album von Anfang bis Ende hören, ohne Ablenkung.",
+   "fr": "Écouter un album entier, du début à la fin, sans distraction.",
+   "es": "Escuchar un álbum entero, de principio a fin, sin distracciones."
+  },
+  "c_about_something_you_re_curious_about": {
+   "habit": "s33",
+   "nl": "Elke week iets nieuws leren via een podcast.",
+   "en": "Learn something new from a podcast every week.",
+   "de": "Jede Woche durch einen Podcast etwas Neues lernen.",
+   "fr": "Apprendre quelque chose de nouveau chaque semaine grâce à un podcast.",
+   "es": "Aprender algo nuevo cada semana con un pódcast."
+  },
+  "c_it_doesn_t_have_to_be": {
+   "habit": "s34",
+   "nl": "Kleuren of knutselen voor je plezier, zonder dat het mooi hoeft.",
+   "en": "Colour or craft for fun, without aiming for perfection.",
+   "de": "Aus Spaß malen oder basteln, ohne dass es schön sein muss.",
+   "fr": "Colorier ou bricoler pour le plaisir, sans chercher la perfection.",
+   "es": "Colorear o hacer manualidades por placer, sin buscar la perfección."
+  },
+  "c_a_cup_a_plant_a_hand": {
+   "habit": "s35",
+   "nl": "Elke dag één klein voorwerp schetsen.",
+   "en": "Sketch one small object every day.",
+   "de": "Jeden Tag einen kleinen Gegenstand skizzieren.",
+   "fr": "Esquisser chaque jour un petit objet.",
+   "es": "Dibujar cada día un objeto pequeño."
+  },
+  "c_a_little_every_day": {
+   "habit": "s36",
+   "nl": "Elke dag minimaal 15 minuten muziek oefenen.",
+   "en": "Practise music for at least 15 minutes every day.",
+   "de": "Jeden Tag mindestens 15 Minuten Musik üben.",
+   "fr": "T'exercer à la musique au moins 15 minutes par jour.",
+   "es": "Practicar música al menos 15 minutos al día."
+  },
+  "c_in_a_language_you_want_to": {
+   "habit": "s37",
+   "nl": "Elke dag vijf nieuwe woorden leren in een andere taal.",
+   "en": "Learn five new words in another language every day.",
+   "de": "Jeden Tag fünf neue Wörter in einer Fremdsprache lernen.",
+   "fr": "Apprendre chaque jour cinq nouveaux mots dans une autre langue.",
+   "es": "Aprender cada día cinco palabras nuevas en otro idioma."
+  },
+  "c_put_your_goal_for_the_day": {
+   "habit": "p.franklin.1",
+   "nl": "Elke dag je intentie in één zin opschrijven.",
+   "en": "Write down your intention for the day in one sentence.",
+   "de": "Jeden Tag deine Absicht in einem Satz aufschreiben.",
+   "fr": "Écrire chaque jour ton intention en une phrase.",
+   "es": "Escribir cada día tu intención en una sola frase."
+  },
+  "c_what_went_well_and_what_will": {
+   "habit": "p.franklin.2",
+   "nl": "Elke dag terugkijken op wat goed ging en wat beter kan.",
+   "en": "Reflect daily on what went well and what could be better.",
+   "de": "Täglich reflektieren, was gut lief und was besser geht.",
+   "fr": "Faire le point chaque jour : ce qui a marché, ce qui peut changer.",
+   "es": "Repasar cada día qué salió bien y qué puedes mejorar."
+  },
+  "c_a_tidy_start_to_tomorrow": {
+   "habit": "p.franklin.3",
+   "nl": "Elke dag afsluiten met alles op zijn plek.",
+   "en": "End each day with everything in its place.",
+   "de": "Jeden Tag so beenden, dass alles an seinem Platz ist.",
+   "fr": "Finir chaque journée avec chaque chose à sa place.",
+   "es": "Terminar cada día con todo en su sitio."
+  },
+  "c_a_fixed_time_keeps_your_rhythm": {
+   "habit": "p.franklin.4",
+   "nl": "Een rustig ritme houden met een vaste bedtijd.",
+   "en": "Keep a steady rhythm with a fixed bedtime.",
+   "de": "Mit einer festen Schlafenszeit einen ruhigen Rhythmus halten.",
+   "fr": "Garder un rythme régulier avec une heure de coucher fixe.",
+   "es": "Mantener un ritmo estable con una hora fija para acostarte."
+  },
+  "c_then_a_break_then_the_next": {
+   "habit": "p.darwin.1",
+   "nl": "Geconcentreerd werken in blokken van 90 minuten met pauzes.",
+   "en": "Work focused in 90-minute blocks with breaks in between.",
+   "de": "Konzentriert in 90-Minuten-Blöcken mit Pausen arbeiten.",
+   "fr": "Travailler par blocs de 90 minutes, avec des pauses entre deux.",
+   "es": "Trabajar con foco en bloques de 90 minutos con pausas."
+  },
+  "c_preferably_at_the_same_time": {
+   "habit": "p.darwin.2",
+   "nl": "Elke dag hetzelfde vaste rondje lopen.",
+   "en": "Walk the same loop every day.",
+   "de": "Jeden Tag dieselbe feste Runde gehen.",
+   "fr": "Faire chaque jour le même tour à pied.",
+   "es": "Dar cada día el mismo paseo a pie."
+  },
+  "c_a_calm_end_to_the_day": {
+   "habit": "p.darwin.4",
+   "nl": "De dag rustig afsluiten met een spelletje.",
+   "en": "Wind down the day with a game.",
+   "de": "Den Tag entspannt mit einem Spiel ausklingen lassen.",
+   "fr": "Finir la journée en douceur avec un jeu.",
+   "es": "Cerrar el día con calma con un juego."
+  },
+  "c_same_time_weekends_too": {
+   "habit": "p.kant.1",
+   "nl": "Elke dag op dezelfde tijd opstaan, ook in het weekend.",
+   "en": "Get up at the same time every day, weekends included.",
+   "de": "Jeden Tag zur gleichen Zeit aufstehen, auch am Wochenende.",
+   "fr": "Te lever chaque jour à la même heure, week-end compris.",
+   "es": "Levantarte cada día a la misma hora, también el fin de semana."
+  },
+  "c_calm_first_then_work": {
+   "habit": "p.kant.2",
+   "nl": "Elke dag rustig beginnen met een kop thee.",
+   "en": "Start every day calmly with a cup of tea.",
+   "de": "Jeden Tag ruhig mit einer Tasse Tee beginnen.",
+   "fr": "Commencer chaque journée au calme avec une tasse de thé.",
+   "es": "Empezar cada día con calma y una taza de té."
+  },
+  "c_even_when_the_weather_is_bad": {
+   "habit": "p.kant.3",
+   "nl": "Elke dag op een vast moment wandelen, weer of geen weer.",
+   "en": "Walk every day at a set time, whatever the weather.",
+   "de": "Jeden Tag zur festen Zeit spazieren gehen, bei jedem Wetter.",
+   "fr": "Marcher chaque jour à heure fixe, quel que soit le temps.",
+   "es": "Caminar cada día a una hora fija, haga el tiempo que haga."
+  },
+  "c_before_the_day_distracts_you": {
+   "habit": "p.murakami.1",
+   "nl": "Elke dag als eerste schrijven, voordat iets je afleidt.",
+   "en": "Write every day before anything else distracts you.",
+   "de": "Jeden Tag zuerst schreiben, bevor dich etwas ablenkt.",
+   "fr": "Écrire chaque jour en premier, avant toute distraction.",
+   "es": "Escribir cada día lo primero, antes de que algo te distraiga."
+  },
+  "c_every_day_at_a_calm_pace": {
+   "habit": "p.murakami.2",
+   "nl": "Elke dag in een rustig tempo hardlopen of zwemmen.",
+   "en": "Run or swim at an easy pace every day.",
+   "de": "Jeden Tag in ruhigem Tempo laufen oder schwimmen.",
+   "fr": "Courir ou nager chaque jour à un rythme tranquille.",
+   "es": "Correr o nadar cada día a un ritmo tranquilo."
+  },
+  "c_without_doing_anything_else": {
+   "habit": "p.murakami.3",
+   "nl": "Elke dag bewust muziek luisteren zonder iets anders te doen.",
+   "en": "Listen to music every day without doing anything else.",
+   "de": "Jeden Tag bewusst Musik hören, ohne nebenbei etwas zu tun.",
+   "fr": "Écouter de la musique chaque jour, sans rien faire d'autre.",
+   "es": "Escuchar música cada día sin hacer nada más."
+  },
+  "c_getting_up_early_starts_in_the": {
+   "habit": "p.murakami.4",
+   "nl": "Vroeg naar bed gaan om uitgerust vroeg op te staan.",
+   "en": "Go to bed early so you can get up early, rested.",
+   "de": "Früh ins Bett gehen, um ausgeruht früh aufzustehen.",
+   "fr": "Te coucher tôt pour te lever tôt et en forme.",
+   "es": "Acostarte temprano para madrugar con energía."
+  },
+  "c_one_calm_ritual_to_start": {
+   "habit": "p.beethoven.1",
+   "nl": "De dag beginnen met koffie die je met aandacht zet.",
+   "en": "Start the day with a coffee you make mindfully.",
+   "de": "Den Tag mit einem achtsam zubereiteten Kaffee beginnen.",
+   "fr": "Commencer la journée par un café préparé en pleine conscience.",
+   "es": "Empezar el día con un café preparado con atención."
+  },
+  "c_write_ideas_down_straight_away": {
+   "habit": "p.beethoven.2",
+   "nl": "Lange wandelingen maken en je ideeën onderweg opschrijven.",
+   "en": "Take long walks and jot down your ideas along the way.",
+   "de": "Lange Spaziergänge machen und unterwegs Ideen notieren.",
+   "fr": "Faire de longues marches et noter tes idées en chemin.",
+   "es": "Dar largos paseos y apuntar tus ideas por el camino."
+  },
+  "c_that_way_you_don_t_lose": {
+   "habit": "p.beethoven.3",
+   "nl": "Elk idee meteen noteren, zodat je niets kwijtraakt.",
+   "en": "Note every idea straight away so you lose nothing.",
+   "de": "Jede Idee sofort notieren, damit nichts verloren geht.",
+   "fr": "Noter chaque idée tout de suite pour ne rien perdre.",
+   "es": "Apuntar cada idea al momento para no perder ninguna."
+  },
+  "c_look_closely_and_don_t_make": {
+   "habit": "p.vangogh.1",
+   "nl": "Elke dag buiten iets schilderen of schetsen.",
+   "en": "Paint or sketch something outdoors every day.",
+   "de": "Jeden Tag draußen etwas malen oder skizzieren.",
+   "fr": "Peindre ou esquisser quelque chose dehors chaque jour.",
+   "es": "Pintar o dibujar algo al aire libre cada día."
+  },
+  "c_to_someone_you_like_to_talk": {
+   "habit": "p.vangogh.2",
+   "nl": "Elke week een echte brief schrijven aan iemand om wie je geeft.",
+   "en": "Write a real letter to someone you care about every week.",
+   "de": "Jede Woche einen echten Brief an einen lieben Menschen schreiben.",
+   "fr": "Écrire chaque semaine une vraie lettre à quelqu'un qui compte.",
+   "es": "Escribir cada semana una carta de verdad a alguien que quieres."
+  },
+  "c_the_best_light_comes_early": {
+   "habit": "p.vangogh.3",
+   "nl": "Je beste werk doen in het ochtendlicht.",
+   "en": "Do your best work in the morning light.",
+   "de": "Deine beste Arbeit im Morgenlicht erledigen.",
+   "fr": "Faire ton meilleur travail à la lumière du matin.",
+   "es": "Hacer tu mejor trabajo con la luz de la mañana."
+  },
+  "c_a_few_minutes_is_enough": {
+   "habit": "p.monet.1",
+   "nl": "Elke dag minimaal een paar minuten je tuin of planten verzorgen.",
+   "en": "Tend your garden or plants for a few minutes every day.",
+   "de": "Täglich ein paar Minuten Garten oder Pflanzen pflegen.",
+   "fr": "Prendre soin de ton jardin ou de tes plantes quelques minutes par jour.",
+   "es": "Cuidar tu jardín o tus plantas unos minutos cada día."
+  },
+  "c_step_outside_for_a_moment_and": {
+   "habit": "p.monet.2",
+   "nl": "Elke dag even buiten bewust naar het licht kijken.",
+   "en": "Step outside and really look at the light every day.",
+   "de": "Jeden Tag draußen bewusst das Licht betrachten.",
+   "fr": "Observer chaque jour la lumière dehors, en pleine conscience.",
+   "es": "Salir cada día a observar la luz con atención."
+  },
+  "c_same_place_different_light": {
+   "habit": "p.monet.3",
+   "nl": "Eén onderwerp vaker vastleggen, telkens in ander licht.",
+   "en": "Capture one subject again and again, each time in different light.",
+   "de": "Ein Motiv immer wieder festhalten, jedes Mal in anderem Licht.",
+   "fr": "Saisir un même sujet plusieurs fois, sous une lumière différente.",
+   "es": "Retratar un mismo tema varias veces, cada vez con otra luz."
+  },
+  "c_draw_and_write_what_you_notice": {
+   "habit": "p.davinci.1",
+   "nl": "Elke dag iets tekenen of noteren wat je opvalt.",
+   "en": "Draw or note down something you notice every day.",
+   "de": "Jeden Tag etwas zeichnen oder notieren, das dir auffällt.",
+   "fr": "Dessiner ou noter chaque jour quelque chose qui attire ton regard.",
+   "es": "Dibujar o anotar cada día algo que te llame la atención."
+  },
+  "c_a_leaf_water_a_bird": {
+   "habit": "p.davinci.2",
+   "nl": "Elke dag tien minuten aandachtig iets uit de natuur bekijken.",
+   "en": "Observe something in nature closely for ten minutes a day.",
+   "de": "Täglich zehn Minuten etwas aus der Natur genau betrachten.",
+   "fr": "Observer un élément de la nature dix minutes par jour.",
+   "es": "Observar algo de la naturaleza diez minutos al día."
+  },
+  "c_one_new_question_every_day": {
+   "habit": "p.davinci.3",
+   "nl": "Elke dag één nieuwe vraag toevoegen aan je onderzoekslijst.",
+   "en": "Add one new question to your list to look into every day.",
+   "de": "Jeden Tag eine neue Frage auf deine Forschungsliste setzen.",
+   "fr": "Ajouter chaque jour une nouvelle question à ta liste à explorer.",
+   "es": "Añadir cada día una pregunta nueva a tu lista por investigar."
+  },
+  "c_going_to_bed_early_is_smart": {
+   "habit": "p.einstein.1",
+   "nl": "Elke nacht minimaal acht uur slapen.",
+   "en": "Sleep at least eight hours every night.",
+   "de": "Jede Nacht mindestens acht Stunden schlafen.",
+   "fr": "Dormir au moins huit heures chaque nuit.",
+   "es": "Dormir al menos ocho horas cada noche."
+  },
+  "c_a_quarter_of_an_hour_is": {
+   "habit": "p.einstein.2",
+   "nl": "Elke dag minimaal een kwartier muziek maken.",
+   "en": "Make music for at least 15 minutes every day.",
+   "de": "Jeden Tag mindestens eine Viertelstunde musizieren.",
+   "fr": "Faire de la musique au moins un quart d'heure par jour.",
+   "es": "Hacer música al menos un cuarto de hora al día."
+  },
+  "c_take_a_question_along_with_you": {
+   "habit": "p.einstein.3",
+   "nl": "Wandelen om een vraag of probleem te overdenken.",
+   "en": "Walk to think through a question or problem.",
+   "de": "Spazieren gehen, um eine Frage oder ein Problem zu durchdenken.",
+   "fr": "Marcher pour réfléchir à une question ou un problème.",
+   "es": "Caminar para darle vueltas a una pregunta o un problema."
+  },
+  "c_just_for_fun": {
+   "habit": "p.einstein.4",
+   "nl": "Elke week tijd maken voor een hobby, puur voor het plezier.",
+   "en": "Make time each week for a hobby, purely for fun.",
+   "de": "Jede Woche Zeit für ein Hobby nehmen, nur zum Spaß.",
+   "fr": "Prendre du temps chaque semaine pour un loisir, juste pour le plaisir.",
+   "es": "Dedicar tiempo cada semana a una afición, solo por placer."
+  },
+  "c_before_your_phone_before_the_news": {
+   "habit": "p.gandhi.1",
+   "nl": "Elke dag beginnen met een paar minuten stilte.",
+   "en": "Start each day with a few minutes of silence.",
+   "de": "Jeden Tag mit ein paar Minuten Stille beginnen.",
+   "fr": "Commencer chaque journée par quelques minutes de silence.",
+   "es": "Empezar cada día con unos minutos de silencio."
+  },
+  "c_spinning_knitting_or_repairing_something": {
+   "habit": "p.gandhi.2",
+   "nl": "Elke dag iets maken of repareren met je handen.",
+   "en": "Make or repair something with your hands every day.",
+   "de": "Jeden Tag mit den Händen etwas machen oder reparieren.",
+   "fr": "Fabriquer ou réparer quelque chose de tes mains chaque jour.",
+   "es": "Crear o reparar algo con tus manos cada día."
+  },
+  "c_no_talking_no_screens": {
+   "habit": "p.gandhi.3",
+   "nl": "Elke week minimaal een uur stilte houden, zonder scherm.",
+   "en": "Keep at least an hour of silence each week, screen-free.",
+   "de": "Jede Woche mindestens eine Stunde schweigen, ohne Bildschirm.",
+   "fr": "T'accorder chaque semaine au moins une heure de silence, sans écran.",
+   "es": "Guardar cada semana al menos una hora de silencio, sin pantallas."
+  },
+  "c_a_calm_start": {
+   "habit": "p.gandhi.4",
+   "nl": "Dagelijks een ochtendwandeling van minimaal twintig minuten maken.",
+   "en": "Take a morning walk of at least twenty minutes every day.",
+   "de": "Täglich einen Morgenspaziergang von mindestens 20 Minuten machen.",
+   "fr": "Faire chaque jour une marche matinale d'au moins vingt minutes.",
+   "es": "Dar cada día un paseo matutino de al menos veinte minutos."
+  },
+  "c_picture_it_before_you_begin": {
+   "habit": "p.tesla.1",
+   "nl": "Een plan eerst volledig in je hoofd uitwerken voor je begint.",
+   "en": "Fully work out a plan in your head before you start.",
+   "de": "Einen Plan erst komplett im Kopf durchdenken, bevor du anfängst.",
+   "fr": "Bien visualiser ton projet en tête avant de commencer.",
+   "es": "Visualizar todo tu plan en la cabeza antes de empezar."
+  },
+  "c_a_quarter_of_an_hour_outside": {
+   "habit": "p.tesla.2",
+   "nl": "Minimaal een kwartier buiten zijn om de vogels te voeren.",
+   "en": "Spend at least 15 minutes outdoors feeding the birds.",
+   "de": "Mindestens eine Viertelstunde draußen Vögel füttern.",
+   "fr": "Passer au moins un quart d'heure dehors à nourrir les oiseaux.",
+   "es": "Pasar al menos un cuarto de hora fuera dando de comer a los pájaros."
+  },
+  "c_to_clear_your_head": {
+   "habit": "p.tesla.3",
+   "nl": "Je hoofd leegmaken met een wandeling van minimaal een uur.",
+   "en": "Clear your head with a long walk of at least an hour.",
+   "de": "Mit einem Spaziergang von mindestens einer Stunde den Kopf freibekommen.",
+   "fr": "Te vider la tête avec une longue marche d'au moins une heure.",
+   "es": "Despejar la mente con un largo paseo de al menos una hora."
+  },
+  "c_that_way_you_don_t_forget": {
+   "habit": "p.armstrong.1",
+   "nl": "Belangrijke taken foutloos afronden met een checklist.",
+   "en": "Complete important tasks without slip-ups using a checklist.",
+   "de": "Wichtige Aufgaben mit einer Checkliste fehlerfrei erledigen.",
+   "fr": "Mener tes tâches importantes sans oubli grâce à une checklist.",
+   "es": "Completar tus tareas importantes sin olvidos con una lista de control."
+  },
+  "c_repetition_makes_you_calm": {
+   "habit": "p.armstrong.2",
+   "nl": "Het moeilijkste onderdeel blijven oefenen tot het soepel gaat.",
+   "en": "Practise the hardest part until it feels smooth.",
+   "de": "Den schwierigsten Teil üben, bis er sitzt.",
+   "fr": "Répéter la partie la plus difficile jusqu'à la maîtriser.",
+   "es": "Practicar la parte más difícil hasta dominarla."
+  },
+  "c_a_quarter_of_an_hour_is_2": {
+   "habit": "p.armstrong.3",
+   "nl": "Elke dag minimaal een kwartier je vak bestuderen.",
+   "en": "Study your field for at least 15 minutes every day.",
+   "de": "Täglich mindestens eine Viertelstunde dein Fachgebiet studieren.",
+   "fr": "Étudier ton domaine au moins un quart d'heure par jour.",
+   "es": "Estudiar tu campo al menos un cuarto de hora al día."
+  },
+  "c_a_small_ritual_to_begin": {
+   "habit": "p.dahl.1",
+   "nl": "Elke werksessie starten met een klein ritueel, zoals potloden slijpen.",
+   "en": "Start each work session with a small ritual, like sharpening pencils.",
+   "de": "Jede Arbeitsphase mit einem kleinen Ritual wie Bleistiftspitzen beginnen.",
+   "fr": "Lancer chaque séance de travail par un rituel : tailler tes crayons.",
+   "es": "Empezar cada sesión de trabajo con un ritual, como afilar tus lápices."
+  },
+  "c_a_corner_that_s_just_for": {
+   "habit": "p.dahl.2",
+   "nl": "Geconcentreerd werken op een vaste plek die alleen daarvoor is.",
+   "en": "Focus in a fixed workspace reserved just for work.",
+   "de": "Konzentriert an einem festen Platz arbeiten, der nur dafür da ist.",
+   "fr": "Travailler à un endroit fixe, réservé uniquement à ça.",
+   "es": "Trabajar en un rincón fijo reservado solo para eso."
+  },
+  "c_stop_in_time_and_come_back": {
+   "habit": "p.dahl.3",
+   "nl": "Elke dag twee uur schrijven en op tijd stoppen.",
+   "en": "Write for two hours a day, and stop in time.",
+   "de": "Jeden Tag zwei Stunden schreiben und rechtzeitig aufhören.",
+   "fr": "Écrire deux heures par jour et t'arrêter à temps.",
+   "es": "Escribir dos horas al día y parar a tiempo."
+  },
+  "c_lie_down_for_a_bit_after": {
+   "habit": "p.dahl.4",
+   "nl": "Opladen met een middagdutje van maximaal een halfuur.",
+   "en": "Recharge with an afternoon nap of up to half an hour.",
+   "de": "Mit einem Mittagsschlaf von höchstens einer halben Stunde auftanken.",
+   "fr": "Recharger tes batteries avec une sieste d'une demi-heure maximum.",
+   "es": "Recargar energía con una siesta de media hora como máximo."
+  },
+  "c_when_the_key_drops_you_wake": {
+   "habit": "p.dali.1",
+   "nl": "Nieuwe ideeën opdoen met een heel kort dutje, sleutel in je hand.",
+   "en": "Spark new ideas with a very short nap, key in hand.",
+   "de": "Mit einem ganz kurzen Nickerchen, Schlüssel in der Hand, Ideen finden.",
+   "fr": "Trouver des idées grâce à une micro-sieste, une clé à la main.",
+   "es": "Buscar ideas con una siesta muy corta, con una llave en la mano."
+  },
+  "c_put_your_table_or_easel_by": {
+   "habit": "p.dali.2",
+   "nl": "Je werkplek zo inrichten dat je in het beste daglicht werkt.",
+   "en": "Set up your workspace so you work in the best daylight.",
+   "de": "Deinen Arbeitsplatz so einrichten, dass du bei bestem Tageslicht arbeitest.",
+   "fr": "Installer ton poste pour travailler à la meilleure lumière du jour.",
+   "es": "Colocar tu espacio de trabajo donde haya mejor luz natural."
+  },
+  "c_when_you_get_up_name_one": {
+   "habit": "p.dali.3",
+   "nl": "Elke dag één ding noemen dat je goed vindt aan jezelf.",
+   "en": "Name one thing you like about yourself every day.",
+   "de": "Jeden Tag eine Sache nennen, die du an dir magst.",
+   "fr": "Nommer chaque jour une chose que tu aimes chez toi.",
+   "es": "Decir cada día una cosa que te gusta de ti."
+  },
+  "c_fresh_air_and_a_bit_of": {
+   "habit": "p.kafka.1",
+   "nl": "Elke dag tien minuten bewegen bij het open raam.",
+   "en": "Exercise for ten minutes by an open window every day.",
+   "de": "Jeden Tag zehn Minuten am offenen Fenster turnen.",
+   "fr": "Faire dix minutes d'exercice chaque jour devant la fenêtre ouverte.",
+   "es": "Hacer diez minutos de ejercicio al día junto a la ventana abierta."
+  },
+  "c_an_hour_or_on_your_own": {
+   "habit": "p.kafka.2",
+   "nl": "Elke week een uur wandelen met een vriend of vriendin.",
+   "en": "Take an hour-long walk with a friend every week.",
+   "de": "Jede Woche eine Stunde mit Freund oder Freundin spazieren gehen.",
+   "fr": "Marcher une heure chaque semaine avec un ami ou une amie.",
+   "es": "Pasear una hora cada semana con un amigo o una amiga."
+  },
+  "c_even_after_an_ordinary_working_day": {
+   "habit": "p.kafka.3",
+   "nl": "Elke dag schrijven, ook na een gewone werkdag.",
+   "en": "Write every day, even after an ordinary workday.",
+   "de": "Jeden Tag schreiben, auch nach einem normalen Arbeitstag.",
+   "fr": "Écrire chaque jour, même après une journée de travail ordinaire.",
+   "es": "Escribir cada día, incluso después de una jornada normal."
+  },
+  "c_a_few_numbers_a_day_say": {
+   "habit": "p.babbage.1",
+   "nl": "Elke dag een paar dingen tellen en noteren die je opvallen.",
+   "en": "Count and note a few things you notice every day.",
+   "de": "Jeden Tag ein paar Dinge zählen und notieren, die dir auffallen.",
+   "fr": "Compter et noter chaque jour quelques détails que tu remarques.",
+   "es": "Contar y anotar cada día algunas cosas que te llamen la atención."
+  },
+  "c_one_step_further_however_small": {
+   "habit": "p.babbage.2",
+   "nl": "Elke dag een uur werken aan je eigen uitvinding.",
+   "en": "Spend an hour a day on your own invention.",
+   "de": "Jeden Tag eine Stunde an deiner eigenen Erfindung arbeiten.",
+   "fr": "Consacrer une heure par jour à ta propre invention.",
+   "es": "Dedicar una hora al día a tu propio invento."
+  },
+  "c_once_a_week_on_saturday": {
+   "habit": "p.babbage.3",
+   "nl": "Eén keer per week mensen uitnodigen voor goede gesprekken.",
+   "en": "Host an evening of good conversation once a week.",
+   "de": "Einmal pro Woche Leute zu guten Gesprächen einladen.",
+   "fr": "Recevoir des gens une fois par semaine pour de bonnes discussions.",
+   "es": "Invitar a gente una vez por semana para charlar a fondo."
+  }
+ }
+}

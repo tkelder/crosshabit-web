@@ -4,6 +4,7 @@ import {
   ALL, ALL_DAYS, BLOCKS, Check, Db, Habit, Line, NEW_FOLDER, PASTELS, TASK_MAX, checkKey, nightCarry, normTimes, slotEpoch, suggestNextTime, surnameKey,
 } from './model'
 import { Json } from './store'
+import { I18n } from './i18n'
 import { Planner, Runtime, cancelKey } from './planner'
 import { HabitLinks, LibraryStatus } from './links'
 import { MIN, SNOOZE, Days, dayKey, hmOf, zonedEpoch } from './dates'
@@ -613,13 +614,13 @@ describe('3.1–3.9', () => {
   })
   test('migratie_startdatumEersteAfvinking_standaardtekstWordtDoel_taalWisseltMee', () => {
     const d = db(); const h = d.createHabit('Lezen', null, ALL_DAYS, null); h.active = true; d.toggleCheck(h.id, DI)
-    const s03 = d.habits.find(x => x.key === 's03')!; expect(s03.goal).toBe('Een paar bladzijden op de bank is genoeg.')
+    const s03 = d.habits.find(x => x.key === 's03')!; expect(s03.goal).toBe('Elke dag minimaal een paar bladzijden in een boek lezen.')
     const json: any = roundTrip(Json.writeV2(d)); delete json.settings.startDates; delete json.settings.goalsFromHints
     for (const x of json.habits) delete x.goal
     const back = Json.readV2(json)!; back.addMissingDefaults()
-    expect(back.habit(h.id)!.startDate).toBe(DI); expect(back.habit(s03.id)!.goal).toBe('Een paar bladzijden op de bank is genoeg.')
+    expect(back.habit(h.id)!.startDate).toBe(DI); expect(back.habit(s03.id)!.goal).toBe('Elke dag minimaal een paar bladzijden in een boek lezen.')
     const w01 = back.habits.find(x => x.key === 'w01')!; w01.goal = 'Eigen doel'
-    back.setLang('en'); expect(back.habit(s03.id)!.goal).toBe('A few pages on the sofa is enough.'); expect(w01.goal).toBe('Eigen doel')
+    back.setLang('en'); expect(back.habit(s03.id)!.goal).toBe(I18n.table('en').c_a_few_pages_on_the_sofa); expect(w01.goal).toBe('Eigen doel')
   })
   test('dagLabel_vandaagGisterenMorgen_kortMetJaar', () => {
     expect(Days.label(WO, WO, 'nl')).toBe('Vandaag'); expect(Days.label(DI, WO, 'nl')).toBe('Gisteren'); expect(Days.label('2026-12-03', WO, 'nl')).toBe('Morgen')
