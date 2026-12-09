@@ -13,6 +13,8 @@ export const CLOCK_PLUS = ['M18 11A8 8 0 1 0 11 19', 'M10 6.5V10.5l2.8 1.8', 'M1
 export const FOLDER = ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z']
 /** Map met plusje: "Nieuwe map". */
 export const FOLDER_PLUS = [...FOLDER, 'M12 10.5v5M9.5 13h5']
+/** Persoon met plusje (Tabler user-plus): "Nieuwe persoon toevoegen". */
+export const USER_PLUS = ['M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0', 'M16 19h6', 'M19 16v6', 'M6 21v-2a4 4 0 0 1 4 -4h4']
 /** Sorteren: drie streepjes, steeds korter. */
 export const SORT = ['M4 7h16', 'M4 12h11', 'M4 17h6']
 export const CHEVRON_DOWN = ['M6 9l6 6l6-6']

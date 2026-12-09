@@ -275,8 +275,14 @@ svg { display: block; }
 .planswitch-label { font-size: 10px; line-height: 12px; color: var(--muted); text-align: center; padding-top: 3px; max-width: 64px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* punt 3: suggesties onder het doelveld (één regel, horizontaal te schuiven) */
-.goal-sugs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
-.goal-sugs::-webkit-scrollbar { display: none; }
-.goal-sug { flex: 0 0 auto; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; padding: 7px 10px; border-radius: 16px;
-  background: var(--chip-bg); color: var(--chip-text); border: 0; min-height: 32px; }
+
+/* Inspiratie: knop "Nieuwe persoon toevoegen" = gevulde beige cirkel (40) met persoon-plus (20), tikvlak 48 */
+.personplus { width: 48px; height: 48px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+.personplus > span { width: 40px; height: 40px; border-radius: 50%; background: var(--date-bg); display: flex; align-items: center; justify-content: center; }
+/* Bevestigen in het personenformulier: #7895AC zolang een veld geselecteerd is, anders donker beige; wisselt zonder overgang */
+.btn.confirm-person { transition: none; background: var(--disabled-bg); border-color: var(--line); color: var(--disabled-fg); }
+.btn.confirm-person.focused { background: #7895AC; border-color: #7895AC; color: #1B1814; }
+/* "Zoek of typ een habit": streepjes rond het beige vinkje bij toevoegen aan een persoon */
+.spot-ok { position: relative; flex: 0 0 auto; display: flex; }
+.spot-ok .addplus-rays { z-index: 1; pointer-events: none; }
+.spot-ok.burst .addplus-rays i { animation: addplus-ray 500ms ease-out forwards; }

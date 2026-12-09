@@ -112,7 +112,7 @@ export function InspoScreen() {
   return (
     <div data-testid="habits-scherm">
       {/* punt 1/9: invoerbalk in plaats van de kaart met venster; Enter of de groene plus voegt toe, het veld blijft open */}
-      <AddBar placeholder={tr('name_of_the_new_habit')} buttonLabel={webText('add_new_habit_to_habits')} done={webText('added_to_habits')} testId="habit-invoer"
+      <AddBar placeholder={webText('new_habit')} buttonLabel={webText('add_new_habit_to_habits')} done={webText('added_to_habits')} testId="habit-invoer"
         onAdd={name => {
           const d = AppStore.dbRaw
           if (d.findByName(name) != null) return tr('0_already_exists', name)

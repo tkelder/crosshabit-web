@@ -3,7 +3,7 @@
  * Zoekveld en ✓ staan onderaan, direct boven het toetsenbord; de beste treffer staat vlak boven het veld.
  * Openen via openSpotlight/openQuickAdd: de laag komt in Ui.overlay; het scherm eronder blijft staan, met zijn scrollpositie.
  */
-import type { ComponentChildren } from 'preact'
+import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import type { Habit } from '../core/model'
@@ -13,7 +13,7 @@ import type { Hit } from '../core/search'
 import { CategoryChip, LayerHeader, Muted, useBackHandler, useEscape } from './basics'
 import { TextField } from './fields'
 import { Feedback } from './dom'
-import { alpha, usePal } from './theme'
+import { alpha, reducedMotion, usePal } from './theme'
 
 const NEW_ROW = '\u0000new'
 
@@ -48,6 +48,13 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
   const p = usePal(); const db = AppStore.db
   const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [flash, setFlash] = useState<string | null>(null)
   const [hits, setHits] = useState<Hit[]>([]); const [added, setAdded] = useState<string[]>([])
+  // punt 10: streepjes rond het vinkje na toevoegen aan een persoon (niet bij "minder beweging")
+  const [burst, setBurst] = useState(0); const [rays, setRays] = useState(false)
+  useEffect(() => {
+    if (burst === 0 || reducedMotion()) return
+    setRays(false); const r = requestAnimationFrame(() => setRays(true)); const t = setTimeout(() => setRays(false), 600)
+    return () => { cancelAnimationFrame(r); clearTimeout(t) }
+  }, [burst])
   const input = useRef<HTMLInputElement>(null); const list = useRef<HTMLDivElement>(null)
   const query = q.trim()
   const close = () => { input.current?.blur(); onClose() }
@@ -74,7 +81,7 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
 
   const pick = (h: Habit) => {
     if (isLinked(h.id)) { setStatus(tr('0_is_already_linked', h.name(db.lang))); return }
-    onPick(h); Feedback.haptic(); setFlash(h.id); setQ(''); setStatus(tr('0_added', h.name(db.lang)))
+    onPick(h); Feedback.haptic(); setFlash(h.id); setBurst(x => x + 1); setQ(''); setStatus(tr('0_added', h.name(db.lang)))
   }
   const create = (name: string) => {
     const n = name.trim(); if (n === '') return
@@ -83,7 +90,7 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
       Feedback.haptic(); setQ(''); setAdded([n, ...added]); setStatus(tr('0_is_at_the_top_of', n)); return
     }
     const f = db.findByName(n); if (f) { pick(f); return }                 // nooit een dubbele habit
-    onCreate(n); Feedback.haptic(); setQ(''); setStatus(tr('new_habit_0_added', n))
+    onCreate(n); Feedback.haptic(); setBurst(x => x + 1); setQ(''); setStatus(tr('new_habit_0_added', n))
   }
   const confirm = () => { if (marked == null) return; if (marked === NEW_ROW) create(query); else { const h = db.habit(marked); if (h) pick(h) } }
   const enabled = query !== ''
@@ -126,8 +133,11 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
           <TextField class="grow" value={q} onValue={v => { setQ(v); if (status !== '') setStatus('') }} max={60} inputRef={input} autoFocus bg="var(--surface)"
             placeholder={search ? tr('search_or_type_a_habit') : tr('name_of_the_new_habit')} mic enterKey="done" onEnter={confirm} focusMode="none" />
           <span style={{ width: 8 }} />
-          <button type="button" class="iconbtn" disabled={!enabled} aria-label={tr('add')} onPointerDown={e => e.preventDefault()} onClick={confirm}
-            style={{ background: enabled ? 'var(--acc-btn)' : 'var(--disabled-bg)', color: enabled ? 'var(--on-btn)' : 'var(--disabled-fg)', fontSize: 22, fontWeight: 700 }}>✓</button>
+          <span class={'spot-ok' + (rays ? ' burst' : '')} data-testid="spot-vinkje" data-burst={rays}>
+            <span class="addplus-rays" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} style={{ '--a': `${i * 60 + 30}deg` } as JSX.CSSProperties} />)}</span>
+            <button type="button" class="iconbtn" disabled={!enabled} aria-label={tr('add')} onPointerDown={e => e.preventDefault()} onClick={confirm}
+              style={{ background: enabled ? 'var(--acc-btn)' : 'var(--disabled-bg)', color: enabled ? 'var(--on-btn)' : 'var(--disabled-fg)', fontSize: 22, fontWeight: 700 }}>✓</button>
+          </span>
         </div>
       </div>
     </div>

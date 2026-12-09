@@ -13,8 +13,8 @@ import { HabitLinks } from '../core/links'
 import { planLabel } from '../core/labels'
 import { DEFAULT_PERSON_ICON } from '../core/content'
 import {
-  AddBar, AddPlus, Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, RoundAddButton, SearchField, SortIcon, SwipeCard,
-  TextField, scrollElementToTop, useEscape, webText,
+  AddHabitButton, Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
+  TextField, USER_PLUS, openSpotlight, scrollElementToTop, useEscape, webText,
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
@@ -39,10 +39,21 @@ export function PeopleScreen() {
       <div class="row" style={{ width: '100%', paddingBottom: 8 }}>
         <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
         <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
-        <RoundAddButton description={tr('add_a_person')} onClick={() => setAdding(!adding)} />
+        {/* punt 12: gevulde beige cirkel met persoon-plus; opent alleen het formulier, opslaan pas bij Bevestigen */}
+        <button type="button" class="personplus" aria-label={webText('new_person')} title={webText('new_person')} aria-expanded={adding} data-testid="nieuwe-persoon"
+          onClick={() => { if (adding) (document.querySelector('[data-testid=persoon-naam] input') as HTMLInputElement | null)?.focus(); else setAdding(true) }}>
+          <span><SvgPaths paths={USER_PLUS} size={20} color="var(--ink)" /></span>
+        </button>
       </div>
       {/* nieuwe persoon: dezelfde compacte rij als bewerken, direct onder de kopregel; daarna habits in de kaart zelf */}
-      {adding && <PersonAddBar onClose={() => setAdding(false)} />}
+      {adding && (
+        <div style={{ paddingBottom: 8 }}>
+          <NameRoleEditor initName="" initRole="" keepOpen onCancel={() => setAdding(false)} onSave={(name, role) => {
+            const d = AppStore.dbRaw; const pr = d.addPerson(name, []); d.setPersonNameAndRole(pr.id, name, role); Ui.commit()
+            Ui.setPersonOpen(pr.id, true); Ui.fb = tr('0_is_at_the_top_add', name)
+          }} />
+        </div>
+      )}
       {db.persons.length === 0
         ? (!adding && <Muted text={tr('no_people_yet_tap_the_plus')} size={13} style={{ paddingLeft: 4, paddingBottom: 8 }} />)
         : (showHint && <Muted text={tr('tap_a_person_for_the_habits')} size={12} style={{ paddingBottom: 8 }} />)}
@@ -85,48 +96,32 @@ function PeopleSearch({ query, onQuery, onFocus }: { query: string; onQuery: (v:
 
 /* ---------------- naam en rol ---------------- */
 
-/** Compacte bewerking van alleen naam en rol, met ✓ (bevestigen) en Annuleren. Ook voor een nieuwe persoon. */
-function NameRoleEditor({ initName, initRole, onCancel, onSave }: { initName: string; initRole: string; onCancel: () => void; onSave: (name: string, role: string) => void }) {
-  const [name, setName] = useState(initName); const [role, setRole] = useState(initRole)
-  return (
-    <div style={{ width: '100%' }}>
-      <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} />
-      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} style={{ marginTop: 6 }} />
-      <div class="row" style={{ paddingTop: 6, gap: 8 }}>
-        <Btn text={'✓  ' + tr('confirm')} primary enabled={name.trim() !== ''} class="grow" onClick={() => onSave(name.trim(), role.trim())} />
-        <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
-      </div>
-    </div>
-  )
-}
-
 /**
- * Punt 10: persoon toevoegen in een uitklapbalk met naam en rol (rol mag leeg). Enter in naam → naar rol; Enter in rol (of de plus)
- * slaat op. Zonder naam gebeurt er niets. Daarna zijn de velden leeg en staat de cursor weer in naam, klaar voor de volgende.
+ * Compacte bewerking van alleen naam en rol, met ✓ Bevestigen en Annuleren. Ook voor een nieuwe persoon ([keepOpen]: na opslaan
+ * zijn de velden leeg en staat de cursor weer in naam). Enter in naam → naar rol; Enter in rol = Bevestigen. Zonder naam gebeurt
+ * er niets. Bevestigen is #7895AC zolang naam of rol geselecteerd is, anders donker beige (punt 10).
  */
-function PersonAddBar({ onClose }: { onClose: () => void }) {
-  const [name, setName] = useState(''); const [role, setRole] = useState(''); const [pulse, setPulse] = useState(0)
+function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false }: {
+  initName: string; initRole: string; onCancel: () => void; onSave: (name: string, role: string) => void; keepOpen?: boolean }) {
+  const [name, setName] = useState(initName); const [role, setRole] = useState(initRole); const [focused, setFocused] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null); const roleRef = useRef<HTMLInputElement>(null)
-  useEscape(onClose)
+  useEscape(onCancel)
   const save = () => {
     const n = name.trim(); if (n === '') { nameRef.current?.focus(); return }
-    const d = AppStore.dbRaw; const pr = d.addPerson(n, []); d.setPersonNameAndRole(pr.id, n, role.trim()); Ui.commit()
-    Ui.setPersonOpen(pr.id, true); Ui.fb = webText('person_added', n)
-    setName(''); setRole(''); setPulse(x => x + 1); nameRef.current?.focus()
+    onSave(n, role.trim())
+    if (keepOpen) { setName(''); setRole(''); nameRef.current?.focus() }
   }
+  const onFocus = (f: boolean) => { if (f) setFocused(true); else setTimeout(() => setFocused(document.activeElement === nameRef.current || document.activeElement === roleRef.current), 0) }
   return (
-    <div data-testid="persoon-invoer" style={{ paddingBottom: 10 }}>
-      <div class="row" style={{ gap: 6, alignItems: 'flex-start' }}>
-        <div class="grow col" style={{ gap: 6 }}>
-          <TextField value={name} onValue={setName} max={60} placeholder={webText('person_name')} ariaLabel={webText('person_name')} mic={webText('person_name')} capitalize="words"
-            inputRef={nameRef} autoFocus enterKey="next" onEnter={() => { if (name.trim() !== '') roleRef.current?.focus() }} bg="var(--surface)" testId="persoon-naam" />
-          <TextField value={role} onValue={setRole} max={60} placeholder={webText('person_role')} ariaLabel={webText('person_role')} mic={webText('person_role')} capitalize="sentences"
-            inputRef={roleRef} enterKey="done" onEnter={save} bg="var(--surface)" testId="persoon-rol" />
-        </div>
-        <div class="col" style={{ alignItems: 'center', gap: 4, paddingTop: 6 }}>
-          <AddPlus label={webText('add_person')} enabled={name.trim() !== ''} pulse={pulse} onClick={save} />
-          <button type="button" class="iconbtn" aria-label={tr('close')} title={tr('close')} onClick={onClose} style={{ width: 44, height: 40, color: 'var(--muted)', fontSize: 15 }}>✕</button>
-        </div>
+    <div style={{ width: '100%' }} data-testid={keepOpen ? 'persoon-invoer' : undefined}>
+      <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} inputRef={nameRef} autoFocus={keepOpen}
+        enterKey="next" onEnter={() => { if (name.trim() !== '') roleRef.current?.focus() }} onFocusChange={onFocus} testId="persoon-naam" />
+      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} style={{ marginTop: 6 }}
+        inputRef={roleRef} enterKey="done" onEnter={save} onFocusChange={onFocus} testId="persoon-rol" />
+      <div class="row" style={{ paddingTop: 6, gap: 8 }}>
+        <button type="button" class={'btn grow confirm-person' + (focused ? ' focused' : '')} data-testid="persoon-bevestigen" aria-disabled={name.trim() === ''}
+          onPointerDown={e => e.preventDefault()} onClick={save}>{'✓  ' + tr('confirm')}</button>
+        <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
       </div>
     </div>
   )
@@ -184,20 +179,11 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
                   })
                 }} />
               )} />
-            {/* punt 10: dezelfde invoerbalk als in Habits (Enter of de groene plus, met dezelfde bevestiging). Bestaat er al een habit
-                met die naam, dan wordt die gekoppeld (nooit een dubbele); staat hij al bij deze persoon, dan een melding. */}
-            <div style={{ paddingTop: 8 }}>
-              <AddBar placeholder={tr('name_of_the_new_habit')} buttonLabel={webText('add_habit_to_person', name)} done={webText('added_to_person', name)} testId="persoon-habit-invoer"
-                onAdd={n => {
-                  const d = AppStore.dbRaw; const f = d.findByName(n)
-                  if (f != null) {
-                    if (HabitLinks.isAtPerson(d, person.id, f.id)) return tr('0_is_already_linked', n)
-                    HabitLinks.addToPerson(d, person.id, f.id); Ui.commit(); return true
-                  }
-                  if (d.addHabitForPerson(person.id, n, null) == null) return tr('0_already_exists', n)
-                  Ui.commit(); return true
-                }} />
-            </div>
+            {/* 5.5: kiezen uit Habits koppelt de habit aan deze persoon (meteen het vinkje); dubbel koppelen kan niet. Punt 13: het kleine
+                boekjes-icoon in de rijen blijft; toevoegen aan een persoon gaat hier, met streepjes rond het vinkje van het zoekveld */}
+            <AddHabitButton onClick={() => openSpotlight(id => HabitLinks.isAtPerson(AppStore.dbRaw, person.id, id),
+              h => { HabitLinks.addToPerson(AppStore.dbRaw, person.id, h.id); Ui.commit() },
+              n => { AppStore.dbRaw.addHabitForPerson(person.id, n, null); Ui.commit() })} />
           </div>
         </>
       )}
