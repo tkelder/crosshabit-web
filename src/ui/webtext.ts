@@ -80,6 +80,8 @@ const WEB_TEXT: Record<string, Record<string, string>> = {
     es: 'Sin acceso al micrófono. Permítelo en los ajustes del navegador o usa el micrófono del teclado.',
   },
   mic_nothing: { nl: 'Niets verstaan. Probeer het nog eens.', en: "Didn't catch that. Try again.", de: 'Nichts verstanden. Versuch es noch einmal.', fr: "Je n'ai rien compris. Réessaie.", es: 'No te he entendido. Inténtalo de nuevo.' },
+  // een tijd die er al staat wordt niet dubbel toegevoegd; zeg dat dan (anders lijkt toevoegen niet te werken)
+  time_exists: { nl: '{0} staat er al.', en: '{0} is already there.', de: '{0} ist schon da.', fr: '{0} est déjà là.', es: '{0} ya está.' },
   goal_placeholder: { nl: 'Waarom wil je dit volhouden?', en: 'Why do you want to keep this up?', de: 'Warum willst du das durchhalten?', fr: 'Pourquoi veux-tu tenir cette habitude ?', es: '¿Por qué quieres mantenerlo?' },
   follows_system: {
     nl: 'Volgt je apparaat: donker als de donkere modus aan staat, anders beige.',

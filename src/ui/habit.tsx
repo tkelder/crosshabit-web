@@ -95,6 +95,10 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
     ro.observe(el); return () => ro.disconnect()
   }, [])
   const set = (l: string[]) => setTimes(normTimes(l))
+  // een tijd die er al staat wordt niet dubbel toegevoegd: zeg dat in het formulier zelf (de melding bovenin valt achter het venster)
+  const [timeMsg, setTimeMsg] = useState(''); const msgTimer = useRef<number>()
+  const say = (t: string) => { setTimeMsg(t); window.clearTimeout(msgTimer.current); msgTimer.current = window.setTimeout(() => setTimeMsg(''), 3000) }
+  useEffect(() => () => window.clearTimeout(msgTimer.current), [])
   const pickers = (
     <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
       <CategoryDropdown value={cat} includeAll={false} includeNone label={tr('category_2')} onChange={setCat} />
@@ -113,14 +117,15 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
         <div class="flow" style={{ paddingTop: 8 }}>
           {times.map(tm => (
             <span key={tm} class="row" style={{ height: 40, borderRadius: 20, background: 'var(--chip-bg)' }}>
-              <button type="button" aria-label={tr('change_time_0', tm)} onClick={() => pickTime(tm, nv => set(times.map(x => x === tm ? nv : x)))}
+              <button type="button" aria-label={tr('change_time_0', tm)} onClick={() => pickTime(tm, nv => { if (nv !== tm && times.includes(nv)) say(webText('time_exists', nv)); else set(times.map(x => x === tm ? nv : x)) })}
                 style={{ height: '100%', padding: '0 4px 0 12px', color: 'var(--chip-text)', fontSize: 15, fontWeight: 600 }}>{tm}</button>
               <button type="button" class="iconbtn" aria-label={tr('remove_time_0', tm)} onClick={() => setTimes(times.filter(x => x !== tm))}
                 style={{ width: 36, height: 36, color: 'var(--chip-text)', fontSize: 13 }}>✕</button>
             </span>
           ))}
-          <SmallChip text={'+ ' + tr('time')} description={tr('add_time')} onClick={() => pickTime(suggestNextTime(times), nv => set([...times, nv]))} />
+          <SmallChip text={'+ ' + tr('time')} description={tr('add_time')} onClick={() => pickTime(suggestNextTime(times), nv => { if (times.includes(nv)) say(webText('time_exists', nv)); else set([...times, nv]) })} />
         </div>
+        <div role="status" aria-live="polite" data-testid="tijd-melding" style={{ color: 'var(--muted)', fontSize: 13, paddingTop: timeMsg ? 4 : 0 }}>{timeMsg}</div>
         <Legend text={tr('weekdays')} />
         <WeekdayPicker days={days} onChange={setDays} />
         {!fixed && pickers}
