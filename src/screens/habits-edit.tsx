@@ -9,7 +9,7 @@ import type { Habit } from '../core/model'
 import { tr } from '../core/i18n'
 import { today } from '../core/dates'
 import { HabitLinks } from '../core/links'
-import { FolderDropdown, HabitForm, HabitRow, RoundToggle, useBackHandler, useEscape } from '../ui'
+import { FolderDropdown, HabitForm, HabitRow, useBackHandler, useEscape, webText } from '../ui'
 
 /** Verwijderen met een melding onderin en "Ongedaan maken" (herstelt ook koppelingen; nooit een tweede exemplaar). */
 export function deleteWithUndo(id: string): void {
@@ -23,12 +23,29 @@ export function deleteWithUndo(id: string): void {
 }
 
 /** Ronde knop: groen + = op Vandaag zetten, rood − = eraf halen. */
+/**
+ * Punt 9: schakelaar op de habitkaart (klein en omlijnd, 32 px, lijn 1,5 px). Niet op de daglijst: groene plus "Op daglijst zetten";
+ * wel: rode min "Van daglijst halen" (haalt hem van alle dagen; de habit blijft in Habits en eerder afvinken blijft bewaard).
+ * Zonder gekozen dagen opent eerst het bewerkscherm; na opslaan met dagen staat hij op de daglijst.
+ */
 export function PlanToggle({ h }: { h: Habit }) {
   const db = AppStore.db
-  return <RoundToggle active={h.active} name={h.name(db.lang)} onClick={() => {
-    const on = !h.active; db.setActive(h.id, on, today()); Ui.commit()
-    if (on) Ui.circle(0)              // 5.5: handgetekende groene cirkel om Dag
-  }} />
+  const on = h.active
+  const label = webText(on ? 'take_off_daylist' : 'put_on_daylist')
+  const tap = () => {
+    if (on) { db.setActive(h.id, false); Ui.commit(); void Ui.toast(webText('taken_off_daylist')); return }
+    if (h.days.size === 0) { Ui.fb = webText('choose_days_first'); openEditHabit(h.id, undefined, true); return }
+    db.setActive(h.id, true, today()); Ui.commit()
+    Ui.circle(0)                      // 5.5: handgetekende groene cirkel om Dag
+  }
+  return (
+    <button type="button" class={'planswitch' + (on ? ' on' : '')} aria-label={`${label}: ${h.name(db.lang)}`} title={label} aria-pressed={on} onClick={tap} data-testid="daglijst-knop">
+      <span class="planswitch-ring" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 14 14"><path d={on ? 'M1 7H13' : 'M1 7H13M7 1V13'} /></svg>
+      </span>
+      <span class="planswitch-label" aria-hidden="true">{label}</span>
+    </button>
+  )
 }
 
 /** Habit-kaart zonder gebaren (bijv. in lijsten elders): de gedeelde habitrij met de ronde knop. */
@@ -40,9 +57,9 @@ export function LibraryCard({ h, bg }: { h: Habit; bg?: string }) {
  * Habit bewerken: geen apart venster maar een laag over het app-scherm (Ui.overlay), net als het toevoegscherm.
  * [onClose] wordt aangeroepen na sluiten of opslaan.
  */
-export function openEditHabit(id: string, onClose?: () => void): void {
+export function openEditHabit(id: string, onClose?: () => void, planOnSave = false): void {
   const close = () => { if (Ui.overlay === render) Ui.overlay = null; onClose?.() }
-  const render = () => <EditHabitLayer id={id} onClose={close} />
+  const render = () => <EditHabitLayer id={id} onClose={close} planOnSave={planOnSave} />
   Ui.overlay = render
 }
 
@@ -63,7 +80,7 @@ function useVisualViewport(): { top: number; height: number; ime: boolean } {
   return v
 }
 
-export function EditHabitLayer({ id, onClose }: { id: string; onClose: () => void }) {
+export function EditHabitLayer({ id, onClose, planOnSave = false }: { id: string; onClose: () => void; planOnSave?: boolean }) {
   const db = AppStore.db; const h = db.habit(id)
   useBackHandler(true, onClose); useEscape(onClose)
   const root = useRef<HTMLDivElement>(null)
@@ -90,13 +107,17 @@ export function EditHabitLayer({ id, onClose }: { id: string; onClose: () => voi
       <div role="dialog" aria-modal="true" aria-label={tr('edit_habit')}
         style={{ width: '100%', maxWidth: 520, maxHeight: '100%', borderRadius: 16, background: 'var(--bg)', padding: 16, display: 'flex', flexDirection: 'column', minHeight: 0, boxSizing: 'border-box' }}>
         <style>{'.edit-habit-form > div:first-child { padding-top: 8px; margin-top: -8px; }'}</style>
-        <HabitForm class="edit-habit-form" initName={h.name(db.lang)} initTimes={h.times} initDays={h.days} initCat={h.categoryId} initGoal={h.goal} initIcon={h.icon} onCancel={onClose}
+        <HabitForm class="edit-habit-form" initName={h.name(db.lang)} initTimes={h.times} initDays={h.days} initCat={h.categoryId} initGoal={h.goal} initIcon={h.icon} onCancel={onClose} suggestGoal={h.hint(db.lang)}
           extra={<FolderDropdown value={folder} onChange={setFolder} />} style={{ flex: '0 1 auto', maxHeight: '100%' }}
           onSave={(name, times, days, cat, goal, icon) => {
             // 5.2: alleen een nieuwe naam wordt gecontroleerd; het bijwerken gebeurt altijd op het id van deze habit
             const renamed = name.trim().toLowerCase() !== h.name(db.lang).trim().toLowerCase()
             if (renamed && db.nameTakenFor(h, name)) { setError(tr('a_habit_with_that_name_already')); return }
-            db.editHabit(h.id, name, times, days, cat, goal); db.setHabitIcon(h.id, icon); db.setHabitFolder(h.id, folder); Ui.commit(); onClose()
+            db.editHabit(h.id, name, times, days, cat, goal); db.setHabitIcon(h.id, icon); db.setHabitFolder(h.id, folder)
+            const plan = planOnSave && !h.active && days.size > 0
+            if (plan) db.setActive(h.id, true, today())
+            Ui.commit(); onClose()
+            if (plan) Ui.circle(0)
           }} />
         {/* de melding staat in het venster zelf, zodat je ziet waarom er niet is opgeslagen */}
         <div role="status" aria-live="polite" style={{ color: 'var(--remove)', fontSize: 13, fontWeight: 600, paddingTop: error ? 6 : 0, flex: '0 0 auto' }}>{error}</div>

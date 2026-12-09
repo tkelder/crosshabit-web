@@ -208,17 +208,22 @@ export function FilterButton({ tabKey }: { tabKey: string }) {
  * 5.1: sorteren als icoon (lijntjes van aflopende lengte) met een aanraakvlak van 44. Een klein stipje rechtsboven zolang de keuze
  * niet de standaard is. Het menu opent direct onder het icoon, rechts uitgelijnd. Na een keuze: bewaren (commit).
  */
-export function SortIcon({ current, iconSize = 24, options = SORTS, def = 'new', onPick }: { current: string; iconSize?: number; options?: readonly string[]; def?: string; onPick: (k: string) => void }) {
+export function SortIcon({ current, iconSize = 24, options = SORTS, def = 'new', onPick, caption }: { current: string; iconSize?: number; options?: readonly string[]; def?: string; onPick: (k: string) => void; caption?: string }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
   const inset = (44 - iconSize) / 2
   return (
     <span style={{ display: 'inline-block', flex: '0 0 auto' }}>
       <button ref={ref} type="button" aria-haspopup="menu" aria-label={tr('sort') + sortLabel(current)}
-        style={{ width: 44, height: 44, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        title={caption}
+        style={caption != null ? { minWidth: 44, height: 52, position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '0 2px' }
+          : { width: 44, height: 44, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         onClick={() => { setFit(fitFor(ref.current, MENU_ROW * options.length, MENU_MIN, false)); setOpen(true) }}>
-        <SvgPaths paths={SORT} size={iconSize} color="var(--ink)" />
-        {current !== def && <span data-testid="sorteer-stip" style={{ position: 'absolute', left: inset + iconSize - 4, top: inset - 4, width: 8, height: 8, borderRadius: 4, background: 'var(--acc)' }} />}
+        <span style={{ position: 'relative', display: 'block', width: iconSize, height: iconSize }}>
+          <SvgPaths paths={SORT} size={iconSize} color="var(--ink)" />
+          {current !== def && <span data-testid="sorteer-stip" style={{ position: 'absolute', left: iconSize - 4, top: -4, width: 8, height: 8, borderRadius: 4, background: 'var(--acc)' }} />}
+        </span>
+        {caption != null && <span class="iconcaption" aria-hidden="true">{caption}</span>}
       </button>
       {open && fit && (
         <MenuPopup anchor={ref.current} up={false} alignEnd endInset={inset} onDismiss={() => setOpen(false)} testId="sorteermenu"

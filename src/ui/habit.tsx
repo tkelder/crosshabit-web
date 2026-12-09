@@ -19,6 +19,7 @@ import { CategoryDropdown } from './menus'
 import { TextField } from './fields'
 import { habitBg } from './theme'
 import { pickTime } from './dom'
+import { webText } from './webtext'
 
 /**
  * Habitrij: naam, Doel (klein eronder) en planning ("08:00 · ma wo vr"). Met [onEdit]/[onDelete]: veeg rechts = bewerken,
@@ -37,13 +38,14 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
     <div {...(handle as JSX.HTMLAttributes<HTMLDivElement>)} class="habitrow" style={{ background: fill,
       border: h.active ? '2.5px solid color-mix(in srgb, var(--acc) 70%, transparent)' : '1px solid var(--line)', ...handle?.style }}>
       <div class="grow">
-        <Body text={name} size={15} weight={600} />
-        {h.goal != null && h.goal.trim() !== '' && <div style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '24px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{h.goal}</div>}
+        <Body text={name} size={16} weight={600} style={{ overflowWrap: 'anywhere' }} />
+        {/* punt F: naam en doel altijd volledig (geen afkappen); lange teksten lopen door op meer regels */}
+        {h.goal != null && h.goal.trim() !== '' && <div data-testid="habit-doel" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: '18px', padding: '3px 0', overflowWrap: 'anywhere' }}>{h.goal}</div>}
         {((line != null && line !== '') || small != null) && (
           <div class="row" style={{ paddingTop: 2 }}>
             {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 11, lineHeight: '12px', paddingRight: 5, opacity: .85, whiteSpace: 'nowrap' }}>{Emoji.show(small, '')}</span>}
-            {line != null && line !== '' && <span class={dayTag == null ? 'ellipsis' : undefined} data-testid={dayTag != null ? 'habit-infoline' : undefined}
-              style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '24px', minWidth: 0, whiteSpace: dayTag == null ? 'pre' : 'pre-wrap' }}>{line}</span>}
+            {line != null && line !== '' && <span data-testid={dayTag != null ? 'habit-infoline' : undefined}
+              style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '20px', minWidth: 0, whiteSpace: 'pre-wrap' }}>{line}</span>}
           </div>
         )}
       </div>
@@ -77,9 +79,9 @@ export function HabitPicker({ exclude, onPick }: { exclude: readonly string[]; o
  * Habit bewerken, zo compact mogelijk: icoon + naam, Doel, tijden als chips (tik = wijzigen, ✕ = weg, "+ Tijd"), weekdagen, categorie
  * (en [extra], bijv. de mapkeuze). Opslaan blijft altijd eerst en in beeld. In een begrensde ouder scrollen alleen de velden.
  */
-export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, initCat = null, initGoal = null, initIcon = null, onCancel, extra, onSave, class: c, style }: {
+export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, initCat = null, initGoal = null, initIcon = null, onCancel, extra, onSave, suggestGoal = null, class: c, style }: {
   initName?: string; initTimes?: readonly string[]; initDays?: ReadonlySet<number>; initCat?: string | null; initGoal?: string | null; initIcon?: string | null
-  onCancel?: () => void; extra?: ComponentChildren
+  onCancel?: () => void; extra?: ComponentChildren; suggestGoal?: string | null
   onSave: (name: string, times: string[], days: Set<number>, cat: string | null, goal: string | null, icon: string | null) => void
   class?: string; style?: JSX.CSSProperties }) {
   const [name, setName] = useState(initName); const [times, setTimes] = useState<string[]>(() => normTimes(initTimes))
@@ -107,7 +109,9 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
           <EmojiButton emoji={icon} fallback="" description={icon ? tr('icon_0_2', icon) : tr('choose_icon')} size={40} clearable onPick={setIcon} />
           <TextField class="grow" style={{ marginLeft: 4 }} value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} />
         </div>
-        <TextField style={{ marginTop: 6 }} value={goal} onValue={setGoal} max={80} label={tr('goal_optional')} placeholder={tr('e_g_10_pages')} mic={tr('goal')} />
+        <TextField style={{ marginTop: 6 }} value={goal} onValue={setGoal} max={80} label={tr('goal_optional')} placeholder={webText('goal_placeholder')} mic={tr('goal')} testId="doelveld" />
+        {/* punt 3: korte suggesties om over te nemen of aan te passen (het doel = waarom je dit volhoudt, geen frequentie) */}
+        <GoalSuggestions current={goal} first={suggestGoal} onPick={setGoal} />
         <div class="flow" style={{ paddingTop: 8 }}>
           {times.map(tm => (
             <span key={tm} class="row" style={{ height: 40, borderRadius: 20, background: 'var(--chip-bg)' }}>
@@ -197,3 +201,18 @@ export function EmojiSheet({ clearable = false, onDismiss, onPick }: { clearable
   )
 }
 
+
+/** Suggesties onder het doelveld: eerst het standaarddoel van deze habit (als dat er is), daarna algemene. Tik = overnemen. */
+function GoalSuggestions({ current, first, onPick }: { current: string; first: string | null; onPick: (g: string) => void }) {
+  const list = [...new Set([first, ...['goal_s1', 'goal_s2', 'goal_s3', 'goal_s4', 'goal_s5', 'goal_s6'].map(k => webText(k))].filter((x): x is string => x != null && x.trim() !== ''))]
+    .filter(g => g !== current.trim())
+  if (list.length === 0) return null
+  return (
+    <div data-testid="doel-suggesties" style={{ paddingTop: 6 }}>
+      <div class="sr-only">{webText('goal_suggestions')}</div>
+      <div class="goal-sugs" role="list" aria-label={webText('goal_suggestions')}>
+        {list.map(g => <button key={g} type="button" role="listitem" class="goal-sug" onPointerDown={e => e.preventDefault()} onClick={() => onPick(g)}>{g}</button>)}
+      </div>
+    </div>
+  )
+}

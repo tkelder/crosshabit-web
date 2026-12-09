@@ -16,3 +16,5 @@ export {
   scroller, viewportRect, scrollToTop, scrollByPx, scrollElementToTop, bringIntoView, focusScroll, lockScroll,
   Gesture, swallowNextClick, SLOP, LONG_PRESS_MS, Feedback, DeviceHints, pickTime, pickDate,
 } from './dom'
+export * from './webtext'
+export * from './addbar'

@@ -55,7 +55,8 @@ svg { display: block; }
 #app { min-height: 100vh; min-height: 100dvh; }
 .frame {
   max-width: var(--max-w); margin: 0 auto;
-  padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) 14px calc(14px + var(--safe-left));
+  /* boven geen extra beige strook: alleen de veilige zone (één keer) plus 4px */
+  padding: calc(4px + var(--safe-top)) calc(14px + var(--safe-right)) 14px calc(14px + var(--safe-left));
 }
 .frame-end { height: 80px; }
 .frame-end.bar { height: 150px; }
@@ -243,3 +244,39 @@ svg { display: block; }
 
 /* lange plaatsaanduiding eindigt op … (zoals Android) */
 .tf input { text-overflow: ellipsis; }
+
+/* ---- invoerbalk: groene plus → vinkje (AddPlus) ---- */
+.addplus { position: relative; width: 44px; height: 44px; flex: 0 0 auto; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
+.addplus-disc { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--add); display: flex; align-items: center; justify-content: center; transition: width 160ms, height 160ms, opacity 160ms; }
+.addplus-disc svg { position: absolute; left: 50%; top: 50%; margin: -22px 0 0 -22px; overflow: visible; }
+.addplus-plus { stroke: var(--on-add); stroke-width: 3; stroke-linecap: round; fill: none; transition: opacity 120ms; }
+.addplus-check { stroke: var(--on-add); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: addplus-draw 300ms ease-out forwards; }
+.addplus.ok .addplus-disc { width: 44px; height: 44px; animation: addplus-pop 420ms cubic-bezier(.3, 1.4, .5, 1); }
+.addplus.ok .addplus-plus { opacity: 0; }
+.addplus-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 0; }
+.addplus-rays i { position: absolute; left: -1.25px; top: 0; width: 2.5px; height: 9px; border-radius: 2px; background: #9fc79f; transform-origin: 50% 0; transform: rotate(var(--a)); opacity: 0; }
+.addplus.ok .addplus-rays i { animation: addplus-ray 500ms ease-out forwards; }
+.addplus.ok.calm .addplus-disc { animation: none; }
+.addplus.calm .addplus-rays { display: none; }
+@keyframes addplus-draw { to { stroke-dashoffset: 0; } }
+@keyframes addplus-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes addplus-ray { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(30px); } }
+
+/* icoonknop met klein label eronder (zichtbaar op mobiel, zonder hover) */
+.iconcol { min-width: 44px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; flex: 0 0 auto; }
+.iconcaption { display: block; font-size: 10px; line-height: 12px; color: var(--muted); white-space: nowrap; padding-top: 2px; }
+
+/* punt 9: schakelaar op de habitkaart (omlijnd 32 px; groen + of rood −) met label eronder */
+.planswitch { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; width: 64px; min-height: 48px; padding: 2px 0; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.planswitch-ring { width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--add); display: flex; align-items: center; justify-content: center; }
+.planswitch-ring path { stroke: var(--add); stroke-width: 2; stroke-linecap: round; fill: none; }
+.planswitch.on .planswitch-ring { border-color: var(--remove); }
+.planswitch.on .planswitch-ring path { stroke: var(--remove); }
+.planswitch-label { font-size: 10px; line-height: 12px; color: var(--muted); text-align: center; padding-top: 3px; max-width: 64px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* punt 3: suggesties onder het doelveld (één regel, horizontaal te schuiven) */
+.goal-sugs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+.goal-sugs::-webkit-scrollbar { display: none; }
+.goal-sug { flex: 0 0 auto; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; line-height: 16px; padding: 7px 10px; border-radius: 16px;
+  background: var(--chip-bg); color: var(--chip-text); border: 0; min-height: 32px; }

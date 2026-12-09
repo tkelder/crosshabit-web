@@ -1,5 +1,5 @@
 /*
- * Tabblad Habits (ScreenInspo.kt; in Kotlin heet het scherm InspoScreen). Bovenaan "Habits toevoegen", daaronder één vaste rij:
+ * Tabblad Habits (ScreenInspo.kt; in Kotlin heet het scherm InspoScreen). Bovenaan de invoerbalk voor een nieuwe habit, daaronder één vaste rij:
  * zoekbalk (met filter), sorteericoon en "Nieuwe map".
  *  - sorteren: via het sorteericoon; bij "Handmatig" ook lang indrukken en slepen binnen een map;
  *  - indelen: slepen naar een andere map, of terug naar "Ongesorteerd"; ook via het bewerkscherm;
@@ -15,8 +15,8 @@ import { tr } from '../core/i18n'
 import { planLabel } from '../core/labels'
 import { SpotSearch } from '../core/search'
 import {
-  BigAddBox, Btn, FilterButton, FilterChip, FOLDER, FOLDER_PLUS, HabitRow, Muted, PastelPicker, ReorderColumn, SortIcon, SvgPaths, SwipeCard,
-  TextField, DeviceHints, alpha, bringIntoView, openQuickAdd, pastel, usePal,
+  AddBar, Btn, FilterButton, FilterChip, FOLDER, FOLDER_PLUS, HabitRow, Muted, PastelPicker, ReorderColumn, SortIcon, SvgPaths, SwipeCard,
+  TextField, DeviceHints, alpha, bringIntoView, pastel, usePal, webText,
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { PlanToggle, deleteWithUndo, openEditHabit } from './habits-edit'
@@ -111,11 +111,13 @@ export function InspoScreen() {
 
   return (
     <div data-testid="habits-scherm">
-      <BigAddBox title={tr('add_habits')} open={false} onOpen={() => openQuickAdd(name => {
-        const d = AppStore.dbRaw
-        if (d.findByName(name) != null) return false
-        d.createInInspiration(name, null, ALL_DAYS, null); Ui.commit(); return true          // bovenaan "Ongesorteerd"
-      })} />
+      {/* punt 1/9: invoerbalk in plaats van de kaart met venster; Enter of de groene plus voegt toe, het veld blijft open */}
+      <AddBar placeholder={tr('name_of_the_new_habit')} buttonLabel={webText('add_new_habit_to_habits')} done={webText('added_to_habits')} testId="habit-invoer"
+        onAdd={name => {
+          const d = AppStore.dbRaw
+          if (d.findByName(name) != null) return tr('0_already_exists', name)
+          d.createInInspiration(name, null, ALL_DAYS, null); Ui.commit(); return true          // bovenaan "Ongesorteerd"
+        }} />
       <InspoToolbar query={query} setQuery={setQuery} onNewFolder={() => setAddingFolder(true)} />
       {addingFolder && <NewFolderRow onDone={id => { setAddingFolder(false); if (id) setJustAdded(id) }} />}
       {q === '' && showHint && <Muted text={tr('press_hold_and_drag_onto_a')} size={11} style={{ paddingLeft: 4, paddingBottom: 8 }} />}
@@ -136,8 +138,11 @@ function InspoToolbar({ query, setQuery, onNewFolder }: { query: string; setQuer
         <TextField class="grow" value={query} onValue={setQuery} max={60} placeholder={tr('search_your_habits')} leading={<FilterButton tabKey="insp" />}
           clearable mic={tr('search_your_habits')} enterKey="search" focusMode="top" bg="var(--surface)" capitalize="sentences" testId="habits-zoekveld" />
         {/* 5.1: sorteericoon tussen zoekbalk en "Nieuwe map" (zelfde lijnstijl, grootte en kleur) */}
-        <SortIcon current={db.settings.sort} iconSize={26} onPick={k => db.setHabitSort(k)} />
-        <button type="button" class="iconbtn" aria-label={tr('new_folder')} onClick={onNewFolder}><SvgPaths paths={FOLDER_PLUS} size={26} color="var(--ink)" /></button>
+        {/* punt 2: op mobiel een zichtbaar label onder het icoon, op de computer ook een tooltip */}
+        <SortIcon current={db.settings.sort} iconSize={24} onPick={k => db.setHabitSort(k)} caption={webText('sort')} />
+        <button type="button" class="iconcol" aria-label={tr('new_folder')} title={webText('new_folder_short')} onClick={onNewFolder} data-testid="nieuwe-map">
+          <SvgPaths paths={FOLDER_PLUS} size={24} color="var(--ink)" /><span class="iconcaption" aria-hidden="true">{webText('new_folder_short')}</span>
+        </button>
       </div>
       <FilterChip tabKey="insp" />
     </>

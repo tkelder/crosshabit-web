@@ -1,6 +1,6 @@
 /*
  * Tekstvelden (OutlinedTextField) met microfoon (SpeechMic uit Speech.kt, via de Web Speech API).
- * Zonder spraakherkenning in de browser verschijnt er geen microfoon. De herkende tekst komt achter de bestaande tekst
+ * Zonder spraakherkenning in de browser geeft de microfoon een melding met de toetsenbordmicrofoon als alternatief. De herkende tekst komt achter de bestaande tekst
  * (Speech.append) en wordt nooit automatisch opgeslagen; typen blijft altijd mogelijk.
  */
 import type { ComponentChildren, JSX, Ref } from 'preact'
@@ -12,6 +12,7 @@ import type { SpeechOutcome } from '../core/speech'
 import { MIC, SEARCH_ICON } from './icons'
 import { SvgPaths } from './basics'
 import { focusScroll } from './dom'
+import { webText } from './webtext'
 
 /* ---------------- spraak ---------------- */
 
@@ -30,46 +31,87 @@ function recognizer(): RecognitionCtor | null {
 /** Kan deze browser inspreken? */
 export function speechAvailable(): boolean { return recognizer() != null }
 
-/** Eén keer inspreken in de taal van de app; [done] krijgt de uitkomst. Geeft een stopfunctie. */
-export function listen(lang: string, done: (o: SpeechOutcome) => void): () => void {
-  const R = recognizer(); if (!R) { done({ kind: 'failed' }); return () => {} }
-  const r = new R(); let result: SpeechOutcome | null = null
-  r.lang = Speech.tag(lang); r.continuous = false; r.interimResults = false; r.maxAlternatives = 1
-  r.onresult = e => { const t = e.results[0]?.[0]?.transcript?.trim() ?? ''; result = t ? { kind: 'heard', text: t } : { kind: 'noMatch' } }
+/**
+ * Browsers op iOS anders dan Safari (Chrome = CriOS, Firefox = FxiOS, Edge = EdgiOS) draaien op WebKit; daar weigert iOS de
+ * spraakherkenning vaak (service-not-allowed). We proberen het wel, en wijzen bij weigering naar de microfoon van het toetsenbord.
+ */
+function iosOtherBrowser(): boolean { return typeof navigator !== 'undefined' && /CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent) }
+
+export type MicOutcome = SpeechOutcome | { kind: 'unsupported' } | { kind: 'denied' }
+
+/**
+ * Eén keer inspreken in de taal van de app. [partial] krijgt tussendoor de tekst die tot nu toe is herkend (Safari stopt vaak na
+ * één zin: wat al herkend is, blijft staan); [done] krijgt de uitkomst. Start synchroon, dus direct vanuit de tik (eis van Safari).
+ * Geeft een stopfunctie.
+ */
+export function listen(lang: string, partial: (text: string) => void, done: (o: MicOutcome) => void): () => void {
+  const R = recognizer(); if (!R) { done({ kind: 'unsupported' }); return () => {} }
+  let r: Recognition
+  try { r = new R() } catch { done({ kind: 'unsupported' }); return () => {} }
+  let finals = ''; let interim = ''; let error: MicOutcome | null = null; let ended = false
+  const text = () => `${finals} ${interim}`.trim().replace(/\s+/g, ' ')
+  r.lang = Speech.tag(lang); r.continuous = false; r.interimResults = true; r.maxAlternatives = 1
+  r.onresult = e => {
+    const res = e.results as unknown as ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }>
+    let f = ''; let i = ''
+    for (let k = 0; k < res.length; k++) { const t = res[k]?.[0]?.transcript ?? ''; if (res[k]?.isFinal) f += ' ' + t; else i += ' ' + t }
+    finals = f.trim(); interim = i.trim(); partial(text())
+  }
   r.onerror = e => {
-    result = e.error === 'no-speech' ? { kind: 'noMatch' } : e.error === 'aborted' ? { kind: 'cancelled' }
-      : e.error === 'audio-capture' || e.error === 'not-allowed' || e.error === 'service-not-allowed' ? { kind: 'audio' }
+    error = e.error === 'no-speech' ? { kind: 'noMatch' } : e.error === 'aborted' ? { kind: 'cancelled' }
+      : e.error === 'not-allowed' ? { kind: 'denied' }
+      : e.error === 'service-not-allowed' || e.error === 'language-not-supported' ? (iosOtherBrowser() ? { kind: 'unsupported' } : { kind: 'denied' })
+      : e.error === 'audio-capture' ? { kind: 'audio' }
       : e.error === 'network' ? { kind: 'network' } : { kind: 'failed' }
   }
-  r.onend = () => done(result ?? { kind: 'noMatch' })
-  try { r.start() } catch { done({ kind: 'failed' }) }
+  r.onend = () => {
+    if (ended) return; ended = true
+    const t = text()
+    // ook na een fout (Safari meldt soms een fout na de eerste zin) blijft herkende tekst staan
+    done(t !== '' ? { kind: 'heard', text: t } : error ?? { kind: 'noMatch' })
+  }
+  try { r.start() } catch { ended = true; done({ kind: 'unsupported' }) }
   return () => { try { r.stop() } catch { /* al gestopt */ } }
+}
+
+/** Melding bij een uitkomst van de microfoonknop (null = niets melden). */
+function micMessage(o: MicOutcome, lang: string): string | null {
+  switch (o.kind) {
+    case 'unsupported': return webText('mic_unsupported')
+    case 'denied': case 'audio': return webText('mic_denied')
+    case 'noMatch': return webText('mic_nothing')
+    default: return Speech.message(o, lang)
+  }
 }
 
 /**
  * Microfoonknop (48) voor rechts in een tekstveld. [label] = naam van het veld (schermlezer). Opnieuw inspreken vervangt het vorige
- * ingesproken resultaat zolang je het niet zelf hebt aangepast (Speech.beforeRedictate). Zonder spraakherkenning: niets.
+ * ingesproken resultaat zolang je het niet zelf hebt aangepast (Speech.beforeRedictate). De herkende tekst verschijnt al tijdens het
+ * spreken in het veld. Kan de browser niet inspreken, dan staat de knop er wel en wijst een melding naar het toetsenbord.
  */
 export function SpeechMic({ value, max, label, onValue }: { value: string; max: number; label: string; onValue: (v: string) => void }) {
   const base = useRef<string | null>(null); const produced = useRef<string | null>(null)
   const [busy, setBusy] = useState(false); const stop = useRef<(() => void) | null>(null)
   const cur = useRef({ value, onValue }); cur.current = { value, onValue }
   useEffect(() => () => stop.current?.(), [])
-  if (!speechAvailable()) return null
   const lang = AppStore.db.lang
   const tap = () => {
     if (busy) { stop.current?.(); return }
     const b = Speech.beforeRedictate(value, base.current, produced.current); if (b !== value) onValue(b)
-    base.current = b; produced.current = null; setBusy(true)
-    stop.current = listen(lang, o => {
-      setBusy(false); stop.current = null
-      if (o.kind === 'heard') { const v = Speech.append(base.current ?? cur.current.value, o.text, max); produced.current = v; cur.current.onValue(v) }
-      else { const m = Speech.message(o, lang); if (m) void Ui.toast(m, null, 4000) }
+    base.current = b; produced.current = null
+    const put = (t: string) => { const v = Speech.append(base.current ?? '', t, max); produced.current = v; cur.current.onValue(v) }
+    // synchroon in de tik starten: niets asynchroons hiervoor
+    let finished = false
+    const s = listen(lang, t => { if (t !== '') put(t) }, o => {
+      finished = true; setBusy(false); stop.current = null
+      if (o.kind === 'heard') put(o.text)
+      else { if (produced.current != null) cur.current.onValue(base.current ?? ''); produced.current = null; const m = micMessage(o, lang); if (m) Ui.fb = m }
     })
+    if (!finished) { stop.current = s; setBusy(true) }
   }
   return (
     <button type="button" class={'iconbtn mic' + (busy ? ' listening' : '')} aria-label={tr('dictate_0', label)} aria-pressed={busy}
-      onPointerDown={e => e.preventDefault()} onClick={tap}>
+      data-testid="mic" onPointerDown={e => e.preventDefault()} onClick={tap}>
       <SvgPaths paths={MIC} size={22} color={busy ? 'var(--acc)' : 'var(--muted)'} />
     </button>
   )
