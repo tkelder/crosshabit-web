@@ -304,7 +304,7 @@ describe('bibliotheek, sorteren, personen', () => {
   test('boekjesPlus_maaktZelfstandigeKopieInHabits_metAanbevolenTijden', () => {
     const d = db(); const darwin = d.persons.find(p => p.key === 'darwin')!; const h = d.habit(darwin.habitIds[0])!
     expect(h.inLibrary).toBe(false); expect(d.library().every(x => x.id !== h.id)).toBe(true)
-    expect(h.times).toEqual(['08:00']); expect(h.days).toEqual(set(1, 2, 3, 4, 5))
+    expect(h.times).toEqual(['08:00']); expect(h.days).toEqual(ALL_DAYS)
     const c = HabitLinks.addToLibrary(d, h.id)!
     expect(c.id).not.toBe(h.id); expect(c.inLibrary).toBe(true); expect(h.inLibrary).toBe(false); expect(c.active).toBe(false)
     expect(c.times).toEqual(h.times); expect(c.days).toEqual(h.days); expect(c.name('nl')).toBe(h.name('nl'))
@@ -344,9 +344,14 @@ describe('bibliotheek, sorteren, personen', () => {
   test('aanbevolenTijden_bijBekendePersonen', () => {
     const d = db()
     const of = (person: string, key: string) => d.persons.find(p => p.key === person)!.habitIds.map(id => d.habit(id)!).find(h => h.key === key)!
-    expect(of('beethoven', 'p.beethoven.1').times).toEqual(['06:00']); expect(of('beethoven', 'p.beethoven.3').times).toEqual([])
-    expect(of('vangogh', 'p.vangogh.2').days).toEqual(set(7)); expect(of('monet', 'p.monet.3').times).toEqual(['10:00', '16:00'])
-    expect(of('darwin', 's06').times).toEqual(['15:00'])
+    // 12-2026: alleen historisch onderbouwde dagen en tijden; de rest heeft geen dagen en geen tijd
+    expect(of('beethoven', 'p.beethoven.1').times).toEqual([]); expect(of('beethoven', 'p.beethoven.1').days).toEqual(set())
+    expect(of('beethoven', 'p.beethoven.4').times).toEqual(['05:00']); expect(of('beethoven', 'p.beethoven.4').days).toEqual(set())
+    expect(of('vangogh', 'p.vangogh.2').days).toEqual(set()); expect(of('monet', 'p.monet.3').times).toEqual([])
+    expect(of('monet', 'p.monet.1').days).toEqual(ALL_DAYS); expect(of('monet', 'p.monet.1').times).toEqual([])
+    expect(of('gandhi', 'p.gandhi.3').days).toEqual(set(1)); expect(of('babbage', 'p.babbage.3').days).toEqual(set(6))
+    expect(of('kafka', 'p.kafka.3').times).toEqual(['22:30']); expect(of('kafka', 'p.kafka.3').days).toEqual(set())
+    expect(of('darwin', 'p.darwin.3').times).toEqual(['15:00']); expect(of('darwin', 'p.darwin.3').days).toEqual(ALL_DAYS)
     expect(d.library().find(h => h.key === 's06')!.times).toEqual([])
     expect(d.persons.filter(p => p.key != null).every(p => p.habitIds.every(id => d.habit(id)?.inLibrary === false))).toBe(true)
     const oud = db(); const h = oud.habit(oud.persons.find(p => p.key === 'kant')!.habitIds[0])!; h.times = ['06:30']; oud.settings.personCopies = false; oud.addMissingDefaults()
@@ -360,10 +365,12 @@ describe('bibliotheek, sorteren, personen', () => {
   })
   test('daliEnKafka_metDagschemaEnHabits_powernap', () => {
     const d = db()
-    for (const k of ['dali', 'kafka']) {
-      const pr = d.persons.find(p => p.key === k)!; expect(pr.habitIds.length).toBe(3)
-      expect(pr.lines('nl').length).toBeGreaterThanOrEqual(5); expect(pr.habitIds.every(id => d.habit(id)?.inLibrary === false)).toBe(true)
+    for (const [k, n] of [['dali', 13], ['kafka', 3]] as const) {
+      const pr = d.persons.find(p => p.key === k)!; expect(pr.habitIds.length).toBe(n)
+      expect(pr.habitIds.every(id => d.habit(id)?.inLibrary === false)).toBe(true)
     }
+    // 12-2026: Dalí heeft geen betrouwbaar vast schema meer (geen dagschema met tijden); Kafka wel
+    expect(d.persons.find(p => p.key === 'dali')!.lines('nl')).toEqual([]); expect(d.persons.find(p => p.key === 'kafka')!.lines('nl').length).toBeGreaterThanOrEqual(5)
     expect(d.persons.find(p => p.key === 'dali')!.name('nl')).toBe('Salvador Dalí')
     expect(d.habits.find(h => h.key === 's06')!.name('nl')).toBe('Doe een powernap')
     const oud = db(); oud.persons = oud.persons.filter(p => p.key !== 'dali' && p.key !== 'kafka'); oud.addMissingDefaults()
@@ -614,11 +621,11 @@ describe('3.1–3.9', () => {
   })
   test('migratie_startdatumEersteAfvinking_standaardtekstWordtDoel_taalWisseltMee', () => {
     const d = db(); const h = d.createHabit('Lezen', null, ALL_DAYS, null); h.active = true; d.toggleCheck(h.id, DI)
-    const s03 = d.habits.find(x => x.key === 's03')!; expect(s03.goal).toBe('Elke dag minimaal een paar bladzijden in een boek lezen.')
+    const s03 = d.habits.find(x => x.key === 's03')!; expect(s03.goal).toBe(STD_HABIT_BY_KEY.s03.hint.nl)
     const json: any = roundTrip(Json.writeV2(d)); delete json.settings.startDates; delete json.settings.goalsFromHints
     for (const x of json.habits) delete x.goal
     const back = Json.readV2(json)!; back.addMissingDefaults()
-    expect(back.habit(h.id)!.startDate).toBe(DI); expect(back.habit(s03.id)!.goal).toBe('Elke dag minimaal een paar bladzijden in een boek lezen.')
+    expect(back.habit(h.id)!.startDate).toBe(DI); expect(back.habit(s03.id)!.goal).toBe(STD_HABIT_BY_KEY.s03.hint.nl)
     const w01 = back.habits.find(x => x.key === 'w01')!; w01.goal = 'Eigen doel'
     back.setLang('en'); expect(back.habit(s03.id)!.goal).toBe(I18n.table('en').c_a_few_pages_on_the_sofa); expect(w01.goal).toBe('Eigen doel')
   })

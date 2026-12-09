@@ -8,7 +8,7 @@
  * - De geneste klassen van Db (TodayParts, Removed, RemovedTask, RemovedCategory, RemovedPerson, MonthRow) staan los op het hoogste niveau.
  */
 import { I18n, LANG_KEYS, trl } from './i18n'
-import { OLD_GOALS } from './oldgoals'
+import { OLD_GOALS, OLD_PEOPLE_1226 } from './oldgoals'
 import { ALL_DAYS, HM_RE, addDaysKey, toMin, hmFromMin, validHm, weekday as weekdayOf, zonedEpoch, localZone } from './dates'
 import {
   STD_CATEGORIES, STD_HABITS, STD_PEOPLE, STD_FOLDERS, PERSON_REC, OLD_ICONS_54, STD_SORT_KEYS,
@@ -318,6 +318,8 @@ export class Settings {
   removedHabits: Set<string> = new Set()
   /** 5.6.1: groep "Archief" onderaan Maand uitgeklapt. */
   monthArchiveOpen = false
+  /** 12-2026: de inspiratiebibliotheek is eenmalig bijgewerkt (zie Db.migratePeople1226). */
+  people1226 = false
 }
 
 /** Lettertype van de dagplanning (DayFonts uit Ui.kt; alleen de pure delen). */
@@ -443,7 +445,8 @@ export class Db {
       this.habits.forEach(h => { if (h.goal == null && h.customName == null) h.goal = stdHabit(h.key)?.hint.of(this.lang) ?? null })
     }
     // web 12-2026: een Doel dat nog letterlijk de oude standaardtekst is (vaak een moment), wordt het nieuwe doel; ook na import van Android
-    const newGoal = (h: Habit) => { const old = h.key != null && h.customName == null ? OLD_GOALS[h.key] : undefined
+    // (niet bij een kopie van een persoonshabit in Habits: wat de gebruiker heeft overgenomen, wordt nooit overschreven)
+    const newGoal = (h: Habit) => { const old = h.key != null && h.customName == null && !(h.inLibrary && h.key.startsWith('p.')) ? OLD_GOALS[h.key] : undefined
       if (old && h.goal != null && old.includes(h.goal)) h.goal = stdHabit(h.key)?.hint.of(this.lang) ?? h.goal }
     this.habits.forEach(newGoal); this.archive.forEach(a => newGoal(a.habit))
     if (!s.todayZones) {              // 3.8: zonder tijdstip boven of onder het kader
@@ -466,6 +469,7 @@ export class Db {
     if (!s.personCopies) this.splitPersonHabits()
     // 4.9: de habits van een bekend persoon horen alleen bij die persoon; 5.4: een verwijderde standaardpersoon blijft weg
     for (const sp of STD_PEOPLE) if (!this.persons.some(p => p.key === sp.key) && !s.removedPeople.has(sp.key)) this.addStdPerson(sp)
+    if (!s.people1226) this.migratePeople1226()
     if (!s.foldersSeeded) {           // eenmalig: standaardsuggesties ingeklapt in startmappen
       s.foldersSeeded = true
       for (const sf of STD_FOLDERS) if (!this.folders.some(f => f.key === sf.key)) {
@@ -522,7 +526,7 @@ export class Db {
         if (h == null) { const n = this.newStdPersonHabit(k, sp.key); if (n) insertAt(p.habitIds, coerceAtMost(i, p.habitIds.length), n.id) }
         else {
           h.customName = null; h.goal = sh.hint.of(this.lang); h.icon = sh.emoji; h.categoryId = this.categories.find(c => c.key === sh.categoryKey)?.id ?? null
-          h.times = []; h.days = new Set(ALL_DAYS); this.recommend(h, sp.key)
+          h.times = []; h.days = new Set(); this.recommend(h, sp.key)
         }
       })
       // de standaardhabits weer in hun oorspronkelijke volgorde bovenaan; eigen habits eronder
@@ -532,6 +536,59 @@ export class Db {
       p.habitIds.splice(0, p.habitIds.length, ...std, ...rest)
     }
     return STD_PEOPLE.length
+  }
+  /**
+   * 12-2026, eenmalig (settings.people1226; herhaalbaar zonder schade): de bekende personen krijgen de gecorrigeerde inspiratiebibliotheek.
+   * - Een habit in Habits (ook een kopie van een persoonshabit) wordt nooit aangepast. Is de standaardnaam van zo'n kopie veranderd,
+   *   dan houdt hij zijn oude naam (als eigen naam, in de huidige taal).
+   * - Een persoonshabit krijgt de nieuwe dagen en tijden alleen als hij geen eigen naam heeft en nog de oude standaardplanning had
+   *   (of nog helemaal ongepland was: geen tijd, elke dag). Het Doel gaat via OLD_GOALS (alleen als het nog een oude standaardtekst is).
+   * - Alleen habits die in 12-2026 nieuw zijn komen erbij; een standaardhabit die de gebruiker bij een persoon had weggehaald, komt niet terug.
+   * - De standaardhabits komen in de nieuwe volgorde bovenaan; eigen habits van de gebruiker eronder, in hun eigen volgorde.
+   * - Darwins middagrust was de gedeelde standaardhabit s06 ("Doe een powernap"); een niet-aangepaste kopie bij Darwin wordt p.darwin.3.
+   */
+  private migratePeople1226(): void {
+    this.settings.people1226 = true
+    const O = OLD_PEOPLE_1226, lang = this.lang
+    const isOldPlan = (h: Habit, r: readonly [readonly string[], readonly number[]] | undefined) =>
+      (h.times.length === 0 && sameSet(h.days, ALL_DAYS)) || (r != null && h.times.join() === normTimes(r[0]).join() && sameSet(h.days, new Set(r[1])))
+    const freeze = (h: Habit) => {
+      if (!h.inLibrary || h.customName != null || h.key == null || !Object.prototype.hasOwnProperty.call(O.names, h.key)) return
+      const was = O.names[h.key][Math.max(0, LANG_KEYS.indexOf(lang))]
+      if (was != null && was !== h.name(lang)) h.customName = was
+    }
+    this.habits.forEach(freeze); this.archive.forEach(a => freeze(a.habit))
+    for (const sp of STD_PEOPLE) for (const p of this.persons.filter(x => x.key === sp.key)) {
+      const oldKeys = O.keys[sp.key] ?? []
+      const mine = () => p.habitIds.map(id => this.habit(id)).filter((h): h is Habit => h != null && !h.inLibrary)
+      const slot = (h: Habit) => sp.key === 'darwin' && h.key === 's06' ? 'p.darwin.3' : h.key
+      if (sp.key === 'darwin' && !mine().some(h => h.key === 'p.darwin.3')) {
+        const nap = mine().find(h => h.key === 's06'), s06 = stdHabit('s06'), d3 = stdHabit('p.darwin.3')
+        if (nap && s06 && d3 && nap.customName == null && isOldPlan(nap, O.rec['s06@darwin'])) {
+          const stdGoal = nap.goal == null || (OLD_GOALS['s06'] ?? []).includes(nap.goal) || s06.hint.all().includes(nap.goal)
+          nap.key = d3.key
+          if (stdGoal) nap.goal = d3.hint.of(lang)
+          if (nap.icon === s06.emoji) nap.icon = d3.emoji
+          const r = PERSON_REC[d3.key]; nap.times = normTimes(r[0]); nap.days = new Set(r[1])
+          nap.categoryId = this.categories.find(c => c.key === d3.categoryKey)?.id ?? nap.categoryId
+        }
+      }
+      for (const h of mine()) {
+        if (h.key == null || h.customName != null || !sp.habitKeys.includes(h.key)) continue
+        const r = PERSON_REC[h.key]
+        if (r && isOldPlan(h, O.rec[h.key])) { h.times = normTimes(r[0]); h.days = new Set(r[1]) }
+        const oi = O.icons[h.key]; if (oi != null && h.icon === oi) h.icon = stdHabit(h.key)?.emoji ?? h.icon
+      }
+      const present = new Set(mine().map(slot))
+      const wasThere = (k: string) => oldKeys.includes(k) || (k === 'p.darwin.3' && oldKeys.includes('s06'))
+      for (const k of sp.habitKeys) if (!present.has(k) && !wasThere(k)) { const n = this.newStdPersonHabit(k, sp.key); if (n) p.habitIds.push(n.id) }
+      const ordered: string[] = []
+      for (const k of sp.habitKeys) {
+        const id = p.habitIds.find(x => !ordered.includes(x) && (() => { const h = this.habit(x); return h != null && !h.inLibrary && slot(h) === k })())
+        if (id != null) ordered.push(id)
+      }
+      p.habitIds.splice(0, p.habitIds.length, ...ordered, ...p.habitIds.filter(x => !ordered.includes(x)))
+    }
   }
   /** 5.5: standaardhabits waarvan het icoon nog het oude 5.4-icoon is, krijgen hun nieuwe icoon. */
   private migrateIcons55(): void {

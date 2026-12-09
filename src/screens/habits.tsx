@@ -256,7 +256,7 @@ function HabitList({ habits, searchLabel, ctx }: { habits: Habit[]; searchLabel:
       onDragAt={ctx.dragAt} onDropAt={ctx.dropAt}
       render={(h, _d, handle) => (
         <HabitRow h={h} handle={handle} style={{ marginBottom: 6 }} onEdit={() => ctx.onEdit(h.id)} onDelete={() => deleteWithUndo(h.id)}
-          subline={searchLabel != null ? `📁 ${searchLabel} · ` + planLabel(h, db.lang) : undefined} inDay trailing={<PlanToggle h={h} />} />
+          subline={searchLabel != null ? [`📁 ${searchLabel}`, planLabel(h, db.lang)].filter(x => x !== '').join(' · ') : undefined} inDay trailing={<PlanToggle h={h} />} />
       )} />
   )
 }

@@ -216,7 +216,7 @@ function PersonHabitRow({ h, handle, onEdit, onDelete }: { h: Habit; handle: Dra
   return (
     <HabitRow h={h} handle={handle} bg="var(--bg)" showPlan={false} onEdit={onEdit} onDelete={onDelete} deleteLabel={tr('delete_0', name)} style={{ marginBottom: 6 }}
       // 5.6.1: tijd en dagen blijven altijd staan; staat de habit in Habits, dan rechts daarvan " · In Habits" (alleen een status, geen knop)
-      subline={planLabel(h, db.lang) + (copy != null ? IN_HABITS_SEP + tr('in_habits') : '')}
+      subline={[planLabel(h, db.lang), copy != null ? tr('in_habits') : ''].filter(x => x !== '').join(IN_HABITS_SEP)}
       trailing={
         <LibraryToggle inLibrary={copy != null} addLabel={tr('add_0_to_habits', name)} presentLabel={tr('0_is_in_your_habits_library', name)} onAdd={() => {
           const d = AppStore.dbRaw; const n = d.habits.length; HabitLinks.addToLibrary(d, h.id); Ui.commit()

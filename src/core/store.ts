@@ -109,6 +109,8 @@ export const Json = {
         dayView: s.dayView, dayFont: s.dayFont, introOpens: s.introOpens, introActs: s.introActs, monthOrder: [...s.monthOrder], monthOpen: [...s.monthOpen],
         migrated55: s.migrated55, monthSort: s.monthSort, iconsSeeded: s.iconsSeeded, pickedSeeded: s.pickedSeeded, removedPeople: [...s.removedPeople],
         removedHabits: [...s.removedHabits], monthArchiveOpen: s.monthArchiveOpen,
+        // 12-2026: alleen als hij aan staat (zoals emoji bij personen), zodat een Android-export ongewijzigd terugkomt; Android negeert onbekende sleutels
+        ...(s.people1226 ? { people1226: true } : {}),
       },
       // 4.1: tijd op één dag (de standaardtijd van de habit blijft ongewijzigd)
       dayTimes: Object.fromEntries(d.dayTimes),
@@ -192,7 +194,7 @@ export const Json = {
       t.monthSort = MONTH_SORTS.includes(optString(s, 'monthSort', 'color')) ? optString(s, 'monthSort', 'color') : 'color'
       t.iconsSeeded = optBoolean(s, 'iconsSeeded'); t.pickedSeeded = optBoolean(s, 'pickedSeeded')
       for (const x of optArray(s, 'removedHabits') ?? []) { const v = toStr(x); if (stdHabit(v)) t.removedHabits.add(v) }
-      t.monthArchiveOpen = optBoolean(s, 'monthArchiveOpen')
+      t.monthArchiveOpen = optBoolean(s, 'monthArchiveOpen'); t.people1226 = optBoolean(s, 'people1226')
       for (const x of optArray(s, 'removedPeople') ?? []) { const v = toStr(x); if (stdPerson(v)) t.removedPeople.add(v) }
       const b = optArray(s, 'blocks'); if (b) d.setBlocks(b.map(x => toStr(x)))
     }
@@ -335,7 +337,8 @@ function readHabit(h: JObj, d: Db): Habit | null {
   if (id == null || !ID_RE.test(id) || d.habit(id) != null || d.archive.some(a => a.habit.id === id)) return null
   const da = optArray(h, 'days')
   let days: Set<number> | null = da ? new Set(da.map(x => toNum(x, 0)).filter(x => x >= 1 && x <= 7)) : null
-  if (days != null && days.size === 0) days = null
+  // 12-2026: een lege lijst betekent "geen dagen gekozen" (inspiratiehabits zonder vaste planning); alleen ongeldige waarden: elke dag
+  if (days != null && days.size === 0 && da!.length > 0) days = null
   // tijdstippen: vanaf 3.1 een lijst; oudere data had één "time"
   const ta = optArray(h, 'times')
   const times = normTimes(ta ? ta.map(x => toStr(x)) : [str(h, 'time')])
