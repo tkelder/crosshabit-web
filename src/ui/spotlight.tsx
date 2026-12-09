@@ -10,7 +10,7 @@ import type { Habit } from '../core/model'
 import { tr, trn } from '../core/i18n'
 import { SpotSearch } from '../core/search'
 import type { Hit } from '../core/search'
-import { CategoryChip, LayerHeader, Muted, useBackHandler, useEscape } from './basics'
+import { CategoryChip, LayerHeader, Muted, useBackHandler, useEscape, useVisualViewport } from './basics'
 import { TextField } from './fields'
 import { Feedback } from './dom'
 import { alpha, reducedMotion, usePal } from './theme'
@@ -45,7 +45,7 @@ function Badge({ linked }: { linked: boolean }) {
 
 export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClose }: {
   isLinked: (id: string) => boolean; onPick: (h: Habit) => void; onCreate: (name: string) => unknown; search?: boolean; onClose: () => void }) {
-  const p = usePal(); const db = AppStore.db
+  const p = usePal(); const db = AppStore.db; const vv = useVisualViewport()
   const [q, setQ] = useState(''); const [status, setStatus] = useState(''); const [flash, setFlash] = useState<string | null>(null)
   const [hits, setHits] = useState<Hit[]>([]); const [added, setAdded] = useState<string[]>([])
   // punt 10: streepjes rond het vinkje na toevoegen aan een persoon (niet bij "minder beweging")
@@ -107,7 +107,10 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
   )
 
   return (
-    <div class="col" style={{ position: 'absolute', inset: 0, background: 'var(--bg)', padding: 'var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)' }}>
+    // Vanadium (en andere browsers die bij het toetsenbord alleen het zichtbare deel verkleinen): de laag volgt dat zichtbare deel,
+    // zodat het zoekveld altijd net boven het toetsenbord staat en de resultaten erboven meeschuiven
+    <div class="col" data-testid="spotlight" style={{ position: 'absolute', left: 0, right: 0, top: vv.top, height: vv.height, background: 'var(--bg)',
+      padding: `var(--safe-top) var(--safe-right) ${vv.ime ? '0px' : 'var(--safe-bottom)'} var(--safe-left)` }}>
       <div class="col" style={{ width: '100%', maxWidth: 'var(--max-w)', margin: '0 auto', flex: '1 1 auto', minHeight: 0 }}>
         <LayerHeader title={search ? tr('add_a_habit') : tr('new_habits')} onClose={close} />
         {/* resultaten: beste onderaan, vlak boven het veld */}

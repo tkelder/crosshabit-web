@@ -43,7 +43,7 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
         {h.goal != null && h.goal.trim() !== '' && <div data-testid="habit-doel" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: '18px', padding: '3px 0', overflowWrap: 'anywhere' }}>{h.goal}</div>}
         {((line != null && line !== '') || small != null) && (
           <div class="row" style={{ paddingTop: 2 }}>
-            {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 11, lineHeight: '12px', paddingRight: 5, opacity: .85, whiteSpace: 'nowrap' }}>{Emoji.show(small, '')}</span>}
+            {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 16, lineHeight: '20px', paddingRight: 6, whiteSpace: 'nowrap' }}>{Emoji.show(small, '')}</span>}
             {line != null && line !== '' && <span data-testid={dayTag != null ? 'habit-infoline' : undefined}
               style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '20px', minWidth: 0, whiteSpace: 'pre-wrap' }}>{line}</span>}
           </div>

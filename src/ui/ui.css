@@ -89,7 +89,7 @@ svg { display: block; }
 .quote::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc); }
 .quote-text { font-size: 14px; line-height: 17px; font-style: italic; color: var(--ink); }
 .quote-by { font-size: 12px; line-height: 24px; color: var(--muted); text-align: right; padding-top: 1px; }
-.quote-in { animation: fadeIn 250ms ease both; }
+.quote-in { animation: fadeIn 700ms ease both; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* tabbladen */
@@ -248,31 +248,30 @@ svg { display: block; }
 /* ---- invoerbalk: groene plus → vinkje (AddPlus) ---- */
 .addplus { position: relative; width: 44px; height: 44px; flex: 0 0 auto; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
 .addplus-disc { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--add); display: flex; align-items: center; justify-content: center; transition: width 160ms, height 160ms, opacity 160ms; }
-.addplus-disc svg { position: absolute; left: 50%; top: 50%; margin: -22px 0 0 -22px; overflow: visible; }
+.addplus-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .addplus-plus { stroke: var(--on-add); stroke-width: 3; stroke-linecap: round; fill: none; transition: opacity 120ms; }
 .addplus-check { stroke: var(--on-add); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: addplus-draw 300ms ease-out forwards; }
 .addplus.ok .addplus-disc { width: 44px; height: 44px; animation: addplus-pop 420ms cubic-bezier(.3, 1.4, .5, 1); }
 .addplus.ok .addplus-plus { opacity: 0; }
 .addplus-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 0; }
-.addplus-rays i { position: absolute; left: -1.25px; top: 0; width: 2.5px; height: 9px; border-radius: 2px; background: #9fc79f; transform-origin: 50% 0; transform: rotate(var(--a)); opacity: 0; }
-.addplus.ok .addplus-rays i { animation: addplus-ray 500ms ease-out forwards; }
+/* streepjes: net buiten de cirkel, lopen naar buiten, worden korter en vervagen (zoals de sparkle bij afvinken in Dag, 520 ms) */
+.addplus-rays i { position: absolute; left: -1.25px; top: 0; width: 2.5px; height: 6px; border-radius: 2px; background: var(--ray, #8cc08c); transform-origin: 50% 0; transform: rotate(var(--a)) translateY(var(--r0, 25px)); opacity: 0; }
+.addplus.ok .addplus-rays i { animation: addplus-ray 520ms linear forwards; }
 .addplus.ok.calm .addplus-disc { animation: none; }
 .addplus.calm .addplus-rays { display: none; }
 @keyframes addplus-draw { to { stroke-dashoffset: 0; } }
 @keyframes addplus-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
-@keyframes addplus-ray { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(30px); } }
+@keyframes addplus-ray { 0% { opacity: 1; transform: rotate(var(--a)) translateY(var(--r0, 25px)) scaleY(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--r1, 36px)) scaleY(0); } }
 
 /* icoonknop met klein label eronder (zichtbaar op mobiel, zonder hover) */
-.iconcol { min-width: 44px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; flex: 0 0 auto; }
-.iconcaption { display: block; font-size: 10px; line-height: 12px; color: var(--muted); white-space: nowrap; padding-top: 2px; }
+.iconcol { min-width: 48px; height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; flex: 0 0 auto; }
 
 /* punt 9: schakelaar op de habitkaart (omlijnd 32 px; groen + of rood −) met label eronder */
-.planswitch { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; width: 64px; min-height: 48px; padding: 2px 0; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
-.planswitch-ring { width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--add); display: flex; align-items: center; justify-content: center; }
+.planswitch { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 auto; width: 48px; min-height: 48px; padding: 0; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+.planswitch-ring { width: 36px; height: 36px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--add); display: flex; align-items: center; justify-content: center; }
 .planswitch-ring path { stroke: var(--add); stroke-width: 2; stroke-linecap: round; fill: none; }
 .planswitch.on .planswitch-ring { border-color: var(--remove); }
 .planswitch.on .planswitch-ring path { stroke: var(--remove); }
-.planswitch-label { font-size: 10px; line-height: 12px; color: var(--muted); text-align: center; padding-top: 3px; max-width: 64px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 
@@ -285,4 +284,9 @@ svg { display: block; }
 /* "Zoek of typ een habit": streepjes rond het beige vinkje bij toevoegen aan een persoon */
 .spot-ok { position: relative; flex: 0 0 auto; display: flex; }
 .spot-ok .addplus-rays { z-index: 1; pointer-events: none; }
-.spot-ok.burst .addplus-rays i { animation: addplus-ray 500ms ease-out forwards; }
+.spot-ok.burst .addplus-rays i { animation: addplus-ray 520ms linear forwards; }
+/* beige streepjes in de kleur van het vinkje; lichtgroen bij de groene plus (donkere modus: iets lichter) */
+.spot-ok { --ray: var(--disabled-fg); --r0: 27px; --r1: 38px; }
+.addplus { --ray: #6fae6f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .addplus { --ray: #a8d4a8; } }
+:root[data-theme="dark"] .addplus { --ray: #a8d4a8; }

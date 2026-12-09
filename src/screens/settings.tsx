@@ -9,7 +9,7 @@ import { Json } from '../core/store'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
 import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn } from '../ui'
-import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, canShareFile, pickTextFile, lastCalendar, saveCalendar } from './settings-parts'
+import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, pickTextFile, lastCalendar, saveCalendar } from './settings-parts'
 import { Calendar } from '../core/calendar'
 
 export function SettingsScreen() {
@@ -154,7 +154,6 @@ function CategoriesCard() {
 /** Exporteren (downloaden, of delen als de browser dat kan) en importeren (bestand kiezen; Android- en webexports). */
 function DataCard() {
   const [pending, setPending] = useState<{ text: string; planned: number } | null>(null)
-  const share = canShareFile()
   return (
     <Card>
       <Heading text={tr('export_import')} />
@@ -166,7 +165,7 @@ function DataCard() {
           if (text == null || d == null) Ui.fb = tr('this_file_can_t_be_imported')
           else setPending({ text, planned: d.habits.filter(h => h.active).length })
         })} />
-        {share && <Btn text={webText('share')} testId="delen" onClick={() => { void shareExport() }} />}
+        <Btn text={webText('share')} testId="delen" onClick={() => { void shareExport() }} />
       </div>
       <Muted text={tr('your_data_stays_on_this_device')} size={12} style={{ paddingTop: 8 }} />
       {pending && (

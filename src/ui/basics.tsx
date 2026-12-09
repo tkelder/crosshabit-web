@@ -4,7 +4,7 @@
  */
 import type { ComponentChildren, JSX, VNode } from 'preact'
 import { createPortal } from 'preact/compat'
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { DragHandle } from './reorder'
 import { AppStore, Ui } from '../state'
 import { ALL } from '../core/model'
@@ -357,3 +357,21 @@ export function LayerHeader({ title, onClose, trailing }: { title: string; onClo
     </>
   )
 }
+
+/** Zichtbaar deel van het scherm (krimpt boven het toetsenbord). */
+export function useVisualViewport(): { top: number; height: number; ime: boolean } {
+  const read = () => {
+    const vv = window.visualViewport; const h = vv?.height ?? window.innerHeight
+    return { top: vv?.offsetTop ?? 0, height: h, ime: window.innerHeight - h > 120 }
+  }
+  const [v, setV] = useState(read)
+  useEffect(() => {
+    const vv = window.visualViewport
+    const upd = () => setV(o => { const n = read(); return n.top === o.top && n.height === o.height && n.ime === o.ime ? o : n })
+    upd(); const t = setTimeout(upd, 120)
+    vv?.addEventListener('resize', upd); vv?.addEventListener('scroll', upd); window.addEventListener('resize', upd)
+    return () => { clearTimeout(t); vv?.removeEventListener('resize', upd); vv?.removeEventListener('scroll', upd); window.removeEventListener('resize', upd) }
+  }, [])
+  return v
+}
+

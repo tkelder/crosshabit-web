@@ -148,26 +148,37 @@ export function downloadExport(): void {
   } catch { Ui.fb = tr('saving_failed') }
 }
 
-/** Heeft deze browser een deelmenu (Web Share)? Zo niet, dan geen knop "Delen" (anders doet hij hetzelfde als Exporteren). */
-export function canShareFile(): boolean {
-  try { return typeof navigator.share === 'function' } catch { return false }
-}
-
 /**
- * Export delen via het deelmenu van het toestel (bijv. Signal, mail, Drive). Nooit stilletjes downloaden: dat is Exporteren.
- * Volgorde: als .json-bestand; mag dat niet (Chrome op Android deelt geen JSON-bestanden), als .txt-bestand met dezelfde
- * inhoud (Importeren leest beide); kan ook dat niet, dan de tekst zelf. Annuleren = niets.
+ * Export delen via het deelmenu van het toestel (bijv. Signal, mail, Drive), als bestand: eerst .json; mag dat niet (Chrome op
+ * Android deelt geen JSON-bestanden), dan .txt met dezelfde inhoud (Importeren leest beide). Kan de browser geen bestanden delen
+ * (Firefox op Android, Firefox op de computer), dan gaat de export naar het klembord, met een korte bevestiging. Annuleren = niets.
+ * Het klembord wordt direct in de tik gevuld (geen await ervoor), anders weigert Firefox het.
  */
 export async function shareExport(): Promise<void> {
   const text = AppStore.exportText(); const name = fileName()
   const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  const can = (d: ShareData) => { try { return typeof n.canShare !== 'function' || n.canShare(d) } catch { return false } }
+  // zonder canShare weten we niet of bestanden mogen: dan niet gokken (Firefox op Android deed dan niets)
+  const can = (d: ShareData) => { try { return typeof navigator.share === 'function' && typeof n.canShare === 'function' && n.canShare(d) } catch { return false } }
   const files = (type: string, nm: string): ShareData | null => { try { return { files: [new File([text], nm, { type })], title: nm } } catch { return null } }
-  const options = [files('application/json', name), files('text/plain', name.replace(/\.json$/, '.txt')), { title: name, text }]
-  const data = options.find((d): d is ShareData => d != null && can(d))
-  if (!data) { Ui.fb = webText('share_failed'); return }
+  const data = [files('application/json', name), files('text/plain', name.replace(/\.json$/, '.txt'))].find((d): d is ShareData => d != null && can(d))
+  if (!data) { copyExport(text); return }
   try { await navigator.share(data) }
   catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed') }
+}
+
+/** Export naar het klembord (Clipboard API, anders de oude manier met een verborgen tekstvak). */
+function copyExport(text: string): void {
+  const ok = () => { Ui.fb = webText('share_copied') }
+  const old = (): boolean => {
+    try {
+      const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'
+      document.body.appendChild(ta); ta.select(); const r = document.execCommand('copy'); ta.remove(); return r
+    } catch { return false }
+  }
+  try {
+    if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text).then(ok, () => { if (old()) ok(); else Ui.fb = webText('share_failed') }); return }
+  } catch { /* valt terug */ }
+  if (old()) ok(); else Ui.fb = webText('share_failed')
 }
 
 /* ---------------- herinneringen als agendabestand ---------------- */

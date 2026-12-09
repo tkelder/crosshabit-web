@@ -13,9 +13,9 @@ import { reducedMotion } from './theme'
 import { Ui } from '../state'
 
 /** Vinkje: dezelfde verhoudingen als op het boekjes-icoon, 26 px breed, rond het midden van een 44-cirkel. */
-const CHECK = 'M-12.5 0.5 L-3.6 9.9 L13.5 -9.9'
+const CHECK = 'M-13 0 L-4.1 9.4 L13 -9.4'
 /** Hoe lang het vinkje blijft staan (inclusief tekenen) voordat de plus terugkomt. */
-const OK_MS = 900
+const OK_MS = 1600
 
 /** Groene plus die na [pulse]-verhoging kort een vinkje wordt. */
 export function AddPlus({ label, enabled, pulse, onClick }: { label: string; enabled: boolean; pulse: number; onClick: () => void }) {
@@ -32,7 +32,7 @@ export function AddPlus({ label, enabled, pulse, onClick }: { label: string; ena
       data-state={ok ? 'ok' : 'plus'} data-empty={!enabled} onPointerDown={e => e.preventDefault()} onClick={onClick}>
       <span class="addplus-rays" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} style={{ '--a': `${i * 60 + 30}deg` } as JSX.CSSProperties} />)}</span>
       <span class="addplus-disc" aria-hidden="true">
-        <svg width="44" height="44" viewBox="-22 -22 44 44">
+        <svg width="100%" height="100%" viewBox="-22 -22 44 44">
           <path class="addplus-plus" d="M-9 0H9M0 -9V9" />
           {ok && <path class="addplus-check" d={CHECK} pathLength={1} />}
         </svg>

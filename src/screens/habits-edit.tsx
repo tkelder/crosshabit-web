@@ -9,7 +9,7 @@ import type { Habit } from '../core/model'
 import { tr } from '../core/i18n'
 import { today } from '../core/dates'
 import { HabitLinks } from '../core/links'
-import { FolderDropdown, HabitForm, HabitRow, useBackHandler, useEscape, webText } from '../ui'
+import { FolderDropdown, HabitForm, HabitRow, useBackHandler, useEscape, useVisualViewport, webText } from '../ui'
 
 /** Verwijderen met een melding onderin en "Ongedaan maken" (herstelt ook koppelingen; nooit een tweede exemplaar). */
 export function deleteWithUndo(id: string): void {
@@ -43,7 +43,6 @@ export function PlanToggle({ h }: { h: Habit }) {
       <span class="planswitch-ring" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 14 14"><path d={on ? 'M1 7H13' : 'M1 7H13M7 1V13'} /></svg>
       </span>
-      <span class="planswitch-label" aria-hidden="true">{label}</span>
     </button>
   )
 }
@@ -61,23 +60,6 @@ export function openEditHabit(id: string, onClose?: () => void, planOnSave = fal
   const close = () => { if (Ui.overlay === render) Ui.overlay = null; onClose?.() }
   const render = () => <EditHabitLayer id={id} onClose={close} planOnSave={planOnSave} />
   Ui.overlay = render
-}
-
-/** Zichtbaar deel van het scherm (krimpt boven het toetsenbord). */
-function useVisualViewport(): { top: number; height: number; ime: boolean } {
-  const read = () => {
-    const vv = window.visualViewport; const h = vv?.height ?? window.innerHeight
-    return { top: vv?.offsetTop ?? 0, height: h, ime: window.innerHeight - h > 120 }
-  }
-  const [v, setV] = useState(read)
-  useEffect(() => {
-    const vv = window.visualViewport
-    const upd = () => setV(o => { const n = read(); return n.top === o.top && n.height === o.height && n.ime === o.ime ? o : n })
-    upd(); const t = setTimeout(upd, 120)
-    vv?.addEventListener('resize', upd); vv?.addEventListener('scroll', upd); window.addEventListener('resize', upd)
-    return () => { clearTimeout(t); vv?.removeEventListener('resize', upd); vv?.removeEventListener('scroll', upd); window.removeEventListener('resize', upd) }
-  }, [])
-  return v
 }
 
 export function EditHabitLayer({ id, onClose, planOnSave = false }: { id: string; onClose: () => void; planOnSave?: boolean }) {

@@ -5,6 +5,7 @@ import { currentLang } from '../core/i18n'
  * TODO: als sleutels "share" en "follows_system_dark_mode" toevoegen aan src/i18n/*.json.
  */
 const WEB_TEXT: Record<string, Record<string, string>> = {
+  share_copied: { nl: 'Delen kan hier niet: je gegevens staan nu op het klembord. Plak ze in een bericht of notitie.', en: "Sharing isn't available here: your data is now on the clipboard. Paste it into a message or note.", de: 'Teilen geht hier nicht: deine Daten sind jetzt in der Zwischenablage. Füge sie in eine Nachricht oder Notiz ein.', fr: 'Le partage n’est pas disponible ici : tes données sont dans le presse-papiers. Colle-les dans un message ou une note.', es: 'Aquí no se puede compartir: tus datos están en el portapapeles. Pégalos en un mensaje o una nota.' },
   share: { nl: 'Delen', en: 'Share', de: 'Teilen', fr: 'Partager', es: 'Compartir' },
   share_failed: {
     nl: 'Delen lukt niet in deze browser. Gebruik Exporteren.', en: "Sharing doesn't work in this browser. Use Export.",
