@@ -175,7 +175,7 @@ function PersonHabitRow({ h, handle, onEdit, onDelete }: { h: Habit; handle: Dra
   const copy = HabitLinks.libraryHabitOf(db, h.id)
   return (
     <HabitRow h={h} handle={handle} bg="var(--bg)" showPlan={false} onEdit={onEdit} onDelete={onDelete} deleteLabel={tr('delete_0', name)} style={{ marginBottom: 6 }}
-      // 5.6.1: tijd en dagen blijven altijd staan; staat de habit in Habits, dan rechts daarvan "•  In Habits" (alleen een status, geen knop)
+      // 5.6.1: tijd en dagen blijven altijd staan; staat de habit in Habits, dan rechts daarvan " · In Habits" (alleen een status, geen knop)
       subline={planLabel(h, db.lang) + (copy != null ? IN_HABITS_SEP + tr('in_habits') : '')}
       trailing={
         <LibraryToggle inLibrary={copy != null} addLabel={tr('add_0_to_habits', name)} presentLabel={tr('0_is_in_your_habits_library', name)} onAdd={() => {
@@ -187,8 +187,8 @@ function PersonHabitRow({ h, handle, onEdit, onDelete }: { h: Habit; handle: Dra
   )
 }
 
-/** "  •  " zoals in Kotlin; harde spaties, want HTML voegt gewone spaties samen (de regel in HabitRow heeft geen white-space: pre). */
-const IN_HABITS_SEP = '\u00a0\u00a0•\u00a0\u00a0'
+/** Hetzelfde kleine middenpunt als tussen tijd en dagen (planLabel), niet het dikkere "•". */
+const IN_HABITS_SEP = ' · '
 
 /* ---------------- habit bewerken ---------------- */
 

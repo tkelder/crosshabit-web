@@ -16,6 +16,7 @@ import { InspoScreen } from './screens/habits'
 import { PeopleScreen } from './screens/people'
 import { MonthScreen } from './screens/month'
 import { SettingsScreen } from './screens/settings'
+import { webText } from './screens/settings-parts'
 
 const TAB_KEY = 'crosshabit-tab'
 function savedTab(): number { try { const n = parseInt(sessionStorage.getItem(TAB_KEY) ?? '0', 10); return n >= 0 && n <= 4 ? n : 0 } catch { return 0 } }
@@ -270,6 +271,25 @@ function Confetti() {
   return done ? null : <canvas ref={ref} class="confetti" aria-hidden="true" />
 }
 
+const pad2 = (n: number) => String(n).padStart(2, '0')
+/** Uren en minuten als twee keuzelijsten (op de iPhone draaiwieltjes); altijd 24-uurs, net als op Android. */
+function TimeWheels({ value, onValue }: { value: string; onValue: (v: string) => void }) {
+  const [h, m] = value.split(':')
+  const sel = { fontSize: 26, fontWeight: 600, padding: '8px 10px', minWidth: 84, textAlign: 'center' as const, border: '1px solid var(--line)', borderRadius: 10,
+    background: 'var(--bg)', color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }
+  return (
+    <div class="row" data-testid="tijdkiezer" style={{ justifyContent: 'center', gap: 8, padding: '4px 0' }}>
+      <select aria-label={webText('hours')} value={h} style={sel} onChange={e => onValue(`${(e.currentTarget as HTMLSelectElement).value}:${m}`)}>
+        {Array.from({ length: 24 }, (_, i) => <option key={i} value={pad2(i)}>{pad2(i)}</option>)}
+      </select>
+      <span style={{ fontSize: 26, fontWeight: 600, color: 'var(--ink)' }}>:</span>
+      <select aria-label={webText('minutes')} value={m} style={sel} onChange={e => onValue(`${h}:${(e.currentTarget as HTMLSelectElement).value}`)}>
+        {Array.from({ length: 60 }, (_, i) => <option key={i} value={pad2(i)}>{pad2(i)}</option>)}
+      </select>
+    </div>
+  )
+}
+
 /** Terugval voor de tijd- en datumkiezer als de browser geen eigen kiezer kan openen. */
 function PickerHost() {
   const [ask, setAsk] = useState<{ kind: 'time' | 'date'; value: string; onPick: (v: string) => void } | null>(null)
@@ -279,8 +299,10 @@ function PickerHost() {
   const ok = () => { if (v) ask.onPick(v); setAsk(null) }
   return (
     <Dialog onDismiss={() => setAsk(null)} buttons={<><TextBtn text={tr('cancel')} onClick={() => setAsk(null)} /><TextBtn text={tr('choose')} onClick={ok} /></>}>
-      <input type={ask.kind} value={v} autoFocus onInput={e => setV((e.currentTarget as HTMLInputElement).value)}
-        style={{ fontSize: 22, padding: 8, width: '100%', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--bg)', color: 'var(--ink)' }} />
+      {ask.kind === 'time' ? <TimeWheels value={v} onValue={setV} /> : (
+        <input type={ask.kind} value={v} autoFocus onInput={e => setV((e.currentTarget as HTMLInputElement).value)}
+          style={{ fontSize: 22, padding: 8, width: '100%', border: '1px solid var(--line)', borderRadius: 8, background: 'var(--bg)', color: 'var(--ink)' }} />
+      )}
     </Dialog>
   )
 }

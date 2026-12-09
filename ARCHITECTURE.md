@@ -7,7 +7,7 @@ Bron van waarheid voor gedrag en uiterlijk: `/home/user/habit-tracker-android/ap
 ## Techniek
 - Vite + Preact + TypeScript (strict), `@preact/signals` voor reactiviteit. Geen andere UI-bibliotheken.
 - Tests: vitest (`npx vitest run`). Build: `npm run build` → `dist/` (relatieve paden, base `./`).
-- Alles draait in de browser; opslag in `localStorage` (sleutel `crosshabit`), geen server, geen pushmeldingen.
+- Alles draait in de browser; opslag in `localStorage` (sleutel `crosshabit`), geen server, geen pushmeldingen; herinneringen als agendabestand (`src/core/calendar.ts`).
 
 ## Mappen
 - `src/core/` – pure logica, geen DOM/Preact (port van Model.kt, Store.kt, Content.kt, HabitLinks.kt, Planner.kt, I18n.kt, Emoji.kt):

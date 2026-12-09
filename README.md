@@ -8,7 +8,7 @@ Open de site op je telefoon en kies **Toevoegen aan startscherm** (Android: menu
 
 - **Gegevens** blijven op je eigen toestel, in de browser (localStorage). Er is geen account en geen server.
 - **Overzetten** tussen de Android-app en de website: Instellingen → *Exporteren* en op het andere toestel *Importeren*. Het bestand is hetzelfde formaat.
-- **Herinneringen** (meldingen) zitten alleen in de Android-app; een website kan zonder server geen meldingen op vaste tijden sturen.
+- **Herinneringen**: een website kan zonder server geen meldingen op vaste tijden sturen. Daarom maakt de webapp in Instellingen een **agendabestand** (.ics): elke habit in Dag met een tijd wordt een terugkerende afspraak met melding. Zet ze in een aparte agenda 'CrossHabit'; bij wijzigingen verwijder je die agenda en voeg je het nieuwe bestand toe (de app meldt wanneer je planning sinds het laatste bestand is veranderd).
 - Browsergegevens wissen = je CrossHabit-gegevens kwijt. Exporteer af en toe een reservekopie.
 
 ## Ontwikkelen

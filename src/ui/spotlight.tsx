@@ -124,7 +124,7 @@ export function SpotlightAdd({ isLinked, onPick, onCreate, search = true, onClos
         </div>
         <div class="row" style={{ padding: '2px 12px 8px' }}>
           <TextField class="grow" value={q} onValue={v => { setQ(v); if (status !== '') setStatus('') }} max={60} inputRef={input} autoFocus bg="var(--surface)"
-            placeholder={search ? tr('search_or_type_a_habit') : tr('name_of_the_new_habit')} mic enterKey="search" focusMode="none" />
+            placeholder={search ? tr('search_or_type_a_habit') : tr('name_of_the_new_habit')} mic enterKey="done" onEnter={confirm} focusMode="none" />
           <span style={{ width: 8 }} />
           <button type="button" class="iconbtn" disabled={!enabled} aria-label={tr('add')} onPointerDown={e => e.preventDefault()} onClick={confirm}
             style={{ background: enabled ? 'var(--acc-btn)' : 'var(--disabled-bg)', color: enabled ? 'var(--on-btn)' : 'var(--disabled-fg)', fontSize: 22, fontWeight: 700 }}>✓</button>

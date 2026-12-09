@@ -143,7 +143,19 @@ type PickAsk = { kind: 'time' | 'date'; value: string; onPick: (v: string) => vo
 /** Kiezer die getoond moet worden als de browser geen eigen kiezer kan openen (zie PickerHost in app.tsx). */
 export const pickerFallback: { ask: ((a: PickAsk | null) => void) | null } = { ask: null }
 
+/**
+ * iPhone, iPad en Safari op de Mac: showPicker() bestaat daar wel, maar opent bij een onzichtbaar veld vaak niets
+ * (of Safari heeft voor tijden geen kiezer). Daar altijd het eigen venster van de app gebruiken.
+ */
+export function appleWebKit(): boolean {
+  const ua = navigator.userAgent
+  if (/iPad|iPhone|iPod/.test(ua)) return true
+  if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true          // iPad met desktopweergave
+  return /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua)
+}
+
 function nativePicker(kind: 'time' | 'date', value: string, onPick: (v: string) => void): boolean {
+  if (appleWebKit()) return false
   const inp = document.createElement('input')
   inp.type = kind; inp.value = value; inp.className = 'hidden-picker'; inp.tabIndex = -1
   if (!('showPicker' in inp)) return false

@@ -1,6 +1,6 @@
 /*
  * Instellingen (ScreenSettings.kt), achter het tandwiel: Categorieën, Weergave (thema, dagplanning, lettertype), Taal, Geluid,
- * Exporteren/Importeren en Herstel en reset. Meldingen (herinneringen, testmelding, toestemmingen, precieze tijden) bestaan
+ * Exporteren/Importeren en Herstel en reset. Herinneringen gaan op het web via een agendabestand (CalendarCard). Meldingen (testmelding, toestemmingen, precieze tijden) bestaan
  * op het web niet en zijn weggelaten; alleen "Geluid bij afvinken" blijft (en Pauze, zolang die vanuit een import aan staat).
  */
 import { useState } from 'preact/hooks'
@@ -9,7 +9,8 @@ import { Json } from '../core/store'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
 import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn } from '../ui'
-import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, canShareFile, pickTextFile } from './settings-parts'
+import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, canShareFile, pickTextFile, lastCalendar, saveCalendar } from './settings-parts'
+import { Calendar } from '../core/calendar'
 
 export function SettingsScreen() {
   const db = AppStore.db; const s = db.settings
@@ -33,11 +34,45 @@ export function SettingsScreen() {
         <Heading text={tr('language')} />
         <LanguageDropdown current={db.lang} onPick={l => { db.setLang(l); Ui.commit() }} />
       </Card>
+      <CalendarCard />
       <SoundCard />
       <DataCard />
       <RestoreCard />
       <Muted text={'CrossHabit ' + WEB_VERSION} size={12} style={{ textAlign: 'center', padding: '8px 0 16px' }} />
     </>
+  )
+}
+
+/**
+ * Herinneringen in je agenda (alleen web): een website kan geen meldingen sturen als hij dicht is. Knop maakt een .ics met
+ * per habit en tijdstip een terugkerende afspraak met melding. Daaronder: aantal, wanneer het laatste bestand is gemaakt,
+ * of de planning sindsdien is veranderd, en (uitklapbaar) hoe je wijzigt of verwijdert.
+ */
+function CalendarCard() {
+  const db = AppStore.db
+  const [, bump] = useState(0); const [how, setHow] = useState(false)
+  const n = Calendar.reminders(db).length
+  const last = lastCalendar()
+  const changed = last != null && last.fp !== Calendar.fingerprint(db)
+  const when = last ? new Date(last.at).toLocaleString(db.lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : null
+  return (
+    <Card>
+      <Heading text={webText('cal_title')} />
+      <Muted text={webText('cal_intro')} size={12} style={{ paddingBottom: 8 }} />
+      <Body text={n === 0 ? webText('cal_none') : n === 1 ? webText('cal_count_one') : webText('cal_count', n)} size={14} weight={600} style={{ paddingBottom: 8 }} />
+      <div class="flow">
+        <Btn text={webText('cal_make')} primary={changed || last == null} enabled={n > 0} testId="agenda-maken" onClick={() => { void saveCalendar().then(() => bump(x => x + 1)) }} />
+        <Btn text={webText('cal_how')} testId="agenda-uitleg" onClick={() => setHow(!how)} />
+      </div>
+      {changed && (
+        <div class="row" data-testid="agenda-gewijzigd" style={{ alignItems: 'flex-start', gap: 8, paddingTop: 10 }}>
+          <span style={{ flex: '0 0 auto', paddingTop: 1 }}><WarningSign size={18} /></span>
+          <Body text={webText(n === 0 ? 'cal_removed' : 'cal_changed')} size={13} />
+        </div>
+      )}
+      {when != null && <Muted text={webText('cal_last', when)} size={12} style={{ paddingTop: 8 }} />}
+      {how && <Muted text={webText('cal_how_text')} size={13} style={{ paddingTop: 10, whiteSpace: 'pre-line' }} />}
+    </Card>
   )
 }
 
