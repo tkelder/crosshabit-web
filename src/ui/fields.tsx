@@ -122,6 +122,8 @@ export function SpeechMic({ value, max, label, onValue }: { value: string; max: 
 export interface TextFieldProps {
   value: string
   onValue: (v: string) => void
+  /** 5.8: wachtwoordveld (tekens verborgen, geen automatisch aanvullen of spellingscontrole). */
+  secret?: boolean
   /** Hoogstens zoveel tekens. */
   max?: number
   /** Zwevend label (Material), of alleen [placeholder]. */
@@ -155,7 +157,7 @@ export interface TextFieldProps {
 
 /** Tekstveld met omlijning (OutlinedTextField): rand var(--line), met focus var(--acc); hoek 12. Eén regel. */
 export function TextField(pr: TextFieldProps) {
-  const { value, onValue, max = 60, label, placeholder, leading, trailing, mic, clearable = false, focusMode = 'keyboard', focusMargin, autoFocus,
+  const { secret = false, value, onValue, max = 60, label, placeholder, leading, trailing, mic, clearable = false, focusMode = 'keyboard', focusMargin, autoFocus,
     inputRef, capitalize = 'sentences', enterKey, onEnter, onFocusChange, bg, radius = 12, ariaLabel, testId, class: c, style } = pr
   const [focus, setFocus] = useState(false)
   const box = useRef<HTMLDivElement>(null); const own = useRef<HTMLInputElement>(null)
@@ -174,9 +176,9 @@ export function TextField(pr: TextFieldProps) {
       <fieldset aria-hidden="true"><legend>{label != null && <span>{label}</span>}</legend></fieldset>
       {leading != null && <span class="tf-lead">{leading}</span>}
       {label != null && <span class="tf-label">{label}</span>}
-      <input ref={setRef} value={value} placeholder={placeholder} aria-label={ariaLabel ?? label ?? placeholder}
-        autocapitalize={capitalize === 'none' ? 'off' : capitalize} autocomplete="off" autocorrect={capitalize === 'words' ? 'off' : undefined}
-        enterkeyhint={enterKey} spellcheck={capitalize !== 'words'}
+      <input ref={setRef} value={value} placeholder={placeholder} aria-label={ariaLabel ?? label ?? placeholder} type={secret ? 'password' : 'text'}
+        autocapitalize={secret || capitalize === 'none' ? 'off' : capitalize} autocomplete={secret ? 'new-password' : 'off'} autocorrect={secret || capitalize === 'words' ? 'off' : undefined}
+        enterkeyhint={enterKey} spellcheck={!secret && capitalize !== 'words'}
         onInput={e => { const el = e.currentTarget as HTMLInputElement; const v = el.value.replace(/\n/g, ' ').slice(0, max); if (v !== el.value) el.value = v; onValue(v) }}
         onFocus={() => { setFocus(true); onFocusChange?.(true); if (box.current) focusScroll(focusMode, box.current, focusMargin) }}
         onBlur={() => { setFocus(false); onFocusChange?.(false) }}

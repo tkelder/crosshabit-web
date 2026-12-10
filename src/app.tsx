@@ -17,6 +17,7 @@ import { PeopleScreen } from './screens/people'
 import { MonthScreen } from './screens/month'
 import { SettingsScreen } from './screens/settings'
 import { webText } from './screens/settings-parts'
+import { DataHost, ExportReminder } from './screens/export-flow'
 
 const TAB_KEY = 'crosshabit-tab'
 function savedTab(): number { try { const n = parseInt(sessionStorage.getItem(TAB_KEY) ?? '0', 10); return n >= 0 && n <= 4 ? n : 0 } catch { return 0 } }
@@ -41,6 +42,7 @@ export function App() {
         <TabRow tabs={tabs} sel={tab} onSel={t => { setTab(t); leave() }} />
         <Melding />
         <main>
+          {tab === 0 && <ExportReminder />}
           {tab === 0 ? <TodayScreen onAllDone={() => setConfetti(c => c + 1)} /> : tab === 1 ? <InspoScreen /> : tab === 2 ? <PeopleScreen /> : tab === 3 ? <MonthScreen /> : <SettingsScreen />}
         </main>
         <div class={'frame-end' + (bar ? ' bar' : '')} />
@@ -50,6 +52,7 @@ export function App() {
       <Snackbar raised={bar != null} />
       {confetti > 0 && <Confetti key={confetti} />}
       <PickerHost />
+      <DataHost />
     </>
   )
 }

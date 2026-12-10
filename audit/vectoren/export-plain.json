@@ -1,0 +1,47 @@
+{
+  "app": "habit-tracker",
+  "versie": 2,
+  "categories": [],
+  "habits": [
+    {
+      "id": "h-testvector",
+      "key": null,
+      "name": "Testvector: één glas water ☕",
+      "times": [
+        "08:15"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "category": null,
+      "active": true,
+      "source": "own",
+      "inLibrary": true
+    }
+  ],
+  "archive": [],
+  "checks": [
+    {
+      "habit": "h-testvector",
+      "date": "2026-12-10",
+      "name": "Testvector: één glas water ☕",
+      "time": "08:15",
+      "category": null,
+      "categoryName": null
+    }
+  ],
+  "persons": [],
+  "folders": [],
+  "settings": {
+    "lang": "nl"
+  },
+  "dayTimes": [],
+  "tasks": [],
+  "geexporteerd": "2026-12-10"
+}

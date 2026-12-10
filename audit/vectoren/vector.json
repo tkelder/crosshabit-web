@@ -1,0 +1,7 @@
+{
+  "wachtwoord": "Café-wachtwoord 1",
+  "wachtwoord_nfd": "Café-wachtwoord 1",
+  "uitleg": "export-versleuteld.json ontsleutelt met dit wachtwoord (NFC of NFD) tot exact export-plain.json. Vast zout 01..10 en IV a0..ab, alleen voor deze test.",
+  "habit": "h-testvector",
+  "checkDatum": "2026-12-10"
+}

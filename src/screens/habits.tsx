@@ -139,7 +139,7 @@ function InspoToolbar({ query, setQuery, onNewFolder }: { query: string; setQuer
           clearable mic={tr('search_your_habits')} enterKey="search" focusMode="top" bg="var(--surface)" capitalize="sentences" testId="habits-zoekveld" />
         {/* 5.1: sorteericoon tussen zoekbalk en "Nieuwe map" (zelfde lijnstijl, grootte en kleur) */}
         {/* alleen het icoon; op de computer een tooltip */}
-        <SortIcon current={db.settings.sort} iconSize={24} onPick={k => db.setHabitSort(k)} caption={webText('sort')} />
+        <SortIcon current={db.settings.sort} iconSize={24} onPick={k => db.setHabitSort(k)} caption={webText('sort_caption')} />
         <button type="button" class="iconcol" aria-label={tr('new_folder')} title={webText('new_folder_short')} onClick={onNewFolder} data-testid="nieuwe-map">
           <SvgPaths paths={FOLDER_PLUS} size={24} color="var(--ink)" />
         </button>

@@ -10,7 +10,7 @@ import { today } from '../core/dates'
 import { SvgPaths, FitText, SUN, MOON, MONITOR, DayTokens, dayFontFamily, Muted } from '../ui'
 
 /** Webversie van de app (er is geen i18n-sleutel voor; het nummer is in elke taal hetzelfde). */
-export const WEB_VERSION = '5.6.2 (web)'
+export const WEB_VERSION = '5.8 (web)'
 
 export { webText } from '../ui/webtext'
 import { webText } from '../ui/webtext'
@@ -136,16 +136,22 @@ function fileName(): string {
   const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
   return `crosshabit-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
 }
-/** Export als bestand downloaden (Blob + <a download>), hetzelfde JSON als de Android-app. */
-export function downloadExport(): void {
+/** Tekst als bestand downloaden (Blob + <a download>). true = gelukt. */
+export function downloadText(text: string, name: string = fileName()): boolean {
   try {
-    const blob = new Blob([AppStore.exportText()], { type: 'application/json' })
+    const blob = new Blob([text], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
-    const a = document.createElement('a'); a.href = url; a.download = fileName(); a.style.display = 'none'
+    const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none'
     document.body.appendChild(a); a.click(); a.remove()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
-    Ui.fb = tr('export_saved')
-  } catch { Ui.fb = tr('saving_failed') }
+    return true
+  } catch { return false }
+}
+/** Export (versleuteld of niet: [text]) als bestand downloaden, hetzelfde formaat als de Android-app. true = gelukt. */
+export function downloadExport(text: string): boolean {
+  const ok = downloadText(text)
+  Ui.fb = ok ? tr('export_saved') : tr('saving_failed')
+  return ok
 }
 
 /**
@@ -154,20 +160,20 @@ export function downloadExport(): void {
  * (Firefox op Android, Firefox op de computer), dan gaat de export naar het klembord, met een korte bevestiging. Annuleren = niets.
  * Het klembord wordt direct in de tik gevuld (geen await ervoor), anders weigert Firefox het.
  */
-export async function shareExport(): Promise<void> {
-  const text = AppStore.exportText(); const name = fileName()
+export async function shareExport(text: string): Promise<boolean> {
+  const name = fileName()
   const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   // zonder canShare weten we niet of bestanden mogen: dan niet gokken (Firefox op Android deed dan niets)
   const can = (d: ShareData) => { try { return typeof navigator.share === 'function' && typeof n.canShare === 'function' && n.canShare(d) } catch { return false } }
   const files = (type: string, nm: string): ShareData | null => { try { return { files: [new File([text], nm, { type })], title: nm } } catch { return null } }
   const data = [files('application/json', name), files('text/plain', name.replace(/\.json$/, '.txt'))].find((d): d is ShareData => d != null && can(d))
-  if (!data) { copyExport(text); return }
-  try { await navigator.share(data) }
-  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed') }
+  if (!data) { return copyExport(text) }
+  try { await navigator.share(data); return true }
+  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed'); return false }
 }
 
 /** Export naar het klembord (Clipboard API, anders de oude manier met een verborgen tekstvak). */
-function copyExport(text: string): void {
+function copyExport(text: string): boolean {
   const ok = () => { Ui.fb = webText('share_copied') }
   const old = (): boolean => {
     try {
@@ -176,9 +182,10 @@ function copyExport(text: string): void {
     } catch { return false }
   }
   try {
-    if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text).then(ok, () => { if (old()) ok(); else Ui.fb = webText('share_failed') }); return }
+    if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text).then(ok, () => { if (old()) ok(); else Ui.fb = webText('share_failed') }); return true }
   } catch { /* valt terug */ }
-  if (old()) ok(); else Ui.fb = webText('share_failed')
+  if (old()) { ok(); return true }
+  Ui.fb = webText('share_failed'); return false
 }
 
 /* ---------------- herinneringen als agendabestand ---------------- */

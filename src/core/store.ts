@@ -18,14 +18,15 @@ import { Runtime, Shown } from './planner'
 /** Kleine opslag-abstractie (vervangt SharedPreferences). */
 export interface KeyValueStore {
   get(key: string): string | null
-  set(key: string, value: string): void
+  /** true = blijvend bewaard; false = mislukt (opslag vol of geblokkeerd), staat dan alleen in het geheugen. */
+  set(key: string, value: string): boolean
   remove(key: string): void
 }
 /** Alleen in het geheugen (tests, of als localStorage niet beschikbaar is). */
 export class MemoryStore implements KeyValueStore {
   private readonly m = new Map<string, string>()
   get(key: string): string | null { return this.m.get(key) ?? null }
-  set(key: string, value: string): void { this.m.set(key, value) }
+  set(key: string, value: string): boolean { this.m.set(key, value); return true }
   remove(key: string): void { this.m.delete(key) }
 }
 /** localStorage, met elke toegang in try/catch; lukt het niet (privévenster, geblokkeerd, vol), dan blijft het in het geheugen. */
@@ -36,9 +37,10 @@ export class BrowserStore implements KeyValueStore {
     try { const l = this.ls(); if (l) { const v = l.getItem(key); if (v != null) return v } } catch { /* geheugen */ }
     return this.mem.get(key)
   }
-  set(key: string, value: string): void {
+  /** 5.8 (audit AUD-006): geeft false als localStorage ontbreekt of weigert (vol, geblokkeerd); de waarde staat dan alleen in het geheugen. */
+  set(key: string, value: string): boolean {
     this.mem.set(key, value)
-    try { this.ls()?.setItem(key, value) } catch { /* blijft in het geheugen */ }
+    try { const l = this.ls(); if (!l) return false; l.setItem(key, value); return true } catch { return false }
   }
   remove(key: string): void {
     this.mem.remove(key)
@@ -109,6 +111,8 @@ export const Json = {
         dayView: s.dayView, dayFont: s.dayFont, introOpens: s.introOpens, introActs: s.introActs, monthOrder: [...s.monthOrder], monthOpen: [...s.monthOpen],
         migrated55: s.migrated55, monthSort: s.monthSort, iconsSeeded: s.iconsSeeded, pickedSeeded: s.pickedSeeded, removedPeople: [...s.removedPeople],
         removedHabits: [...s.removedHabits], monthArchiveOpen: s.monthArchiveOpen,
+        // 5.8: alleen als ze gezet zijn, zodat een oudere export ongewijzigd terugkomt
+        ...(s.lastExport > 0 ? { lastExport: s.lastExport } : {}), ...(s.exportNag > 0 ? { exportNag: s.exportNag } : {}),
         // 12-2026: alleen als hij aan staat (zoals emoji bij personen), zodat een Android-export ongewijzigd terugkomt; Android negeert onbekende sleutels
         ...(s.people1226 ? { people1226: true } : {}),
       },
@@ -189,6 +193,7 @@ export const Json = {
       // bestaande gebruikers (van vóór 5.5) zien de uitleg niet meer
       t.introOpens = has(s, 'introOpens') ? coerceIn(optInt(s, 'introOpens'), 0, Db.INTRO_OPENS) : Db.INTRO_OPENS
       t.introActs = coerceIn(optInt(s, 'introActs'), 0, Db.INTRO_ACTS)
+      t.lastExport = Math.max(0, optLong(s, 'lastExport')); t.exportNag = Math.max(0, optLong(s, 'exportNag'))
       for (const x of optArray(s, 'monthOpen') ?? []) { const v = toStr(x); if (ID_RE.test(v)) t.monthOpen.add(v) }
       for (const x of optArray(s, 'monthOrder') ?? []) { const v = toStr(x); if (ID_RE.test(v)) t.monthOrder.push(v) }
       t.monthSort = MONTH_SORTS.includes(optString(s, 'monthSort', 'color')) ? optString(s, 'monthSort', 'color') : 'color'
@@ -358,10 +363,26 @@ function readHabit(h: JObj, d: Db): Habit | null {
 /* ---------------- laden en opslaan ---------------- */
 
 /** Bewaard document lezen; null als er niets (leesbaars) is. */
-export function readStored(kv: KeyValueStore): Db | null {
-  const raw = kv.get(STORE_KEY); if (raw == null) return null
-  try { return Json.readV2(JSON.parse(raw)) } catch { return null }
+export function readStored(kv: KeyValueStore): Db | null { return loadStored(kv).db }
+
+/** Waarom het bewaarde document niet te lezen is: kapot (geen geldige JSON of geen geldig document) of van een nieuwere versie. */
+export type StoredProblem = 'corrupt' | 'newer'
+/**
+ * 5.8 (audit AUD-003): lezen met de reden als het niet lukt. [raw] is de oorspronkelijke tekst, zodat die bewaard kan worden
+ * voordat er iets wordt overschreven.
+ */
+export function loadStored(kv: KeyValueStore): { db: Db | null; raw: string | null; problem: StoredProblem | null } {
+  const raw = kv.get(STORE_KEY); if (raw == null) return { db: null, raw: null, problem: null }
+  let o: unknown
+  try { o = JSON.parse(raw) } catch { return { db: null, raw, problem: 'corrupt' } }
+  if (isObj(o) && typeof o.versie === 'number' && o.versie > 2) return { db: null, raw, problem: 'newer' }
+  try { const d = isObj(o) ? Json.readV2(o) : null; return d ? { db: d, raw, problem: null } : { db: null, raw, problem: 'corrupt' } }
+  catch { return { db: null, raw, problem: 'corrupt' } }
 }
-export function writeStored(kv: KeyValueStore, d: Db): void {
-  try { kv.set(STORE_KEY, JSON.stringify(Json.writeV2(d))) } catch { /* opslag vol of geblokkeerd: blijft in het geheugen */ }
+/** Sleutel voor een reservekopie van onleesbare gegevens (nooit automatisch gewist). */
+export function rescueKey(at: number): string { return `${STORE_KEY}-reserve-${new Date(at).toISOString().replace(/[:.]/g, '-')}` }
+
+/** Opslaan; false als het niet blijvend lukte (5.8, audit AUD-006). */
+export function writeStored(kv: KeyValueStore, d: Db): boolean {
+  try { return kv.set(STORE_KEY, JSON.stringify(Json.writeV2(d))) } catch { return false }
 }

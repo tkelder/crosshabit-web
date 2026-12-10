@@ -303,6 +303,10 @@ export class Settings {
   introOpens = 0
   /** 5.6: aantal sleep- of klapacties terwijl de uitleg er stond. */
   introActs = 0
+  /** 5.8 (audit G4/G5): tijdstip (ms) van de laatste export; 0 = nog nooit. */
+  lastExport = 0
+  /** 5.8: tijdstip (ms) waarop de export-herinnering het laatst is weggetikt (of het eerste gebruik); 0 = nog niet gezet. */
+  exportNag = 0
   /** 5.5: eigen volgorde in Maand bij "Handmatig" (habit-id's). */
   monthOrder: string[] = []
   /** 5.6: welke kalenders in Maand zijn uitgeklapt. */
@@ -424,6 +428,23 @@ export class Db {
   static readonly INTRO_ACTS = 2
   /** 5.5: aantal app-openingen waarin de uitleg in Dag nog staat. */
   static readonly INTRO_OPENS = 5
+  /** 5.8 (audit G4/G5): na zoveel dagen zonder export komt er een rustige herinnering. */
+  static readonly EXPORT_DAYS = 30
+
+  /** Export gemaakt: datum bewaren (zichtbaar in Instellingen) en de herinnering wegnemen. */
+  markExported(now: number): void { this.settings.lastExport = now; this.settings.exportNag = now }
+  /** Herinnering weggetikt: over [EXPORT_DAYS] dagen opnieuw. */
+  snoozeExport(now: number): void { this.settings.exportNag = now }
+  /**
+   * Is een export-herinnering op zijn plaats? Alleen als er eigen gegevens zijn (afvinkingen of to-do's) en de laatste export
+   * (of het wegtikken, of het eerste gebruik) langer dan [EXPORT_DAYS] dagen geleden is.
+   */
+  exportDue(now: number): boolean {
+    const s = this.settings
+    if (s.exportNag === 0) return false
+    if (this.checks.size === 0 && this.tasks.length === 0) return false
+    return now - Math.max(s.lastExport, s.exportNag) > Db.EXPORT_DAYS * 86_400_000
+  }
 
   addMissingDefaults(): void {
     const s = this.settings

@@ -1,0 +1,10 @@
+{
+  "app": "habit-tracker",
+  "formaat": 1,
+  "versleuteld": true,
+  "kdf": "PBKDF2-SHA256",
+  "iteraties": 600000,
+  "zout": "AQIDBAUGBwgJCgsMDQ4PEA==",
+  "iv": "oKGio6Slpqeoqaqr",
+  "data": "7kABg/qjirPfSzvADmBxVeFDxa42M75XB3fbeEWwsRksPPKZgbt08pt+7P3ovOEBs0nsUx5jyhQWAj2OJNXs9K7e5woistEps8DKqukJNDKvZfsnMCaH+RvkSVqOW1v0A3U1u1B9BaaQLMN7u9YPq+QnoFM393mxXTsO3XyZ8Fh5VaTEeq7R6LVpAnPiqEEjxmX2Sen4M61PPC11Nhj7qvLsKSyZj0iI8uOR+JnAz/14iXQ1LJYF2gU0QzKucXpbgTCAiiK99NXY1MaXo8infZ013ZeYVPQCE1EApbsyEA4lawUzXVlTMTlswCdjq1skZ3bk6fSa9HQfMQ8VKQv35AxStR+sBN1WNydiBkPmqLA+vYtkSsab0B7TtGOSc/4D9/JB+5lt6iHcQ4ppot9wn6z5KN5S03dKLtTw3ezcdwn6eqyZNDP8UzPBu/nmmNcPqCNAPGv5q/rk2AUaQaDJyiPjCjhcpXIivNF4dpwtBgFTE+fm5zwYpOcfVlNVukmzYKPDQ/pVb06jgzVleQISUkK7CcSFuTStkSstD2GdZ2BDrehorQri9PPgwLb2dRiAxqTwgiLmu/xdAdiJTQJlYJVbZOFHzKO5FZDKWhBJz1hkk27/7Wx7Py0S4qe2BHaoSLYoNI6KXwCS/n3h7eGcMVbt3sRTdXeaWTg8Bcz59kI4ssY2WggBvLF+VtD8fj0dxMWwu4DNDOQMsc6UXMuhyKW6WB68kQ5D+09jmqd+CNijy1yfZTt+W/xlCnokRTJbUFdFWMde2nt8zT2Tac8LpxhhZm1m2+b478MMWd613ihjz4vneZG9O2CaIpxB2bxg/VDRCxkZck2/RnyVF1UdxFpTwwRPa7crjzoYenyXI5zg43gT5xZvkHa2WuzOW2tSTsxQNEhizGbMi9pjuH7FMBAKfgeN11M5HL0yuGOI0++TYy0cShWANYBurQuzNFcVErFq3IYxSnHGVyFIo+8+ajnGGFSLpac8ilP95IYDMCnC3Rj//rJwdmGTUkzQNJGW0mShEh3/D4GVtgTIZPr5sgvyZetX3MdJDV0i6jZquyBHvywhazZJOCwgIw=="
+}

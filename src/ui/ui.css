@@ -290,3 +290,9 @@ svg { display: block; }
 .addplus { --ray: #6fae6f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .addplus { --ray: #a8d4a8; } }
 :root[data-theme="dark"] .addplus { --ray: #a8d4a8; }
+
+/* 5.8: voortgang bij versleutelen/ontsleutelen, en de export-herinnering in Dag */
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--acc); animation: spin .8s linear infinite; flex: 0 0 auto; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.export-reminder { margin: 4px 0 10px; padding: 10px 12px 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }

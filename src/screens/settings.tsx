@@ -5,11 +5,11 @@
  */
 import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
-import { Json } from '../core/store'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
 import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn } from '../ui'
-import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, downloadExport, shareExport, pickTextFile, lastCalendar, saveCalendar } from './settings-parts'
+import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, lastCalendar, saveCalendar } from './settings-parts'
+import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
 
 export function SettingsScreen() {
@@ -58,7 +58,8 @@ function CalendarCard() {
   return (
     <Card>
       <Heading text={webText('cal_title')} />
-      <Muted text={webText('cal_intro')} size={12} style={{ paddingBottom: 8 }} />
+      <Muted text={webText('cal_intro')} size={12} style={{ paddingBottom: 6 }} />
+      <Muted text={tr('cal_note')} size={12} style={{ paddingBottom: 8 }} />
       <Body text={n === 0 ? webText('cal_none') : n === 1 ? webText('cal_count_one') : webText('cal_count', n)} size={14} weight={600} style={{ paddingBottom: 8 }} />
       <div class="flow">
         <Btn text={webText('cal_make')} primary={changed || last == null} enabled={n > 0} testId="agenda-maken" onClick={() => { void saveCalendar().then(() => bump(x => x + 1)) }} />
@@ -151,34 +152,26 @@ function CategoriesCard() {
   )
 }
 
-/** Exporteren (downloaden, of delen als de browser dat kan) en importeren (bestand kiezen; Android- en webexports). */
+/**
+ * Exporteren (downloaden, of delen als de browser dat kan) en importeren (bestand kiezen; Android- en webexports).
+ * 5.8: standaard met wachtwoord (export-flow.tsx), datum van de laatste export, en de vaste tekst over back-ups.
+ */
 function DataCard() {
-  const [pending, setPending] = useState<{ text: string; planned: number } | null>(null)
+  const db = AppStore.db; const last = db.settings.lastExport
+  const when = last > 0 ? new Date(last).toLocaleDateString(db.lang, { day: 'numeric', month: 'long', year: 'numeric' }) : null
   return (
     <Card>
       <Heading text={tr('export_import')} />
-      <Muted text={tr('includes_habits_categories_people_daily_rhythms')} size={12} style={{ paddingBottom: 8 }} />
+      <Muted text={tr('includes_habits_categories_people_daily_rhythms')} size={12} style={{ paddingBottom: 6 }} />
+      <Body text={tr('no_auto_backup')} size={13} weight={600} style={{ paddingBottom: 8 }} />
       <div class="flow">
-        <Btn text={tr('export')} testId="exporteren" onClick={downloadExport} />
-        <Btn text={tr('import')} testId="importeren" onClick={() => pickTextFile(text => {
-          const d = text != null ? Json.parseImport(text) : null
-          if (text == null || d == null) Ui.fb = tr('this_file_can_t_be_imported')
-          else setPending({ text, planned: d.habits.filter(h => h.active).length })
-        })} />
-        <Btn text={webText('share')} testId="delen" onClick={() => { void shareExport() }} />
+        <Btn text={tr('export')} testId="exporteren" onClick={() => startExport('download')} />
+        <Btn text={tr('import')} testId="importeren" onClick={startImport} />
+        <Btn text={webText('share')} testId="delen" onClick={() => startExport('share')} />
       </div>
-      <Muted text={tr('your_data_stays_on_this_device')} size={12} style={{ paddingTop: 8 }} />
-      {pending && (
-        <Dialog onDismiss={() => setPending(null)} testId="import-vraag" buttons={<>
-          <TextBtn text={tr('cancel')} onClick={() => setPending(null)} />
-          <TextBtn text={tr('import')} testId="import-ja" onClick={() => {
-            const t = pending.text; setPending(null)
-            if (AppStore.importText(t)) { Ui.resetFilters(); Ui.fb = tr('imported') } else Ui.fb = tr('this_file_can_t_be_imported')
-          }} />
-        </>}>
-          <div style={{ color: 'var(--ink)' }}>{trn('import_n_planned_habits', pending.planned)}</div>
-        </Dialog>
-      )}
+      <div data-testid="laatste-export"><Muted text={when != null ? tr("last_export_0", when) : tr("last_export_never")} size={12} style={{ paddingTop: 8 }} /></div>
+      <Muted text={tr('your_data_stays_on_this_device')} size={12} style={{ paddingTop: 6 }} />
+      <Muted text={tr('web_address_note')} size={12} style={{ paddingTop: 6 }} />
     </Card>
   )
 }
@@ -212,7 +205,7 @@ function RestoreCard() {
           title={<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}><WarningSign size={40} /><span>{tr('reset_title')}</span></div>}
           buttons={<>
             <TextBtn text={tr('cancel')} onClick={() => setAskReset(false)} />
-            <TextBtn text={tr('export_first')} testId="reset-exporteren" onClick={downloadExport} />
+            <TextBtn text={tr('export_first')} testId="reset-exporteren" onClick={() => { setAskReset(false); startExport('download') }} />
             <TextBtn text={tr('reset_button')} color="var(--remove)" testId="reset-ja" onClick={() => {
               setAskReset(false)
               AppStore.resetAll(); Ui.resetState(); Ui.commit()

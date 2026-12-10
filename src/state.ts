@@ -7,8 +7,8 @@
 import { signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
 import { Db, ALL } from './core/model'
-import { Json, BrowserStore, MemoryStore, STORE_KEY, readStored, writeStored } from './core/store'
-import type { KeyValueStore, MigrationReport } from './core/store'
+import { Json, BrowserStore, MemoryStore, STORE_KEY, loadStored, rescueKey, writeStored } from './core/store'
+import type { KeyValueStore, MigrationReport, StoredProblem } from './core/store'
 import { Runtime } from './core/planner'
 import { I18n, setLangSource } from './core/i18n'
 import { today } from './core/dates'
@@ -19,6 +19,14 @@ let _db: Db = new Db()
 let kv: KeyValueStore | null = null
 const versionSig = signal(0)
 const introSig = signal(false)
+/** 5.8 (audit AUD-003): onleesbare opslag bij het starten; de oorspronkelijke tekst is bewaard (sleutel, en in het geheugen). */
+export interface StorageRescue { problem: StoredProblem; raw: string; key: string; kept: boolean }
+const rescueSig = signal<StorageRescue | null>(null)
+/** 5.8 (audit AUD-006): opslaan mislukte (melding al getoond tot het weer lukt). */
+let saveWarned = false
+/** Wordt aangeroepen als opslaan voor het eerst mislukt (de UI toont dan een melding met Exporteren). */
+let onSaveFailed: () => void = () => { /* gezet door de UI */ }
+export function setSaveFailedHandler(f: () => void): void { onSaveFailed = f }
 
 export const AppStore = {
   KEY: STORE_KEY,
@@ -39,16 +47,31 @@ export const AppStore = {
   init(store: KeyValueStore = new BrowserStore(), deviceLang: string = I18n.deviceLang()): void {
     if (kv != null) return
     kv = store
-    const hasStored = store.get(STORE_KEY) != null
-    // 5.5: nieuwe installatie volgt de taal van het toestel (anders Engels); onleesbare opslag: standaardinhoud (zoals Android)
-    _db = hasStored ? (readStored(store) ?? Db.seeded()) : Db.seeded(deviceLang)
+    // 5.5: nieuwe installatie volgt de taal van het toestel (anders Engels).
+    // 5.8 (audit AUD-003): onleesbare opslag (kapot, of van een nieuwere versie) wordt eerst als reservekopie bewaard en gemeld,
+    // pas daarna begint de app opnieuw met de standaardinhoud. Zo gaat er nooit stil iets verloren.
+    const st = loadStored(store)
+    if (st.problem != null && st.raw != null) {
+      const key = rescueKey(Date.now())
+      rescueSig.value = { problem: st.problem, raw: st.raw, key, kept: store.set(key, st.raw) }
+    }
+    _db = st.db ?? Db.seeded(st.raw == null ? deviceLang : I18n.deviceLang())
     _db.addMissingDefaults()
+    if (_db.settings.exportNag === 0) _db.settings.exportNag = Date.now()      // 5.8: eerste gebruik telt als start van de export-herinnering
+    try { void navigator.storage?.persist?.() } catch { /* niet beschikbaar */ }
     AppStore.introThisOpening = _db.settings.introOpens < Db.INTRO_OPENS      // telt deze opening van de app
     if (AppStore.introThisOpening) _db.settings.introOpens++
     AppStore.rt = new Runtime()
     AppStore.save()
   },
-  save(): void { if (kv) writeStored(kv, _db) },
+  save(): void {
+    if (!kv) return
+    if (writeStored(kv, _db)) { saveWarned = false; return }
+    if (!saveWarned) { saveWarned = true; onSaveFailed() }
+  },
+  /** 5.8: onleesbare opslag bij het starten (null = alles in orde of al gezien). */
+  get rescue(): StorageRescue | null { return rescueSig.value },
+  dismissRescue(): void { rescueSig.value = null },
   /** Opnieuw tekenen. */
   bump(): void { versionSig.value++ },
   /** Bewaar en teken bij (Ui.commit in Kotlin, zonder meldingen opnieuw te plannen). */
