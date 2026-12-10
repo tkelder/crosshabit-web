@@ -13,13 +13,14 @@ import { HabitLinks } from '../core/links'
 import { planLabel } from '../core/labels'
 import { DEFAULT_PERSON_ICON } from '../core/content'
 import {
-  AddHabitButton, Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
-  TextField, USER_PLUS, openSpotlight, scrollElementToTop, useEscape, webText,
+  Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
+  TextField, USER_PLUS, scrollElementToTop, useEscape, webText,
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
 import { openEditHabit } from './habits-edit'
 import { FoldAllButton } from './month-card'
+import { PersonAddBar, justAddedToPerson } from './person-add'
 
 export function PeopleScreen() {
   const db = AppStore.db; void Ui.version.value
@@ -184,11 +185,8 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
                   })
                 }} />
               )} />
-            {/* 5.5: kiezen uit Habits koppelt de habit aan deze persoon (meteen het vinkje); dubbel koppelen kan niet. Punt 13: het kleine
-                boekjes-icoon in de rijen blijft; toevoegen aan een persoon gaat hier, met streepjes rond het vinkje van het zoekveld */}
-            <AddHabitButton onClick={() => openSpotlight(id => HabitLinks.isAtPerson(AppStore.dbRaw, person.id, id),
-              h => { HabitLinks.addToPerson(AppStore.dbRaw, person.id, h.id); Ui.commit() },
-              n => { AppStore.dbRaw.addHabitForPerson(person.id, n, null); Ui.commit() })} />
+            {/* 5.8 (Deel A): zoekbalk met resultaten in de layout in plaats van de knop met het zoekscherm */}
+            <PersonAddBar person={person} />
           </div>
         </>
       )}
@@ -206,6 +204,7 @@ function PersonHabitRow({ h, handle, onEdit, onDelete }: { h: Habit; handle: Dra
   const copy = HabitLinks.libraryHabitOf(db, h.id)
   return (
     <HabitRow h={h} handle={handle} bg="var(--bg)" showPlan={false} onEdit={onEdit} onDelete={onDelete} deleteLabel={tr('delete_0', name)} style={{ marginBottom: 6 }}
+      class={justAddedToPerson.value === h.id ? 'row-new' : undefined}
       // 5.6.1: tijd en dagen blijven altijd staan; staat de habit in Habits, dan rechts daarvan " · In Habits" (alleen een status, geen knop)
       subline={[planLabel(h, db.lang), copy != null ? tr('in_habits') : ''].filter(x => x !== '').join(IN_HABITS_SEP)}
       trailing={

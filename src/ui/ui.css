@@ -334,3 +334,39 @@ svg { display: block; }
 @keyframes rowLeave { to { opacity: 0; } }
 @keyframes rowArrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .row-arrive, .row-leave { animation-duration: 1ms; } }
+
+/* 5.8 (Deel A): zoekbalk bij een persoon met resultatenpaneel in de layout */
+.personadd { padding-top: 4px; }
+.personadd .tf input { font-size: max(16px, 1em); }
+.suggest { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms cubic-bezier(.22,1,.36,1); }
+.suggest[data-open="true"] { grid-template-rows: 1fr; }
+.suggest > .inner { overflow: hidden; min-height: 0; }
+.suggest-box { margin-top: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgba(42, 36, 28, .10); padding: 4px; margin-bottom: 10px; }
+.suggest[data-open="false"] .suggest-box { visibility: hidden; }
+.suggest-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 4px 4px 10px; border-radius: 10px;
+  animation: suggestIn 180ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes suggestIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.suggest-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--ink); font-size: 16px; line-height: 22px; overflow: hidden; }
+.suggest-name b { font-weight: 700; }
+.suggest-plus { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 22px; border: none; background: transparent; color: var(--acc);
+  font-size: 26px; line-height: 1; cursor: pointer; }
+.suggest-plus:active { background: color-mix(in srgb, var(--acc) 14%, transparent); }
+.suggest-at { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; max-width: 48%; padding-right: 10px;
+  color: var(--muted); font-size: 12px; }
+.suggest-at-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest-check { color: var(--acc); font-size: 15px; font-weight: 700; }
+.suggest-row.pulse .suggest-at { animation: suggestPulse 600ms ease; }
+@keyframes suggestPulse { 30% { transform: scale(1.08); color: var(--ink); } }
+.suggest-add { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-top: 4px; padding: 4px 12px;
+  border: 1.5px dashed var(--line); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 15px;
+  text-align: left; cursor: pointer; animation: suggestIn 180ms cubic-bezier(.22,1,.36,1) both; }
+.suggest-add-plus { color: var(--acc); font-size: 22px; line-height: 1; }
+.suggest-add .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-new { animation: rowNew 1200ms linear both; }
+@keyframes rowNew { from { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--acc) 22%, transparent); } to { box-shadow: inset 0 0 0 100vmax transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .suggest { transition: opacity 100ms linear; }
+  .suggest-row, .suggest-add { animation-duration: 1ms; }
+  .row-new { animation-duration: 100ms; }
+}

@@ -153,12 +153,15 @@ export interface TextFieldProps {
   testId?: string
   class?: string
   style?: JSX.CSSProperties
+  /** 5.8: extra attributen op het invoerveld (bijv. het combobox-patroon). */
+  inputAttrs?: JSX.HTMLAttributes<HTMLInputElement>
+  onKeyDown?: (e: KeyboardEvent) => void
 }
 
 /** Tekstveld met omlijning (OutlinedTextField): rand var(--line), met focus var(--acc); hoek 12. Eén regel. */
 export function TextField(pr: TextFieldProps) {
   const { secret = false, value, onValue, max = 60, label, placeholder, leading, trailing, mic, clearable = false, focusMode = 'keyboard', focusMargin, autoFocus,
-    inputRef, capitalize = 'sentences', enterKey, onEnter, onFocusChange, bg, radius = 12, ariaLabel, testId, class: c, style } = pr
+    inputRef, capitalize = 'sentences', enterKey, onEnter, onFocusChange, bg, radius = 12, ariaLabel, testId, class: c, style, inputAttrs, onKeyDown } = pr
   const [focus, setFocus] = useState(false)
   const box = useRef<HTMLDivElement>(null); const own = useRef<HTMLInputElement>(null)
   const setRef = (el: HTMLInputElement | null) => {
@@ -182,7 +185,8 @@ export function TextField(pr: TextFieldProps) {
         onInput={e => { const el = e.currentTarget as HTMLInputElement; const v = el.value.replace(/\n/g, ' ').slice(0, max); if (v !== el.value) el.value = v; onValue(v) }}
         onFocus={() => { setFocus(true); onFocusChange?.(true); if (box.current) focusScroll(focusMode, box.current, focusMargin) }}
         onBlur={() => { setFocus(false); onFocusChange?.(false) }}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (onEnter) onEnter(); else if (enterKey === 'search' || enterKey === 'done') (e.currentTarget as HTMLInputElement).blur() } }} />
+        {...inputAttrs}
+        onKeyDown={e => { onKeyDown?.(e); if (e.defaultPrevented) return; if (e.key === 'Enter') { e.preventDefault(); if (onEnter) onEnter(); else if (enterKey === 'search' || enterKey === 'done') (e.currentTarget as HTMLInputElement).blur() } }} />
       {hasTrail && (
         <span class="tf-trail">
           {clearable && value !== '' && <button type="button" class="iconbtn" style={{ width: 40, height: 40, color: 'var(--muted)', fontSize: 15 }} aria-label={tr('clear_search')}
