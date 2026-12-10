@@ -633,6 +633,7 @@
  "export_saved": "Export gespeichert.",
  "export_without_password": "Ohne Passwort",
  "filter": "Filter",
+ "finished_todos": "Erledigte To-dos",
  "folder": "Ordner: ",
  "folder_0": "Ordner: {0}",
  "folder_0_2": "Ordner {0}",

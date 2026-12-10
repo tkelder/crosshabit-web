@@ -7,7 +7,7 @@ import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
-import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn } from '../ui'
+import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn, Legend } from '../ui'
 import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, lastCalendar, saveCalendar } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
@@ -202,9 +202,14 @@ function RestoreCard() {
       <Btn text={tr('reset_to_default')} testId="reset-knop" onClick={() => setAskReset(true)} />
       {/* 5.8: opschonen; elke knop heeft een eigen bevestiging, Annuleren is de veilige keuze */}
       <Muted text={tr('cleanup_intro')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
-      <div class="cleanup">
-        {CLEANUPS.map(c => <Btn key={c.key} text={tr(c.key)} class="btn-danger" testId={'opschonen-' + c.key} onClick={() => setClean(c)} />)}
-      </div>
+      {([['habits_done', CLEANUPS.slice(0, 2)], ['finished_todos', CLEANUPS.slice(2)]] as const).map(([title, list]) => (
+        <div key={title} style={{ paddingBottom: 10 }}>
+          <Legend text={tr(title)} />
+          <div class="cleanup">
+            {list.map(c => <Btn key={c.key} text={tr(c.key)} class="btn-danger" testId={'opschonen-' + c.key} onClick={() => setClean(c)} />)}
+          </div>
+        </div>
+      ))}
       {clean && (
         <Dialog title={tr(clean.key + '_title')} onDismiss={() => setClean(null)} testId="opschonen-vraag" buttons={<>
           <TextBtn text={tr('cancel')} onClick={() => setClean(null)} />

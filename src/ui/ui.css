@@ -329,6 +329,8 @@ svg { display: block; }
 .btn.btn-danger:active { background: color-mix(in srgb, var(--remove) 14%, transparent); }
 
 /* 5.8 (19): regel die net naar of uit Gedaan is verplaatst */
-.row-arrive { animation: rowArrive 260ms cubic-bezier(.22,1,.36,1) both; }
+.row-arrive { animation: rowArrive 280ms cubic-bezier(.22,1,.36,1) both; }
+.row-leave { animation: rowLeave 280ms ease both; pointer-events: none; }
+@keyframes rowLeave { to { opacity: 0; } }
 @keyframes rowArrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .row-arrive { animation-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { .row-arrive, .row-leave { animation-duration: 1ms; } }

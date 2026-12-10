@@ -37,7 +37,7 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   const parts = new TodayParts(raw.untimed, [...raw.timed].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)))
   const list = parts.all; const [done, total] = db.progress(date, filter)
   // 5.8 (19): afgevinkte habits staan in de groep Gedaan; even na het afvinken blijven ze nog op hun plek staan
-  const isDone = (s: Slot) => db.isChecked(s.habit.id, s.dateOn(date), s.time) && !DoneMove.settling.has(date + '|' + s.id)
+  const isDone = (s: Slot) => DoneMove.inDone(date + '|' + s.id, db.isChecked(s.habit.id, s.dateOn(date), s.time))
   const open = new TodayParts(parts.untimed.filter(s => !isDone(s)), parts.timed.filter(s => !isDone(s)))
   const doneSlots = [...parts.timed, ...parts.untimed].filter(isDone)
 
@@ -229,18 +229,52 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
  * De plek zelf hoeft niet bewaard te worden: de volgorde van de groepen bepaalt waar de habit terugkomt.
  */
 const DoneMove = {
-  STAY: 450, FADE: 260,
+  STAY: 250, FADE: 280,
   open: true,
-  settling: new Set<string>(),
+  /** Regels die nog op hun oude plek staan: eerst even zichtbaar ('stay', alleen bij afvinken), dan uitfaden ('leave'). */
+  pending: new Map<string, 'stay' | 'leave'>(),
   arrived: new Set<string>(),
+  /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing; daarna schuift alles vanaf daar naar zijn nieuwe plek (FLIP). */
+  before: null as Map<string, number> | null,
+  box: null as HTMLElement | null,
+  /** Staat de regel (nu) in Gedaan? Tijdens de overgang nog in de oude groep. */
+  inDone(key: string, checked: boolean): boolean { return this.pending.has(key) ? !checked : checked },
   moved(key: string, nowDone: boolean) {
-    const arrive = () => { this.arrived.add(key); setTimeout(() => { this.arrived.delete(key) }, this.FADE + 40); AppStore.bump() }
-    if (!nowDone) { this.settling.delete(key); arrive(); return }
-    if (reducedMotion()) { arrive(); return }
-    this.settling.add(key)
-    setTimeout(() => { if (this.settling.delete(key)) arrive() }, this.STAY)
+    if (reducedMotion()) { this.pending.delete(key); AppStore.bump(); return }
+    const leave = () => { this.pending.set(key, 'leave'); AppStore.bump(); setTimeout(() => { if (this.pending.get(key) === 'leave') this.move(key) }, this.FADE) }
+    if (nowDone) { this.pending.set(key, 'stay'); setTimeout(() => { if (this.pending.get(key) === 'stay') leave() }, this.STAY) }
+    else leave()
   },
-  cls(date: string, sl: Slot): string | undefined { return this.arrived.has(date + '|' + sl.id) ? 'row-arrive' : undefined },
+  move(key: string) {
+    this.before = this.measure()
+    this.pending.delete(key); this.arrived.add(key)
+    setTimeout(() => { this.arrived.delete(key) }, this.FADE + 60)
+    AppStore.bump()
+  },
+  measure(): Map<string, number> {
+    const m = new Map<string, number>(); const box = this.box; if (!box) return m
+    const top = box.getBoundingClientRect().top
+    box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => m.set(el.dataset.flip!, el.getBoundingClientRect().top - top))
+    return m
+  },
+  /** Na het tekenen: elk blok en elke regel die verschoof, glijdt vanaf zijn oude plek naar de nieuwe. */
+  flip() {
+    const old = this.before; this.before = null; const box = this.box; if (!old || !box) return
+    const now = this.measure()
+    box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => {
+      const k = el.dataset.flip!; const was = old.get(k), is = now.get(k)
+      if (was == null || is == null || Math.abs(was - is) < 1 || el.classList.contains('row-arrive')) return
+      el.style.transition = 'none'; el.style.transform = `translateY(${was - is}px)`
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transition = `transform ${this.FADE}ms cubic-bezier(.22,1,.36,1)`; el.style.transform = ''
+        setTimeout(() => { el.style.transition = '' }, this.FADE + 40)
+      }))
+    })
+  },
+  cls(date: string, sl: Slot): string | undefined {
+    const k = date + '|' + sl.id
+    return this.pending.get(k) === 'leave' ? 'row-leave' : this.arrived.has(k) ? 'row-arrive' : undefined
+  },
 }
 
 /* ---------------- de drie blokken ---------------- */
@@ -258,6 +292,7 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
   const { dragId, handle, st } = useLift(box, line)
   const reg = (m: { current: Map<string, HTMLElement> }, k: string) => (el: HTMLElement | null) => { if (el) m.current.set(k, el); else m.current.delete(k) }
   // na het neerzetten (de nieuwe volgorde staat er): de verschuivingen weg
+  useLayoutEffect(() => { DoneMove.box = box.current; if (dragId == null) DoneMove.flip() })
   useLayoutEffect(() => { if (dragId == null) { rowIn.current.forEach(el => { el.style.transform = '' }); blockIn.current.forEach(el => { el.style.transform = '' }) } })
 
   const tasks = db.tasksOn(date)           // 5.8: de to-do's van de gekozen dag (met tijd eerst)
@@ -315,7 +350,7 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
     }
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(untimedIds, k), drop: to => { if (to !== i) place(to) } }))
     return (
-      <div key={k} ref={reg(rows, k)} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
+      <div key={k} ref={reg(rows, k)} data-flip={k} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
         <div ref={reg(rowIn, k)} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
           <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={untimedSlot} onToggled={d => toggled(sl, d)} />
         </div>
@@ -334,7 +369,7 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(taskIds, k),
       drop: to => { if (to !== i) { AppStore.dbRaw.moveTask(task.id, to); Ui.commit(); Feedback.haptic() } } }))
     return (
-      <div key={k} ref={reg(rows, k)} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
+      <div key={k} ref={reg(rows, k)} data-flip={k} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
         <div ref={reg(rowIn, k)}>{child}</div>
       </div>
     )
@@ -359,7 +394,7 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
                 {open && (
                   <div role="group" aria-label={tr('habits_with_a_time')} style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: 'var(--surface)' }}>
                     {parts.timed.map((sl, i) => (
-                      <div key={sl.id} class={DoneMove.cls(date, sl)}>
+                      <div key={sl.id} data-flip={sl.id} class={DoneMove.cls(date, sl)}>
                         {i > 0 && <div style={{ margin: '0 12px', height: 0.5, background: 'var(--line)' }} />}
                         <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} />
                       </div>
@@ -384,16 +419,19 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
           )
         } else if (b === 'done') {
           const open = DoneMove.open
+          // de groep zelf komt en gaat met dezelfde fade als zijn regels
+          const blockCls = done.every(sl => DoneMove.cls(date, sl) === 'row-leave') ? 'row-leave'
+            : done.every(sl => DoneMove.cls(date, sl) === 'row-arrive') ? 'row-arrive' : undefined
           content = (
             <div {...outer}>
-              <div ref={reg(blockIn, b)} data-testid="gedaan">
+              <div ref={reg(blockIn, b)} data-testid="gedaan" class={blockCls}>
                 <FoldHeader title={tr('done_group')} badge={String(done.length)} badgeDesc={tr('0_of_1_done', done.length, full.all.length)} open={open} handle={blockDrag(b)}
                   onToggle={() => { DoneMove.open = !open; AppStore.bump() }} />
                 {blockActions(b, tr('done_group'))}
                 {open && (
                   <div role="group" aria-label={tr('habits_done')}>
                     {done.map(sl => (
-                      <div key={sl.id} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
+                      <div key={sl.id} data-flip={'done:' + sl.id} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
                         <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={done.some(s => !!s.habit.icon)} onToggled={d => toggled(sl, d)} />
                       </div>
                     ))}
@@ -411,7 +449,7 @@ function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { 
             </div>
           )
         }
-        return <div key={b}>{bi > 0 && <div style={{ height: 12 }} />}{content}</div>
+        return <div key={b} data-flip={'block:' + b}>{bi > 0 && <div style={{ height: 12 }} />}{content}</div>
       })}
       {/* neerzetplek: een lijntje in de accentkleur, nooit binnen het kader */}
       <div ref={line} class="drop-line" aria-hidden="true" />
