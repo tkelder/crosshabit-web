@@ -119,7 +119,9 @@ export const Json = {
       // 4.1: tijd op één dag (de standaardtijd van de habit blijft ongewijzigd)
       dayTimes: Object.fromEntries(d.dayTimes),
       // 4.0: taken (actief en archief) in één lijst; de volgorde is de volgorde van de actieve taken
-      tasks: d.tasks.map(t => ({ id: t.id, text: t.text, done: t.done, status: t.status, day: t.day, seq: t.seq })),
+      // 5.8: dueTime en doneOn alleen als ze gezet zijn (oudere versies negeren onbekende sleutels)
+      tasks: d.tasks.map(t => ({ id: t.id, text: t.text, done: t.done, status: t.status, day: t.day, seq: t.seq,
+        ...(t.dueTime != null ? { dueTime: t.dueTime } : {}), ...(t.doneOn != null ? { doneOn: t.doneOn } : {}) })),
     }
   },
 
@@ -207,7 +209,9 @@ export const Json = {
       const id = str(t, 'id'); if (id == null || !ID_RE.test(id) || d.task(id) != null) continue
       const text = d.cleanTask(optString(t, 'text')).substring(0, TASK_MAX); if (text.length === 0) continue
       const day = str(t, 'day'); if (day == null || !KEY_RE.test(day)) continue
-      d.tasks.push(new Task(id, text, optBoolean(t, 'done'), optString(t, 'status') === 'archived' ? 'archived' : 'active', day, optLong(t, 'seq')))
+      const due = str(t, 'dueTime'); const doneOn = str(t, 'doneOn'); const done = optBoolean(t, 'done')
+      d.tasks.push(new Task(id, text, done, optString(t, 'status') === 'archived' ? 'archived' : 'active', day, optLong(t, 'seq'),
+        due != null && validHm(due) ? due : null, done && doneOn != null && KEY_RE.test(doneOn) ? doneOn : null))
     }
     const m = optObject(o, 'dayTimes')
     if (m) for (const k of Object.keys(m)) {

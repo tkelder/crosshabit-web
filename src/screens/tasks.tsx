@@ -9,9 +9,9 @@ import { AppStore, Ui } from '../state'
 import { TASK_MAX, DayFonts } from '../core/model'
 import type { Task } from '../core/model'
 import { tr } from '../core/i18n'
-import { today } from '../core/dates'
+import { today, Days } from '../core/dates'
 import { taskProblemText } from '../core/labels'
-import { ARCHIVE, Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TRASH, UNARCHIVE, dayFontFamily } from '../ui'
+import { ARCHIVE, Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TimeField, TRASH, UNARCHIVE, dayFontFamily, pickDate } from '../ui'
 import type { DragHandle } from '../ui'
 import { CheckCard, useTodayCss } from './today-card'
 
@@ -19,14 +19,16 @@ import { CheckCard, useTodayCss } from './today-card'
  * Het blok Taken: kop (lang indrukken = heel blok verslepen) met rechts het plusje, de actieve taken, het invoerveld voor een
  * nieuwe taak en onderaan het Archief. [row] wikkelt elke actieve taak in de sleepbare buitenkant/binnenlaag van Dag.
  */
-export function TasksSection({ tasks, headerHandle, headerExtra, row }: {
-  tasks: Task[]; headerHandle?: DragHandle; headerExtra?: ComponentChildren
+export function TasksSection({ tasks, date, headerHandle, headerExtra, row }: {
+  tasks: Task[]; date: string; headerHandle?: DragHandle; headerExtra?: ComponentChildren
   row: (task: Task, i: number, child: VNode) => VNode }) {
   const db = AppStore.db; const now = today()
+  const canCheck = date === now        // 5.8: een to-do voor later kun je pas op die dag afvinken
   const open = db.settings.tasksOpen
   const doneCount = tasks.filter(t => t.done).length
   const edit = Ui.taskEdit
   const move = (t: Task, to: number) => { db.moveTask(t.id, to); Ui.commit() }
+  const loose = tasks.filter(t => t.dueTime == null)
   return (
     <>
       {/* 5.6: het plusje staat er ook als Taken is ingeklapt; tikken klapt dan open en begint een nieuwe taak */}
@@ -35,20 +37,20 @@ export function TasksSection({ tasks, headerHandle, headerExtra, row }: {
         trailing={<span style={{ paddingRight: 8, flex: '0 0 auto' }}><AddTaskButton onClick={() => { if (!db.settings.tasksOpen) { db.settings.tasksOpen = true; Ui.commit() }; Ui.taskEdit = 'new' }} /></span>} />
       {headerExtra}
       {open && tasks.map((task, i) => (
-        edit === task.id ? <TaskEditor key={task.id} task={task} /> : row(task, i, (
+        edit === task.id ? <TaskEditor key={task.id} task={task} date={date} /> : row(task, i, (
           // 5.6.2: de ruimte eronder staat buiten de veegkaart, zodat Bewerken/Verwijderen precies even hoog zijn als het blokje
           <div style={{ paddingBottom: 6 }}>
             <SwipeCard onEdit={() => { Ui.taskEdit = task.id }} onDelete={() => deleteTask(task)} deleteLabel={tr('delete_to_do_0', task.text)}>
-              <CheckCard name={task.text} done={task.done} canCheck style="task" onNameClick={() => { Ui.taskEdit = task.id }} nameLabel={tr('edit')}
-                onToggle={() => db.toggleTask(task.id)} onToggled={() => Ui.commit()} />
+              <CheckCard name={task.text} done={task.done} canCheck={canCheck} style="task" onNameClick={() => { Ui.taskEdit = task.id }} nameLabel={tr('edit')}
+                onToggle={() => db.toggleTask(task.id, now)} onToggled={() => Ui.commit()} middle={<TaskTime task={task} />} />
             </SwipeCard>
-            {i > 0 && <button type="button" class="sr" onClick={() => move(task, i - 1)}>{tr('move_up') + ': ' + task.text}</button>}
-            {i < tasks.length - 1 && <button type="button" class="sr" onClick={() => move(task, i + 1)}>{tr('move_down') + ': ' + task.text}</button>}
+            {task.dueTime == null && loose.indexOf(task) > 0 && <button type="button" class="sr" onClick={() => move(task, loose.indexOf(task) - 1)}>{tr('move_up') + ': ' + task.text}</button>}
+            {task.dueTime == null && loose.indexOf(task) < loose.length - 1 && <button type="button" class="sr" onClick={() => move(task, loose.indexOf(task) + 1)}>{tr('move_down') + ': ' + task.text}</button>}
           </div>
         ))
       ))}
-      {open && edit === 'new' && <TaskEditor key="new" task={null} />}
-      {open && <Archive now={now} />}
+      {open && edit === 'new' && <TaskEditor key="new" task={null} date={date} />}
+      {open && date === now && <Archive now={now} />}
     </>
   )
 }
@@ -82,12 +84,13 @@ function ArchivedRow({ task, now }: { task: Task; now: string }) {
   const db = AppStore.db
   return (
     <div style={{ paddingBottom: 6 }}>
-      <CheckCard name={task.text} done={task.done} canCheck={false} style="archived" onToggle={null} middle={
+      <CheckCard name={task.text} done={task.done} canCheck={false} style="archived" onToggle={null} middle={<>
+        <TaskTime task={task} />
         <button type="button" class="iconbtn" aria-label={tr('restore_0_to_today', task.text)}
           onClick={() => { db.reactivateTask(task.id, now); Ui.commit(); Ui.fb = tr('0_is_back_in_to_do', task.text) }}>
           <SvgPaths paths={UNARCHIVE} size={22} color="var(--chip-text)" stroke={1.8} />
         </button>
-      } />
+      </>} />
     </div>
   )
 }
@@ -96,22 +99,27 @@ function ArchivedRow({ task, now }: { task: Task; now: string }) {
  * Invoer of bewerken op de plek van de taak: tekstveld (met microfoon en, bij bewerken, prullenbak in het veld), Opslaan en Annuleren.
  * Het veld krijgt meteen focus; veld en knoppen blijven boven het toetsenbord in beeld.
  */
-function TaskEditor({ task }: { task: Task | null }) {
+function TaskEditor({ task, date }: { task: Task | null; date: string }) {
   useTodayCss()
-  const db = AppStore.db
+  const db = AppStore.db; const now = today(); const lang = db.lang
   const [text, setText] = useState(task?.text ?? ''); const [error, setError] = useState<string | null>(null)
+  // 5.8: optionele tijd en de dag (vandaag of later); bij bewerken de huidige waarden
+  const [time, setTime] = useState<string | null>(task?.dueTime ?? null)
+  const [day, setDay] = useState<string>(task?.day ?? (date >= now ? date : now))
   const d = DayTokens.of(db.settings.dayView)
   const save = () => {
-    const problem = AppStore.dbRaw.taskProblem(text, task?.id ?? null)
+    const problem = AppStore.dbRaw.taskProblem(text, task?.id ?? null, day)
     if (problem != null) { setError(taskProblemText(problem)); return }
-    if (task == null) AppStore.dbRaw.addTask(text, today()); else AppStore.dbRaw.editTask(task.id, text)
+    if (task == null) AppStore.dbRaw.addTask(text, day, time)
+    else { AppStore.dbRaw.editTask(task.id, text); AppStore.dbRaw.setTaskTime(task.id, time); if (task.active) AppStore.dbRaw.setTaskDay(task.id, day, now) }
     Ui.taskEdit = null; Ui.commit()
+    if (day !== date) Ui.fb = tr('to_do_planned_on_0', Days.label(day, now, lang))
   }
   const label = task == null ? tr('new_to_do') : tr('edit_to_do')
   return (
     <div class="taskedit" style={{ paddingBottom: 6, ['--te-font' as string]: dayFontFamily(db.settings.dayFont),
       ['--te-size' as string]: d.taskSp * DayFonts.scale(db.settings.dayFont) + 'px', ['--te-label' as string]: d.labelSp + 'px' }}>
-      <TextField value={text} onValue={v => { setText(v); setError(null) }} max={TASK_MAX} label={label} mic={label} autoFocus focusMargin={80}
+      <TextField value={text} onValue={v => { setText(v); setError(null) }} max={TASK_MAX} label={label} mic={label} autoFocus focusMargin={120}
         capitalize="sentences" enterKey="done" onEnter={save} testId="taak-veld"
         trailing={task == null ? undefined : (
           <button type="button" class="iconbtn" aria-label={tr('delete_to_do')} onPointerDown={e => e.preventDefault()} onClick={() => deleteTask(task)}>
@@ -119,12 +127,29 @@ function TaskEditor({ task }: { task: Task | null }) {
           </button>
         )} />
       {error != null && <div role="alert" style={{ color: 'var(--remove)', fontSize: 13, lineHeight: '18px', padding: '2px 0 0 4px' }}>{error}</div>}
+      <div class="row taskedit-when" style={{ paddingTop: 6, gap: 12, flexWrap: 'wrap' }} data-testid="taak-wanneer">
+        <TimeField label={tr('time')} value={time} clearable onPick={setTime} />
+        {(task == null || task.active) && (
+          <div class="row">
+            <span style={{ fontSize: 14, paddingRight: 6 }}>{tr('task_day')}</span>
+            <button type="button" class="timefield" data-testid="taak-dag" aria-label={tr('task_day') + ' ' + Days.spoken(day, lang) + tr('choose_date_2')}
+              onClick={e => pickDate(day, k => { if (k < now) Ui.fb = tr('task_day_past'); else setDay(k) }, e.currentTarget as Element)}>{Days.label(day, now, lang)}</button>
+          </div>
+        )}
+      </div>
       <div class="row" style={{ paddingTop: 6, gap: 8 }}>
         <Btn text={'✓  ' + tr('save')} primary enabled={text.trim() !== ''} onClick={save} />
         <Btn text={tr('cancel')} onClick={() => { Ui.taskEdit = null }} />
       </div>
     </div>
   )
+}
+
+/** 5.8: de tijd van een to-do, rechts in de rij, in de opmaak van de to-do-tekst (geen habit-stijl). */
+function TaskTime({ task }: { task: Task }) {
+  const s = AppStore.db.settings; const d = DayTokens.of(s.dayView)
+  if (task.dueTime == null) return null
+  return <span class="tasktime" data-testid="taak-tijd" style={{ fontSize: d.taskSp * DayFonts.scale(s.dayFont) * 0.82, opacity: task.done ? 0.55 : 0.8 }}>{task.dueTime}</span>
 }
 
 /** Prullenbak in het bewerkveld of vegen naar links: taak direct weg (4.9: zonder melding of Ongedaan maken). */

@@ -65,7 +65,7 @@ export function DateBar({ onChange, trailing }: { onChange: () => void; trailing
       <div class="datebar-date">
         {/* 5.0: ‹ [Vandaag] › — enkele aanhalingshoeken als echte tekens, licht en zonder tikanimatie */}
         <button type="button" class="dayarrow" aria-label={tr('previous_day')} onClick={() => go(addDaysKey(sel, -1))}><Chevron left /></button>
-        <button type="button" class="datepill" aria-label={Days.spoken(sel, lang) + tr('choose_date_2')} onClick={() => pickDate(sel, go)}>
+        <button type="button" class="datepill" aria-label={Days.spoken(sel, lang) + tr('choose_date_2')} onClick={e => pickDate(sel, go, e.currentTarget as Element)}>
           <FitText text={label} maxSp={20} minSp={13} weight={700} style={{ borderRadius: 999, background: 'var(--date-bg)', padding: '4px 14px', lineHeight: '24px' }} />
         </button>
         <button type="button" class="dayarrow" aria-label={tr('next_day')} onClick={() => go(addDaysKey(sel, 1))}><Chevron /></button>

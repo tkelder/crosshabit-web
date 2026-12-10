@@ -67,7 +67,7 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
         <Muted text={!db.habits.some(h => h.active) ? tr('no_habits_planned_yet_pick_habits') : date === now ? tr('no_habits_planned_for_today') : tr('no_habits_planned_for_this_day')}
           size={15} style={{ padding: '12px 4px' }} />
       )}
-      <TodayList parts={parts} date={date} canCheck={!future} toggled={toggled} showTasks={date === now} />
+      <TodayList parts={parts} date={date} canCheck={!future} toggled={toggled} showTasks={date >= now} />
       {/* 5.5: de uitleg staat er alleen tijdens de eerste 5 keer dat de app wordt geopend */}
       {AppStore.introThisOpening && <Muted text={tr('tap_a_header_to_fold_or')} size={11} style={{ paddingTop: 6 }} />}
     </div>
@@ -232,7 +232,7 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
   // na het neerzetten (de nieuwe volgorde staat er): de verschuivingen weg
   useLayoutEffect(() => { if (dragId == null) { rowIn.current.forEach(el => { el.style.transform = '' }); blockIn.current.forEach(el => { el.style.transform = '' }) } })
 
-  const tasks = db.activeTasks()
+  const tasks = db.tasksOn(date)           // 5.8: de to-do's van de gekozen dag (met tijd eerst)
   const visible = db.settings.blocks.filter(b => b === 'timed' ? parts.timed.length > 0 : b === 'untimed' ? parts.untimed.length > 0 : showTasks)
   const rect = (m: Map<string, HTMLElement>, k: string) => m.get(k)?.getBoundingClientRect() ?? null
   const half = 6, rowGap = 3
@@ -296,9 +296,13 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
       </div>
     )
   }
-  const taskIds = tasks.map(t => 'task:' + t.id)
-  const taskRow = (task: Task, i: number, child: VNode) => {
+  // 5.8: to-do's met een tijd staan op tijd en zijn niet te verslepen; alleen die zonder tijd hebben een eigen volgorde
+  const loose = tasks.filter(t => t.dueTime == null)
+  const taskIds = loose.map(t => 'task:' + t.id)
+  const taskRow = (task: Task, _i: number, child: VNode) => {
     const k = 'task:' + task.id
+    if (task.dueTime != null) return <div key={k}>{child}</div>
+    const i = loose.indexOf(task)
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(taskIds, k),
       drop: to => { if (to !== i) { AppStore.dbRaw.moveTask(task.id, to); Ui.commit(); Feedback.haptic() } } }))
     return (
@@ -354,7 +358,7 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
           content = (
             <div {...outer}>
               <div ref={reg(blockIn, b)}>
-                <TasksSection tasks={tasks} headerHandle={blockDrag(b)} headerExtra={blockActions(b, tr('tasks_title'))} row={taskRow} />
+                <TasksSection tasks={tasks} date={date} headerHandle={blockDrag(b)} headerExtra={blockActions(b, tr('tasks_title'))} row={taskRow} />
               </div>
             </div>
           )

@@ -9,7 +9,7 @@
  */
 import { I18n, LANG_KEYS, trl } from './i18n'
 import { OLD_GOALS, OLD_PEOPLE_1226 } from './oldgoals'
-import { ALL_DAYS, HM_RE, addDaysKey, toMin, hmFromMin, validHm, weekday as weekdayOf, zonedEpoch, localZone } from './dates'
+import { ALL_DAYS, HM_RE, addDaysKey, toMin, hmFromMin, validHm, weekday as weekdayOf, zonedEpoch, localZone, today as todayKey } from './dates'
 import {
   STD_CATEGORIES, STD_HABITS, STD_PEOPLE, STD_FOLDERS, PERSON_REC, OLD_ICONS_54, STD_SORT_KEYS,
   stdHabit, stdPerson, StdPerson,
@@ -337,14 +337,21 @@ export const DayFonts = {
 
 /**
  * Taak (4.0): eenmalig, alleen in Dag. Eén record dat van "active" naar "archived" gaat en terug (nooit gekopieerd).
- * [day] = de dag waarop hij actief is; [seq] = archiefvolgorde (hoger = later gearchiveerd = bovenaan).
+ * [day] = de geplande dag (5.8: mag in de toekomst liggen); [seq] = archiefvolgorde (hoger = later gearchiveerd = bovenaan).
+ * 5.8: [dueTime] = optionele tijd "HH:mm" (lokale tijd; null = geen tijd), [doneOn] = dag waarop hij is afgerond (null = niet,
+ * of afgerond vóór 5.8). Taken tellen nooit mee als habit en worden niet herhaald.
  */
 export class Task {
   readonly id: string; text: string; done: boolean; status: string; day: string; seq: number
-  constructor(id: string, text: string, done: boolean = false, status: string = 'active', day: string = '', seq: number = 0) {
+  dueTime: string | null; doneOn: string | null
+  constructor(id: string, text: string, done: boolean = false, status: string = 'active', day: string = '', seq: number = 0,
+    dueTime: string | null = null, doneOn: string | null = null) {
     this.id = id; this.text = text; this.done = done; this.status = status; this.day = day; this.seq = seq
+    this.dueTime = dueTime; this.doneOn = doneOn
   }
   get active(): boolean { return this.status === 'active' }
+  /** Dag die telt bij opschonen: de afrondingsdag, of (oude taken zonder) de geplande dag. */
+  get finishedDay(): string { return this.doneOn ?? this.day }
 }
 
 /**
@@ -695,54 +702,110 @@ export class Db {
   /* ---------------- Taken (4.0) ---------------- */
 
   activeTasks(): Task[] { return this.tasks.filter(t => t.active) }
+  /**
+   * 5.8: de to-do's van één dag, zoals Dag ze toont: eerst die met een tijd (op tijd, oplopend), daarna die zonder tijd in hun
+   * eigen volgorde. Voor vandaag zijn dat de actieve taken van vandaag; voor een andere dag de actieve taken met die datum.
+   */
+  tasksOn(date: string): Task[] {
+    const list = this.tasks.filter(t => t.active && t.day === date)
+    const timed = list.filter(t => t.dueTime != null).sort((a, b) => a.dueTime!.localeCompare(b.dueTime!))
+    return [...timed, ...list.filter(t => t.dueTime == null)]
+  }
   /** Archief: één lijst, nieuwste bovenaan. */
   archivedTasks(): Task[] { return this.tasks.filter(t => !t.active).sort((a, b) => b.seq - a.seq) }
   task(id: string | null | undefined): Task | undefined { return this.tasks.find(t => t.id === id) }
   /** Nette tekst: geen regeleinden of stuurtekens, enkele spaties, getrimd. */
   cleanTask(text: string): string { return text.replace(/[\p{Cc}\s]+/gu, ' ').trim() }
-  /** null = goed; anders "empty", "long" of "dup". */
-  taskProblem(text: string, exceptId: string | null = null): string | null {
+  /** null = goed; anders "empty", "long" of "dup" (dubbel = dezelfde tekst op dezelfde dag). */
+  taskProblem(text: string, exceptId: string | null = null, day: string | null = null): string | null {
     const t = this.cleanTask(text)
     if (t.length === 0) return 'empty'
     if (t.length > TASK_MAX) return 'long'
-    if (this.activeTasks().some(x => x.id !== exceptId && eqIgnoreCase(x.text, t))) return 'dup'
+    const on = day ?? this.task(exceptId)?.day ?? null
+    if (this.activeTasks().some(x => x.id !== exceptId && (on == null || x.day === on) && eqIgnoreCase(x.text, t))) return 'dup'
     return null
   }
-  /** Nieuwe taak onderaan de actieve lijst van [today]. */
-  addTask(text: string, today: string): Task | null {
-    if (this.taskProblem(text) != null) return null
-    const t = new Task(newId('t'), this.cleanTask(text), false, 'active', today); this.tasks.push(t); return t
+  /** Nieuwe taak onderaan de actieve lijst van [day] (vandaag of later), met een optionele tijd. */
+  addTask(text: string, day: string, dueTime: string | null = null): Task | null {
+    if (this.taskProblem(text, null, day) != null) return null
+    const t = new Task(newId('t'), this.cleanTask(text), false, 'active', day, 0, validHm(dueTime ?? '') ? dueTime : null); this.tasks.push(t); return t
   }
   editTask(id: string, text: string): boolean {
     const t = this.task(id); if (!t) return false; if (this.taskProblem(text, id) != null) return false
     t.text = this.cleanTask(text); return true
+  }
+  /** 5.8: tijd zetten of wissen (null). Alleen geldige "HH:mm". */
+  setTaskTime(id: string, time: string | null): boolean {
+    const t = this.task(id); if (!t) return false
+    if (time != null && !validHm(time)) return false
+    t.dueTime = time; return true
+  }
+  /** 5.8: andere dag plannen (vandaag of later; niet voor gearchiveerde taken). Dubbel op die dag = false. */
+  setTaskDay(id: string, day: string, today: string): boolean {
+    const t = this.task(id); if (!t || !t.active || day < today) return false
+    if (this.activeTasks().some(x => x.id !== id && x.day === day && eqIgnoreCase(x.text, t.text))) return false
+    if (t.day !== day) { t.day = day; removeItem(this.tasks, t); this.tasks.push(t) }
+    return true
   }
   deleteTask(id: string): RemovedTask | null {
     const i = this.tasks.findIndex(t => t.id === id); if (i < 0) return null
     return new RemovedTask(i, this.tasks.splice(i, 1)[0])
   }
   undoDeleteTask(r: RemovedTask): void { if (this.task(r.task.id) == null) insertAt(this.tasks, coerceAtMost(r.index, this.tasks.length), r.task) }
-  /** Afvinken of terugdraaien (alleen actieve taken). Geeft de nieuwe stand terug. */
-  toggleTask(id: string): boolean { const t = this.task(id); if (!t || !t.active) return false; t.done = !t.done; return t.done }
-  /** Actieve taak naar plek [to] (index binnen de actieve taken). */
+  /** Afvinken of terugdraaien (alleen actieve taken). [today]: de afrondingsdag. Geeft de nieuwe stand terug. */
+  toggleTask(id: string, today: string = todayKey()): boolean {
+    const t = this.task(id); if (!t || !t.active) return false
+    t.done = !t.done; t.doneOn = t.done ? today : null; return t.done
+  }
+  /** Actieve taak naar plek [to] (index binnen de taken zonder tijd van dezelfde dag). */
   moveTask(id: string, to: number): void {
     const t = this.task(id); if (!t || !t.active) return
-    const act = this.activeTasks().filter(x => x.id !== id); removeItem(this.tasks, t)
+    const act = this.activeTasks().filter(x => x.id !== id && x.day === t.day && x.dueTime == null); removeItem(this.tasks, t)
     const target = coerceIn(to, 0, act.length)
     const idx = act.length === 0 ? this.tasks.length : target >= act.length ? this.tasks.indexOf(act[act.length - 1]) + 1 : this.tasks.indexOf(act[target])
     insertAt(this.tasks, idx, t)
   }
-  /** Nieuwe dag: alle actieve taken van eerdere dagen gaan naar het Archief. Idempotent. */
+  /**
+   * Nieuwe dag (rond middernacht): alle actieve taken van eerdere dagen gaan naar het Archief (zoals sinds 4.0, ook de afgeronde).
+   * Taken voor vandaag of later blijven staan. Idempotent.
+   */
   archiveTasks(today: string): number {
     const old = this.activeTasks().filter(t => t.day < today); if (old.length === 0) return 0
     for (let i = old.length - 1; i >= 0; i--) { old[i].status = 'archived'; old[i].seq = ++this.settings.taskSeq }
     return old.length
   }
-  /** Terugzetten: hetzelfde record wordt weer actief, onderaan de lijst van vandaag, niet gedaan. */
+  /** Terugzetten: hetzelfde record wordt weer actief, onderaan de lijst van vandaag, niet gedaan. Een tijd blijft staan. */
   reactivateTask(id: string, today: string): void {
     const t = this.task(id); if (!t || t.active) return
-    t.status = 'active'; t.done = false; t.day = today; t.seq = 0
+    t.status = 'active'; t.done = false; t.doneOn = null; t.day = today; t.seq = 0
     removeItem(this.tasks, t); this.tasks.push(t)
+  }
+
+  /* ---------------- 5.8: Gegevensbeheer (opschonen) ---------------- */
+
+  /**
+   * Eerste dag die bewaard blijft bij "ouder dan een maand": de eerste dag van de vorige kalendermaand (lokale datum [today]).
+   * Voorbeeld: 10 december -> 1 november; 1 januari -> 1 december van het jaar ervoor.
+   */
+  static keepFrom(today: string): string {
+    const y = parseInt(today.slice(0, 4), 10); const m = parseInt(today.slice(5, 7), 10)
+    const py = m === 1 ? y - 1 : y; const pm = m === 1 ? 12 : m - 1
+    return `${py}-${String(pm).padStart(2, '0')}-01`
+  }
+  /** Alle afvinkingen van habits wissen (de habits, planning en to-do's blijven). Geeft het aantal. */
+  clearAllChecks(): number { const n = this.checks.size; this.checks.clear(); return n }
+  /** Afvinkingen van vóór de vorige kalendermaand wissen. */
+  clearChecksBefore(today: string): number {
+    const from = Db.keepFrom(today); let n = 0
+    for (const [k, c] of [...this.checks]) if (c.date < from) { this.checks.delete(k); n++ }
+    return n
+  }
+  /** Alle afgeronde to-do's wissen (actief en archief); niet-afgeronde blijven. */
+  clearDoneTasks(): number { const n = this.tasks.length; this.tasks = this.tasks.filter(t => !t.done); return n - this.tasks.length }
+  /** Afgeronde to-do's met een afrondingsdag van vóór de vorige kalendermaand wissen. */
+  clearDoneTasksBefore(today: string): number {
+    const from = Db.keepFrom(today); const n = this.tasks.length
+    this.tasks = this.tasks.filter(t => !(t.done && t.finishedDay < from)); return n - this.tasks.length
   }
 
   /** Geplande tijd op [date] voor het tijdstip [time] (standaardtijd): de dagtijd als die er is, anders de standaardtijd. */

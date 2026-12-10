@@ -11,6 +11,7 @@ import { Quotes } from './core/quotes'
 import { today, parseKey } from './core/dates'
 import { DateBar, GEAR, QuoteIcon, SvgPaths, Dialog, TextBtn, textWidth, usePal, reducedMotion, lockScroll, scrollToTop } from './ui'
 import { pickerFallback } from './ui/dom'
+import { DatePopover } from './ui/datepop'
 import { TodayScreen } from './screens/today'
 import { InspoScreen } from './screens/habits'
 import { PeopleScreen } from './screens/people'
@@ -295,10 +296,11 @@ function TimeWheels({ value, onValue }: { value: string; onValue: (v: string) =>
 
 /** Terugval voor de tijd- en datumkiezer als de browser geen eigen kiezer kan openen. */
 function PickerHost() {
-  const [ask, setAsk] = useState<{ kind: 'time' | 'date'; value: string; onPick: (v: string) => void } | null>(null)
+  const [ask, setAsk] = useState<{ kind: 'time' | 'date'; value: string; onPick: (v: string) => void; anchor?: DOMRect | null } | null>(null)
   const [v, setV] = useState('')
   useEffect(() => { pickerFallback.ask = a => { setAsk(a); setV(a?.value ?? '') }; return () => { pickerFallback.ask = null } }, [])
   if (!ask) return null
+  if (ask.kind === 'date') return <DatePopover value={ask.value} anchor={ask.anchor ?? null} onPick={ask.onPick} onClose={() => setAsk(null)} />
   const ok = () => { if (v) ask.onPick(v); setAsk(null) }
   return (
     <Dialog onDismiss={() => setAsk(null)} buttons={<><TextBtn text={tr('cancel')} onClick={() => setAsk(null)} /><TextBtn text={tr('choose')} onClick={ok} /></>}>

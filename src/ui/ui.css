@@ -296,3 +296,19 @@ svg { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
 .export-reminder { margin: 4px 0 10px; padding: 10px 12px 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+/* 5.8: tijd van een to-do rechts in de rij */
+.tasktime { flex: 0 0 auto; padding: 0 6px 0 8px; font-family: var(--te-font, inherit); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+/* 5.8 (punt 18): kalender op de plek van de tik */
+.datepop-scrim { position: fixed; inset: 0; z-index: 60; }
+.datepop { position: fixed; width: min(320px, calc(100vw - 16px)); box-sizing: border-box; padding: 8px 10px 10px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.18); color: var(--ink); animation: datepop-in 160ms cubic-bezier(.22,1,.36,1); }
+@keyframes datepop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .datepop { animation: none; } }
+.datepop-head { display: flex; align-items: center; justify-content: space-between; }
+.datepop-head .iconbtn { font-size: 26px; color: var(--acc); }
+.datepop-title { font-weight: 600; font-size: 15px; text-transform: capitalize; }
+.datepop-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.datepop-wd { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0; text-transform: uppercase; }
+.datepop-day { height: 40px; min-width: 0; border: 0; border-radius: 20px; background: none; color: var(--ink); font-size: 15px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.datepop-day.now { color: var(--acc); font-weight: 700; }
+.datepop-day.sel { background: var(--acc); color: #fff; font-weight: 600; }
+.datepop-day:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }

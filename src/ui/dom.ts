@@ -165,7 +165,7 @@ export const DeviceHints = {
 
 /* ---------------- tijd- en datumkiezer ---------------- */
 
-type PickAsk = { kind: 'time' | 'date'; value: string; onPick: (v: string) => void }
+type PickAsk = { kind: 'time' | 'date'; value: string; onPick: (v: string) => void; anchor?: DOMRect | null }
 /** Kiezer die getoond moet worden als de browser geen eigen kiezer kan openen (zie PickerHost in app.tsx). */
 export const pickerFallback: { ask: ((a: PickAsk | null) => void) | null } = { ask: null }
 
@@ -180,19 +180,6 @@ export function appleWebKit(): boolean {
   return /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(ua)
 }
 
-function nativePicker(kind: 'date', value: string, onPick: (v: string) => void): boolean {
-  if (appleWebKit()) return false
-  const inp = document.createElement('input')
-  inp.type = kind; inp.value = value; inp.className = 'hidden-picker'; inp.tabIndex = -1
-  if (!('showPicker' in inp)) return false
-  document.body.appendChild(inp)
-  let done = false
-  const finish = () => { if (done) return; done = true; setTimeout(() => inp.remove(), 0) }
-  inp.addEventListener('change', () => { if (inp.value) onPick(inp.value); finish() })
-  inp.addEventListener('blur', () => setTimeout(finish, 500))
-  try { inp.showPicker(); return true } catch { inp.remove(); return false }
-}
-
 /** Tijdkiezer (24-uurs): start bij [initial] of 09:00; [onPick] krijgt "HH:mm". Aanroepen vanuit een tik. */
 export function pickTime(initial: string | null | undefined, onPick: (hm: string) => void): void {
   const v = initial != null && HM_RE.test(initial) ? initial : '09:00'
@@ -200,8 +187,10 @@ export function pickTime(initial: string | null | undefined, onPick: (hm: string
   // Vivaldi op Android, iPhone), en zo ziet hij er in elke browser hetzelfde uit.
   pickerFallback.ask?.({ kind: 'time', value: v, onPick })
 }
-/** Datumkiezer: [initial] = "yyyy-MM-dd"; [onPick] krijgt dezelfde vorm. */
-export function pickDate(initial: string, onPick: (key: string) => void): void {
-  if (nativePicker('date', initial, onPick)) return
-  pickerFallback.ask?.({ kind: 'date', value: initial, onPick })
+/**
+ * Datumkiezer: [initial] = "yyyy-MM-dd"; [onPick] krijgt dezelfde vorm.
+ * 5.8 (punt 18): altijd de eigen kalender, die meteen opent op de plek van [anchor] (het aangetikte element).
+ */
+export function pickDate(initial: string, onPick: (key: string) => void, anchor?: Element | null): void {
+  pickerFallback.ask?.({ kind: 'date', value: initial, onPick, anchor: anchor?.getBoundingClientRect() ?? null })
 }
