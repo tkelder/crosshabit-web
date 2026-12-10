@@ -693,20 +693,20 @@ describe('4.0: taken en blokken', () => {
     const back = Json.readV2(json)!; back.addMissingDefaults()
     expect(back.activeTasks().map(t => t.text)).toEqual(['Mail']); expect(back.archivedTasks().map(t => t.text)).toEqual(['Bellen'])
     expect(back.archivedTasks()[0].done).toBe(true); expect(back.settings.tasksOpen).toBe(false); expect(back.settings.archiveOpen).toBe(true)
-    expect(back.settings.blocks).toEqual(['tasks', 'untimed', 'timed'])
+    expect(back.settings.blocks).toEqual(['tasks', 'untimed', 'timed', 'done'])     // 5.8: Gedaan komt erbij, onderaan
     expect(back.settings.taskSeq).toBe(d.settings.taskSeq)
     const fresh = db(); expect(fresh.settings.tasksOpen).toBe(true); expect(fresh.settings.archiveOpen).toBe(false); expect(fresh.settings.blocks).toEqual(BLOCKS)
   })
   test('blokken_slepen_onzichtbareBlokkenHoudenPlek_migratieUitBovenOnder', () => {
     const d = db()
-    d.moveBlocks(['tasks', 'timed', 'untimed']); expect(d.settings.blocks).toEqual(['tasks', 'timed', 'untimed'])
+    d.moveBlocks(['tasks', 'timed', 'untimed']); expect(d.settings.blocks).toEqual(['tasks', 'timed', 'untimed', 'done'])
     d.moveBlocks(['untimed', 'timed'])
-    expect(d.settings.blocks).toEqual(['tasks', 'untimed', 'timed'])
+    expect(d.settings.blocks).toEqual(['tasks', 'untimed', 'timed', 'done'])
     const o = db(); const a = o.createHabit('A', null, ALL_DAYS, null), c = o.createHabit('C', '07:00', ALL_DAYS, null); [a, c].forEach(x => o.setActive(x.id, true))
     const json: any = roundTrip(Json.writeV2(o)); delete json.settings.blocksSeeded; delete json.settings.blocks
-    const r1 = Json.readV2(json)!; r1.addMissingDefaults(); expect(r1.settings.blocks).toEqual(['untimed', 'timed', 'tasks'])
+    const r1 = Json.readV2(json)!; r1.addMissingDefaults(); expect(r1.settings.blocks).toEqual(['untimed', 'timed', 'tasks', 'done'])
     a.below = true; const json2: any = roundTrip(Json.writeV2(o)); delete json2.settings.blocksSeeded; delete json2.settings.blocks
-    const r2 = Json.readV2(json2)!; r2.addMissingDefaults(); expect(r2.settings.blocks).toEqual(['timed', 'untimed', 'tasks'])
+    const r2 = Json.readV2(json2)!; r2.addMissingDefaults(); expect(r2.settings.blocks).toEqual(['timed', 'untimed', 'tasks', 'done'])
   })
 })
 

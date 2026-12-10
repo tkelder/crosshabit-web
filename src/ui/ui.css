@@ -9,6 +9,7 @@
 }
 
 :root {
+  --person-add: #CFD4C2; --person-add-pressed: #BCC2AE; --person-add-ink: #2A241C;
   --bg: #F3EDE2; --surface: #FFFCF6; --ink: #2A241C; --muted: #6B6152; --line: #E2D8C6;
   --acc: #7895AC; --on: #FFFFFF; --add: #2F7D47; --on-add: #FFFFFF; --remove: #B03F37; --on-remove: #FFFFFF;
   --acc-pressed: #55738A; --disabled-bg: #E2D8C6; --disabled-fg: #5E5446; --chip-bg: rgba(120, 149, 172, 0.15); --chip-text: #7895AC; --date-bg: #E8E0D2;
@@ -89,7 +90,11 @@ svg { display: block; }
 .quote::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc); }
 .quote-text { font-size: 14px; line-height: 17px; font-style: italic; color: var(--ink); }
 .quote-by { font-size: 12px; line-height: 24px; color: var(--muted); text-align: right; padding-top: 1px; }
-.quote-in { animation: fadeIn 700ms ease both; }
+.quote-in { opacity: 1; transition: opacity 320ms ease-in-out; }
+/* 5.8 (punt 16): uitfaden naar 0, dan pas de volgende quote van 0 naar 1; de hoogte van het blok staat vast (geen verspringen) */
+.quote-in.out, .quote-in.in { opacity: 0; }
+.quote-in.in { transition: none; }
+@media (prefers-reduced-motion: reduce) { .quote-in { transition: opacity 100ms linear; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* tabbladen */
@@ -277,7 +282,12 @@ svg { display: block; }
 
 /* Inspiratie: knop "Nieuwe persoon toevoegen" = gevulde beige cirkel (40) met persoon-plus (20), tikvlak 48 */
 .personplus { width: 48px; height: 48px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
-.personplus > span { width: 40px; height: 40px; border-radius: 50%; background: var(--date-bg); display: flex; align-items: center; justify-content: center; }
+.personplus > span { width: 40px; height: 40px; border-radius: 50%; background: var(--person-add); display: flex; align-items: center; justify-content: center; transition: background-color 120ms; }
+/* 5.8 (11.3): lichtgroen #CFD4C2 in licht én donker; icoon vast donker (contrast ±10:1), ingedrukt iets donkerder */
+.personplus:active > span { background: var(--person-add-pressed); }
+.personplus:focus-visible { outline: none; }
+.personplus:focus-visible > span { outline: 2px solid var(--acc); outline-offset: 2px; }
+.personplus:disabled > span { opacity: .5; }
 /* Bevestigen in het personenformulier: #7895AC zolang een veld geselecteerd is, anders donker beige; wisselt zonder overgang */
 .btn.confirm-person { transition: none; background: var(--disabled-bg); border-color: var(--line); color: var(--disabled-fg); }
 .btn.confirm-person.focused { background: #7895AC; border-color: #7895AC; color: #1B1814; }
@@ -312,3 +322,13 @@ svg { display: block; }
 .datepop-day.now { color: var(--acc); font-weight: 700; }
 .datepop-day.sel { background: var(--acc); color: #fff; font-weight: 600; }
 .datepop-day:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+
+/* 5.8 (21): opschoonknoppen in Gegevensbeheer: subtiel rood, onder elkaar met ruimte */
+.cleanup { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.btn.btn-danger { color: var(--remove); border-color: color-mix(in srgb, var(--remove) 35%, transparent); background: color-mix(in srgb, var(--remove) 7%, transparent); }
+.btn.btn-danger:active { background: color-mix(in srgb, var(--remove) 14%, transparent); }
+
+/* 5.8 (19): regel die net naar of uit Gedaan is verplaatst */
+.row-arrive { animation: rowArrive 260ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes rowArrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .row-arrive { animation-duration: 1ms; } }

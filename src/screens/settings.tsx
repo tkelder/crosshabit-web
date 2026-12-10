@@ -11,6 +11,8 @@ import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, Sw
 import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, lastCalendar, saveCalendar } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
+import { Db } from '../core/model'
+import { today } from '../core/dates'
 
 export function SettingsScreen() {
   const db = AppStore.db; const s = db.settings
@@ -180,8 +182,17 @@ function DataCard() {
  * 5.4: de oorspronkelijke bekende personen en hun habits terugzetten (eerst een bevestiging).
  * 5.6: kop "Herstel en reset", met daaronder "Reset naar standaard": alles wissen en opnieuw beginnen zoals bij het eerste gebruik.
  */
+/** 5.8 (21): de vier opschoonacties. "Oud" = vóór de vorige kalendermaand, op afrondingsdatum. */
+type Cleanup = { key: string; all: boolean; run: (db: Db, today: string) => number }
+const CLEANUPS: Cleanup[] = [
+  { key: 'clear_all_checks', all: true, run: db => db.clearAllChecks() },
+  { key: 'clear_old_checks', all: false, run: (db, t) => db.clearChecksBefore(t) },
+  { key: 'clear_all_tasks', all: true, run: db => db.clearDoneTasks() },
+  { key: 'clear_old_tasks', all: false, run: (db, t) => db.clearDoneTasksBefore(t) },
+]
+
 function RestoreCard() {
-  const [ask, setAsk] = useState(false); const [askReset, setAskReset] = useState(false)
+  const [ask, setAsk] = useState(false); const [askReset, setAskReset] = useState(false); const [clean, setClean] = useState<Cleanup | null>(null)
   return (
     <Card>
       <Heading text={tr('default_content')} />
@@ -189,6 +200,22 @@ function RestoreCard() {
       <Btn text={tr('restore_default_content')} testId="herstel-knop" onClick={() => setAsk(true)} />
       <Muted text={tr('reset_explain')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
       <Btn text={tr('reset_to_default')} testId="reset-knop" onClick={() => setAskReset(true)} />
+      {/* 5.8: opschonen; elke knop heeft een eigen bevestiging, Annuleren is de veilige keuze */}
+      <Muted text={tr('cleanup_intro')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
+      <div class="cleanup">
+        {CLEANUPS.map(c => <Btn key={c.key} text={tr(c.key)} class="btn-danger" testId={'opschonen-' + c.key} onClick={() => setClean(c)} />)}
+      </div>
+      {clean && (
+        <Dialog title={tr(clean.key + '_title')} onDismiss={() => setClean(null)} testId="opschonen-vraag" buttons={<>
+          <TextBtn text={tr('cancel')} onClick={() => setClean(null)} />
+          <TextBtn text={tr(clean.all ? 'delete_all' : 'delete')} color="var(--remove)" testId="opschonen-ja" onClick={() => {
+            const n = clean.run(AppStore.dbRaw, today()); setClean(null); Ui.commit()
+            Ui.fb = n > 0 ? tr('cleared_0', n) : tr('nothing_to_clear')
+          }} />
+        </>}>
+          <div>{tr(clean.key + '_body')}</div>
+        </Dialog>
+      )}
       {ask && (
         <Dialog title={tr('restore_default_content_2')} onDismiss={() => setAsk(false)} testId="herstel-vraag" buttons={<>
           <TextBtn text={tr('cancel')} onClick={() => setAsk(false)} />

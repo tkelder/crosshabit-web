@@ -99,6 +99,17 @@ function QuoteBox() {
   const lang = AppStore.db.lang; const on = AppStore.db.settings.quotes
   const all = Quotes.all()
   const [idx, setIdx] = useState(() => Quotes.ofDay(all.length, epochDay()))
+  // 5.8 (punt 16): eerst de huidige quote helemaal uitfaden, pas daarna de volgende infaden (nooit twee tegelijk zichtbaar)
+  const [phase, setPhase] = useState<'shown' | 'out' | 'in'>('shown')
+  const nextQuote = () => {
+    if (phase === 'out') return
+    if (reducedMotion()) { setIdx(i => Quotes.next(all.length, i)); return }
+    setPhase('out')
+  }
+  const onFadeEnd = (e: TransitionEvent) => {
+    if (e.target !== e.currentTarget || e.propertyName !== 'opacity') return
+    if (phase === 'out') { setIdx(i => Quotes.next(all.length, i)); setPhase('in'); requestAnimationFrame(() => requestAnimationFrame(() => setPhase('shown'))) }
+  }
   const ref = useRef<HTMLDivElement>(null); const [h, setH] = useState<number | null>(null)
   const [mounted, setMounted] = useState(on)
   useEffect(() => { if (on) setMounted(true) }, [on])
@@ -116,8 +127,8 @@ function QuoteBox() {
         <div ref={ref}>
           {mounted && (
             <div class="quote" role="button" tabIndex={on ? 0 : -1} aria-live="polite" aria-description={tr('another_quote')} style={{ height: h ?? undefined }}
-              onClick={() => setIdx(Quotes.next(all.length, idx))}>
-              <div key={idx} class="quote-in">
+              onClick={nextQuote} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); nextQuote() } }}>
+              <div class={'quote-in ' + phase} onTransitionEnd={onFadeEnd}>
                 <div class="quote-text">{'“' + q.text(lang) + '”'}</div>
                 <div class="quote-by">{'— ' + q.by(lang)}</div>
               </div>

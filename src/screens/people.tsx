@@ -19,6 +19,7 @@ import {
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
 import { openEditHabit } from './habits-edit'
+import { FoldAllButton } from './month-card'
 
 export function PeopleScreen() {
   const db = AppStore.db; void Ui.version.value
@@ -38,11 +39,15 @@ export function PeopleScreen() {
     <div data-testid="personen">
       <div class="row" style={{ width: '100%', paddingBottom: 8 }}>
         <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
+        {/* 5.8 (punt 15): alle personen in- of uitklappen, links van het sorteericoon (zelfde knop als in Maand) */}
+        <FoldAllButton anyOpen={shown.some(p => Ui.isPersonOpen(p.id))} enabled={q === ''} testId="personen-alles" onClick={() => {
+          const open = shown.some(p => Ui.isPersonOpen(p.id)); shown.forEach(p => Ui.setPersonOpen(p.id, !open))
+        }} />
         <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
         {/* punt 12: gevulde beige cirkel met persoon-plus; opent alleen het formulier, opslaan pas bij Bevestigen */}
         <button type="button" class="personplus" aria-label={webText('new_person')} title={webText('new_person')} aria-expanded={adding} data-testid="nieuwe-persoon"
           onClick={() => { if (adding) (document.querySelector('[data-testid=persoon-naam] input') as HTMLInputElement | null)?.focus(); else setAdding(true) }}>
-          <span><SvgPaths paths={USER_PLUS} size={20} color="var(--ink)" /></span>
+          <span><SvgPaths paths={USER_PLUS} size={20} color="var(--person-add-ink)" /></span>
         </button>
       </div>
       {/* nieuwe persoon: dezelfde compacte rij als bewerken, direct onder de kopregel; daarna habits in de kaart zelf */}
@@ -114,9 +119,9 @@ function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false
   const onFocus = (f: boolean) => { if (f) setFocused(true); else setTimeout(() => setFocused(document.activeElement === nameRef.current || document.activeElement === roleRef.current), 0) }
   return (
     <div style={{ width: '100%' }} data-testid={keepOpen ? 'persoon-invoer' : undefined}>
-      <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} inputRef={nameRef} autoFocus={keepOpen}
+      <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} bg="var(--surface)" inputRef={nameRef} autoFocus={keepOpen}
         enterKey="next" onEnter={() => { if (name.trim() !== '') roleRef.current?.focus() }} onFocusChange={onFocus} testId="persoon-naam" />
-      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} style={{ marginTop: 6 }}
+      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} bg="var(--surface)" style={{ marginTop: 6 }}
         inputRef={roleRef} enterKey="done" onEnter={save} onFocusChange={onFocus} testId="persoon-rol" />
       <div class="row" style={{ paddingTop: 6, gap: 8 }}>
         <button type="button" class={'btn grow confirm-person' + (focused ? ' focused' : '')} data-testid="persoon-bevestigen" aria-disabled={name.trim() === ''}

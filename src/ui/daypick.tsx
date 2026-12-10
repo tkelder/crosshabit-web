@@ -69,8 +69,9 @@ export function DateBar({ onChange, trailing }: { onChange: () => void; trailing
           <FitText text={label} maxSp={20} minSp={13} weight={700} style={{ borderRadius: 999, background: 'var(--date-bg)', padding: '4px 14px', lineHeight: '24px' }} />
         </button>
         <button type="button" class="dayarrow" aria-label={tr('next_day')} onClick={() => go(addDaysKey(sel, 1))}><Chevron /></button>
+        {/* 5.8 (punt 20): ↻ direct rechts van het pijltje "volgende dag" */}
+        {oneRow && chip}
       </div>
-      {oneRow && chip}
       <div ref={trail} class="datebar-trail">{trailing}</div>
       {!oneRow && <div class="datebar-chiprow">{chip}</div>}
     </div>

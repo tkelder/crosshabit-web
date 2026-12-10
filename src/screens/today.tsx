@@ -18,6 +18,7 @@ import {
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { installTouchGuard } from '../ui/dom'
+import { reducedMotion } from '../ui/theme'
 import { CheckCard, useTodayCss } from './today-card'
 import { TasksSection } from './tasks'
 
@@ -35,9 +36,14 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   const key = (s: Slot) => Planner.shownTime(rt, s.dateOn(date), s.habit.id, s.time, db) ?? ''
   const parts = new TodayParts(raw.untimed, [...raw.timed].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)))
   const list = parts.all; const [done, total] = db.progress(date, filter)
+  // 5.8 (19): afgevinkte habits staan in de groep Gedaan; even na het afvinken blijven ze nog op hun plek staan
+  const isDone = (s: Slot) => db.isChecked(s.habit.id, s.dateOn(date), s.time) && !DoneMove.settling.has(date + '|' + s.id)
+  const open = new TodayParts(parts.untimed.filter(s => !isDone(s)), parts.timed.filter(s => !isDone(s)))
+  const doneSlots = [...parts.timed, ...parts.untimed].filter(isDone)
 
   const toggled = (sl: Slot, nowDone: boolean) => {
     if (nowDone && date === now) Planner.dismiss(rt, sl.habit.id, sl.time)
+    DoneMove.moved(date + '|' + sl.id, nowDone)
     const [d, t] = AppStore.dbRaw.progress(date, ALL); const allDone = d === t && t > 0
     Ui.commit()
     if (nowDone && allDone && date === now) onAllDone()
@@ -67,7 +73,7 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
         <Muted text={!db.habits.some(h => h.active) ? tr('no_habits_planned_yet_pick_habits') : date === now ? tr('no_habits_planned_for_today') : tr('no_habits_planned_for_this_day')}
           size={15} style={{ padding: '12px 4px' }} />
       )}
-      <TodayList parts={parts} date={date} canCheck={!future} toggled={toggled} showTasks={date >= now} />
+      <TodayList parts={open} full={parts} done={doneSlots} date={date} canCheck={!future} toggled={toggled} showTasks={date >= now} />
       {/* 5.5: de uitleg staat er alleen tijdens de eerste 5 keer dat de app wordt geopend */}
       {AppStore.introThisOpening && <Muted text={tr('tap_a_header_to_fold_or')} size={11} style={{ paddingTop: 6 }} />}
     </div>
@@ -215,13 +221,35 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
   return { dragId, handle, st }
 }
 
+/* ---------------- 5.8 (19): Gedaan ---------------- */
+
+/**
+ * Overgang naar en uit de groep Gedaan. Na het afvinken blijft de regel nog [STAY] ms op zijn plek (het vinkje is te zien),
+ * daarna verdwijnt hij en komt hij met een korte fade in Gedaan. Terugzetten: meteen terug op zijn oude plek, ook met een fade.
+ * De plek zelf hoeft niet bewaard te worden: de volgorde van de groepen bepaalt waar de habit terugkomt.
+ */
+const DoneMove = {
+  STAY: 450, FADE: 260,
+  open: true,
+  settling: new Set<string>(),
+  arrived: new Set<string>(),
+  moved(key: string, nowDone: boolean) {
+    const arrive = () => { this.arrived.add(key); setTimeout(() => { this.arrived.delete(key) }, this.FADE + 40); AppStore.bump() }
+    if (!nowDone) { this.settling.delete(key); arrive(); return }
+    if (reducedMotion()) { arrive(); return }
+    this.settling.add(key)
+    setTimeout(() => { if (this.settling.delete(key)) arrive() }, this.STAY)
+  },
+  cls(date: string, sl: Slot): string | undefined { return this.arrived.has(date + '|' + sl.id) ? 'row-arrive' : undefined },
+}
+
 /* ---------------- de drie blokken ---------------- */
 
 /**
  * Drie blokken in de volgorde van settings.blocks. Een heel blok verplaats je door het kader met tijden of de kop lang in te drukken;
  * habits zonder tijd en taken versleep je los binnen hun blok. Een lijntje in de accentkleur toont de neerzetplek.
  */
-function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: TodayParts; date: string; canCheck: boolean; toggled: (sl: Slot, nowDone: boolean) => void; showTasks: boolean }) {
+function TodayList({ parts, full, done, date, canCheck, toggled, showTasks }: { parts: TodayParts; full: TodayParts; done: Slot[]; date: string; canCheck: boolean; toggled: (sl: Slot, nowDone: boolean) => void; showTasks: boolean }) {
   const db = AppStore.db; const p = usePal()
   const box = useRef<HTMLDivElement>(null); const line = useRef<HTMLDivElement>(null)
   // vaste buitenkant (gemeten) en de meeschuivende binnenlaag van regels ("task:id" of slot-id) en blokken
@@ -233,7 +261,7 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
   useLayoutEffect(() => { if (dragId == null) { rowIn.current.forEach(el => { el.style.transform = '' }); blockIn.current.forEach(el => { el.style.transform = '' }) } })
 
   const tasks = db.tasksOn(date)           // 5.8: de to-do's van de gekozen dag (met tijd eerst)
-  const visible = db.settings.blocks.filter(b => b === 'timed' ? parts.timed.length > 0 : b === 'untimed' ? parts.untimed.length > 0 : showTasks)
+  const visible = db.settings.blocks.filter(b => b === 'timed' ? parts.timed.length > 0 : b === 'untimed' ? parts.untimed.length > 0 : b === 'done' ? done.length > 0 : showTasks)
   const rect = (m: Map<string, HTMLElement>, k: string) => m.get(k)?.getBoundingClientRect() ?? null
   const half = 6, rowGap = 3
 
@@ -288,7 +316,7 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(untimedIds, k), drop: to => { if (to !== i) place(to) } }))
     return (
       <div key={k} ref={reg(rows, k)} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
-        <div ref={reg(rowIn, k)} style={{ paddingBottom: 6 }}>
+        <div ref={reg(rowIn, k)} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
           <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={untimedSlot} onToggled={d => toggled(sl, d)} />
         </div>
         {i > 0 && <button type="button" class="sr" onClick={() => place(i - 1)}>{tr('move_up') + ': ' + sl.habit.name(db.lang)}</button>}
@@ -326,12 +354,12 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
           content = (
             <div {...outer} {...(blockDrag(b) as JSX.HTMLAttributes<HTMLDivElement>)} style={outer.style}>
               <div ref={reg(blockIn, b)}>
-                {header(tr('scheduled'), parts.timed, open, undefined, () => { db.settings.timedOpen = !open; Ui.commit() })}
+                {header(tr('scheduled'), full.timed, open, undefined, () => { db.settings.timedOpen = !open; Ui.commit() })}
                 {blockActions(b, tr('with_time'))}
                 {open && (
                   <div role="group" aria-label={tr('habits_with_a_time')} style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: 'var(--surface)' }}>
                     {parts.timed.map((sl, i) => (
-                      <div key={sl.id}>
+                      <div key={sl.id} class={DoneMove.cls(date, sl)}>
                         {i > 0 && <div style={{ margin: '0 12px', height: 0.5, background: 'var(--line)' }} />}
                         <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} />
                       </div>
@@ -348,9 +376,29 @@ function TodayList({ parts, date, canCheck, toggled, showTasks }: { parts: Today
           content = (
             <div {...outer}>
               <div ref={reg(blockIn, b)}>
-                {header(tr('unscheduled'), parts.untimed, open, blockDrag(b), () => { db.settings.untimedOpen = !open; Ui.commit() })}
+                {header(tr('unscheduled'), full.untimed, open, blockDrag(b), () => { db.settings.untimedOpen = !open; Ui.commit() })}
                 {blockActions(b, tr('without_time'))}
                 {open && parts.untimed.map((sl, i) => Untimed(sl, i))}
+              </div>
+            </div>
+          )
+        } else if (b === 'done') {
+          const open = DoneMove.open
+          content = (
+            <div {...outer}>
+              <div ref={reg(blockIn, b)} data-testid="gedaan">
+                <FoldHeader title={tr('done_group')} badge={String(done.length)} badgeDesc={tr('0_of_1_done', done.length, full.all.length)} open={open} handle={blockDrag(b)}
+                  onToggle={() => { DoneMove.open = !open; AppStore.bump() }} />
+                {blockActions(b, tr('done_group'))}
+                {open && (
+                  <div role="group" aria-label={tr('habits_done')}>
+                    {done.map(sl => (
+                      <div key={sl.id} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
+                        <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={done.some(s => !!s.habit.icon)} onToggled={d => toggled(sl, d)} />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )

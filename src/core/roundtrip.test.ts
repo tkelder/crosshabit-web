@@ -32,7 +32,9 @@ describe('round-trip Android-JSON', () => {
   test('inlezen_en_wegschrijven_geeftGelijkwaardigeJson', () => {
     const d = Json.readV2(JSON.parse(ANDROID))!
     expect(d).not.toBeNull()
-    expect(canon(Json.writeV2(d))).toEqual(canon(JSON.parse(ANDROID)))
+    // 5.8: een 5.7-bestand krijgt het blok Gedaan erbij (onderaan); verder blijft alles gelijk
+    const want = JSON.parse(ANDROID); want.settings.blocks = [...want.settings.blocks, 'done']
+    expect(canon(Json.writeV2(d))).toEqual(canon(want))
   })
   test('inhoud_komtGoedBinnen', () => {
     const d = Json.readV2(JSON.parse(ANDROID))!
@@ -42,7 +44,7 @@ describe('round-trip Android-JSON', () => {
     expect(d.archivedIds()).toEqual(['h_old1']); expect(d.isChecked('h_k9x2', '2026-12-01', '12:00')).toBe(true)
     expect(d.person('p_darw')!.emoji()).toBe(''); expect(d.person('p_oma1')!.habitIds).toEqual(['h_p001'])
     expect(d.dayTime('2026-12-01', 'h_k9x2', '08:00')).toBe('09:15')
-    expect(d.settings.removedPeople.has('kant')).toBe(true); expect(d.settings.blocks).toEqual(['tasks', 'untimed', 'timed'])
+    expect(d.settings.removedPeople.has('kant')).toBe(true); expect(d.settings.blocks).toEqual(['tasks', 'untimed', 'timed', 'done'])
     expect(d.activeTasks().map(t => t.id)).toEqual(['t_2']); expect(d.archivedTasks().map(t => t.id)).toEqual(['t_1'])
   })
   test('import_export_import_isStabiel_naAanvullen', () => {
