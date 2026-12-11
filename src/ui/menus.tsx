@@ -10,7 +10,7 @@ import { ALL, SORTS, PASTELS } from '../core/model'
 import { LANGS, tr } from '../core/i18n'
 import { sortLabel } from '../core/labels'
 import { pastelName } from '../core/colors'
-import { CHECK, FILTER, FOLDER, SEARCH_ICON, SORT } from './icons'
+import { CHECK, CHEVRON_DOWN, FILTER, FOLDER, SEARCH_ICON, SORT } from './icons'
 import { Muted, Portal, SvgPaths } from './basics'
 import { pastel, usePal } from './theme'
 import { scrollByPx, swallowNextClick, viewportRect } from './dom'
@@ -236,18 +236,26 @@ export function SortIcon({ current, iconSize = 24, options = SORTS, def = 'new',
 }
 
 /** 5.5: taalkeuze in Instellingen; elke taal in zijn eigen naam. */
-export function LanguageDropdown({ current, onPick }: { current: string; onPick: (lang: string) => void }) {
+export function LanguageDropdown({ current, onPick, row = false }: { current: string; onPick: (lang: string) => void; row?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
   const name = LANGS[current] ?? current
+  const openMenu = () => { setFit(fitFor(ref.current, MENU_ROW * Object.keys(LANGS).length)); setOpen(true) }
   return (
-    <span style={{ display: 'inline-block' }}>
-      <button ref={ref} type="button" class="dropbtn" aria-haspopup="listbox" aria-label={tr('language') + ': ' + name}
-        style={{ minHeight: 44, padding: '8px 14px', background: 'var(--surface)' }}
-        onClick={() => { setFit(fitFor(ref.current, MENU_ROW * Object.keys(LANGS).length)); setOpen(true) }}>
-        <span style={{ color: 'var(--ink)', fontSize: 15, fontWeight: 600 }}>{name}</span>
-        <span style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'pre' }}>{open ? '  ▴' : '  ▾'}</span>
-      </button>
+    <span style={{ display: row ? 'block' : 'inline-block' }}>
+      {row ? (
+        /* 5.9 (7a): rij die eruitziet als een keuzeveld, taalnaam links en een chevron rechts */
+        <button ref={ref} type="button" class="lang-row" aria-haspopup="listbox" aria-expanded={open} aria-label={tr('language') + ': ' + name} data-testid="taalkeuze" onClick={openMenu}>
+          <span class="grow ellipsis">{name}</span>
+          <SvgPaths paths={CHEVRON_DOWN} size={20} color="var(--muted)" style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 160ms' }} />
+        </button>
+      ) : (
+        <button ref={ref} type="button" class="dropbtn" aria-haspopup="listbox" aria-label={tr('language') + ': ' + name}
+          style={{ minHeight: 44, padding: '8px 14px', background: 'var(--surface)' }} onClick={openMenu}>
+          <span style={{ color: 'var(--ink)', fontSize: 15, fontWeight: 600 }}>{name}</span>
+          <span style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'pre' }}>{open ? '  ▴' : '  ▾'}</span>
+        </button>
+      )}
       {open && fit && (
         <MenuPopup anchor={ref.current} up={fit.up} onDismiss={() => setOpen(false)} testId="taalmenu" style={{ minWidth: 160, maxWidth: 220, maxHeight: fit.height }}>
           <div class="menu-scroll">

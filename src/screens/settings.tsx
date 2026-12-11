@@ -1,81 +1,198 @@
 /*
- * Instellingen (ScreenSettings.kt), achter het tandwiel: Categorieën, Weergave (thema, dagplanning, lettertype), Taal, Geluid,
- * Exporteren/Importeren en Herstel en reset. Herinneringen gaan op het web via een agendabestand (CalendarCard). Meldingen (testmelding, toestemmingen, precieze tijden) bestaan
- * op het web niet en zijn weggelaten; alleen "Geluid bij afvinken" blijft (en Pauze, zolang die vanuit een import aan staat).
+ * Instellingen (ScreenSettings.kt), achter het tandwiel. 5.9 (briefing 7, 7a, 7b): titel, Categorieën, Weergave, Dagplanning,
+ * Lettertype dagplanning, Taal, Herinneringen in je agenda, Geluid, Exporteren en importeren, Personen, Standaardinhoud,
+ * Opruimen en Opnieuw beginnen. Kaarten in één vormgeving; keuzes als pillen; bevestigingen als onderblad (BottomSheet).
+ * Op het web bestaan geen meldingen: daarom het agendabestand en alleen "Geluid bij afvinken".
  */
 import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
-import { Card, Heading, Muted, Body, Btn, Chip, SwitchLine, LanguageDropdown, SwipeCard, EmojiButton, TextField, Dialog, TextBtn, Legend } from '../ui'
-import { ThemeChoice, FontCards, WarningSign, WEB_VERSION, webText, lastCalendar, saveCalendar } from './settings-parts'
+import { Btn, SwitchLine, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
+  SUN, MOON, MONITOR, MORE, CHEVRON_DOWN } from '../ui'
+import { WEB_VERSION, webText, lastCalendar, saveCalendar, downloadText, pickTextFile, dayFontScale } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
-import { Db } from '../core/model'
 import { today } from '../core/dates'
+import { CLEAN_CHOICES, DEFAULT_CHOICE, cleanStats, runCleanup, type CleanChoice, type CleanKind } from '../core/cleanup'
+import { applyImport, exportPersonsText, ownCounts, parsePersonsFile, planImport, type PersonsFile } from '../core/persons-share'
+import type { ComponentChildren } from 'preact'
 
 export function SettingsScreen() {
-  const db = AppStore.db; const s = db.settings
   return (
     <>
+      <h1 class="settings-title">{tr('settings')}</h1>
       <CategoriesCard />
-      <Card>
-        <Heading text={tr('appearance')} />
-        <ThemeChoice cur={s.theme} onPick={v => { s.theme = v; Ui.commit() }} />
-        {/* 5.5: één keuze voor de dagplanning en het lettertype van de namen in Dag */}
-        <Body text={tr('day_planner_view')} size={15} weight={600} style={{ paddingTop: 14, paddingBottom: 6 }} />
-        <div role="radiogroup" aria-label={tr('day_planner_view')} data-testid="dagweergave" style={{ display: 'flex', gap: 6 }}>
-          <Chip text={tr('view_compact')} selected={s.dayView !== 'large'} onClick={() => { s.dayView = 'compact'; Ui.commit() }} />
-          <Chip text={tr('view_large')} selected={s.dayView === 'large'} onClick={() => { s.dayView = 'large'; Ui.commit() }} />
-        </div>
-        <Muted text={tr('only_for_the_day_tab')} size={12} style={{ paddingTop: 4 }} />
-        <Body text={tr('day_planner_font')} size={15} weight={600} style={{ paddingTop: 14, paddingBottom: 6 }} />
-        <FontCards cur={s.dayFont} view={s.dayView} onPick={v => { s.dayFont = v; Ui.commit() }} />
-      </Card>
-      <Card>
-        <Heading text={tr('language')} />
-        <LanguageDropdown current={db.lang} onPick={l => { db.setLang(l); Ui.commit() }} />
-      </Card>
+      <AppearanceCard />
+      <DayPlannerCard />
+      <FontCard />
+      <SCard title={tr('language')}>
+        <LanguageDropdown row current={AppStore.db.lang} onPick={l => { AppStore.db.setLang(l); Ui.commit() }} />
+      </SCard>
       <CalendarCard />
       <SoundCard />
       <DataCard />
-      <RestoreCard />
-      <Muted text={'CrossHabit ' + WEB_VERSION} size={12} style={{ textAlign: 'center', padding: '8px 0 16px' }} />
+      <PersonsCard />
+      <DefaultContentCard />
+      <CleanupCard />
+      <StartOverCard />
+      <div class="muted" style={{ textAlign: 'center', padding: '8px 0 16px', color: 'var(--muted)', fontSize: 12 }}>{'CrossHabit ' + WEB_VERSION}</div>
     </>
   )
 }
 
+/** Kaart in de stijl van 5.9: titel (rood bij [danger]), optionele uitleg, inhoud. */
+function SCard({ title, text, danger = false, testId, children }: { title: string; text?: string; danger?: boolean; testId?: string; children?: ComponentChildren }) {
+  return (
+    <section class="scard" data-testid={testId}>
+      <h2 class={'scard-title' + (danger ? ' danger' : '')}>{title}</h2>
+      {text != null && <p class="scard-text">{text}</p>}
+      {children}
+    </section>
+  )
+}
+
+/* ---------------- Weergave, Dagplanning, Lettertype ---------------- */
+
+function AppearanceCard() {
+  const s = AppStore.db.settings
+  return (
+    <SCard title={tr('appearance')} text={tr('theme_follows')}>
+      <PillGroup label={tr('appearance')} testId="weergave" value={s.theme === 'light' || s.theme === 'dark' ? s.theme : 'auto'}
+        options={[{ value: 'light', text: tr('light'), icon: SUN }, { value: 'dark', text: tr('dark'), icon: MOON }, { value: 'auto', text: tr('auto'), icon: MONITOR }]}
+        onPick={v => { s.theme = v; Ui.commit() }} />
+    </SCard>
+  )
+}
+
+function DayPlannerCard() {
+  const s = AppStore.db.settings
+  return (
+    <SCard title={tr('day_planner')}>
+      <PillGroup label={tr('day_planner')} testId="dagweergave" value={s.dayView === 'large' ? 'large' : 'compact'}
+        options={[{ value: 'compact', text: tr('view_compact') }, { value: 'large', text: tr('view_large') }]}
+        onPick={v => { s.dayView = v; Ui.commit() }} />
+      <p class="scard-text" style={{ margin: '10px 0 0' }}>{tr('only_for_the_day_tab')}</p>
+    </SCard>
+  )
+}
+
+function FontCard() {
+  const s = AppStore.db.settings; const font = s.dayFont === 'standard' ? 'standard' : 'hand'
+  const size = DayTokens.of(s.dayView).nameSp * dayFontScale(font)
+  return (
+    <SCard title={tr('day_planner_font')}>
+      <PillGroup label={tr('day_planner_font')} testId="lettertype" value={font}
+        options={[{ value: 'hand', text: tr('font_handwritten'), testId: 'lettertype-hand' }, { value: 'standard', text: tr('font_standard'), testId: 'lettertype-standard' }]}
+        onPick={v => { s.dayFont = v; Ui.commit() }} />
+      <div class="font-sample" data-testid="lettertype-voorbeeld" aria-hidden="true"
+        style={{ fontFamily: dayFontFamily(font), fontSize: size, fontWeight: font === 'hand' ? 600 : 400 }}>{tr('font_sample')}</div>
+    </SCard>
+  )
+}
+
+/* ---------------- Categorieën ---------------- */
+
 /**
- * Herinneringen in je agenda (alleen web): een website kan geen meldingen sturen als hij dicht is. Knop maakt een .ics met
- * per habit en tijdstip een terugkerende afspraak met melding. Daaronder: aantal, wanneer het laatste bestand is gemaakt,
- * of de planning sindsdien is veranderd, en (uitklapbaar) hoe je wijzigt of verwijdert.
+ * Per categorie: icoonknop, naam, aantal habits en ⋯ (onderblad met Hernoemen, Icoon kiezen, Verwijderen). Geen uitlegtekst.
+ * Verwijderen: de habits krijgen "Geen categorie" (ongedaan maken kan).
  */
+function CategoriesCard() {
+  const db = AppStore.db
+  const [newName, setNewName] = useState('')
+  const [editId, setEditId] = useState<string | null>(null); const [editName, setEditName] = useState('')
+  const [menuId, setMenuId] = useState<string | null>(null); const [iconId, setIconId] = useState<string | null>(null)
+  const add = () => {
+    if (newName.trim() === '') return
+    if (AppStore.dbRaw.addCategory(newName) != null) { setNewName(''); Ui.commit() } else Ui.fb = tr('that_category_already_exists')
+  }
+  const remove = (id: string) => {
+    const c = db.categories.find(x => x.id === id); if (!c) return
+    const name = c.name(db.lang)
+    const removed = db.deleteCategory(id, null); if (!removed) return
+    Ui.resetFilters(id); Ui.commit()
+    void Ui.toast(tr('category_0_deleted_its_habits_now', name), tr('undo')).then(acted => { if (acted) { AppStore.dbRaw.undoDeleteCategory(removed); Ui.commit() } })
+  }
+  const menuCat = db.categories.find(c => c.id === menuId)
+  const iconCat = db.categories.find(c => c.id === iconId)
+  return (
+    <SCard title={tr('categories')} testId="categorieen">
+      {db.categories.slice().map(c => {
+        const name = c.name(db.lang)
+        if (editId === c.id) {
+          const ok = () => { if (db.renameCategory(c.id, editName)) { setEditId(null); Ui.commit() } else Ui.fb = tr('that_name_already_exists_or_is') }
+          return (
+            <div key={c.id} style={{ padding: '6px 0' }} data-testid="categorie-bewerken">
+              <TextField value={editName} onValue={v => setEditName(v.slice(0, 40))} max={40} label={tr('name')} autoFocus radius={12}
+                enterKey="done" onEnter={() => { if (editName.trim() !== '') ok() }} />
+              <div style={{ display: 'flex', gap: 8, paddingTop: 8 }}>
+                <Btn text={tr('confirm')} primary enabled={editName.trim() !== ''} style={{ flex: '1 1 0' }} onClick={ok} />
+                <Btn text={tr('cancel_short')} style={{ flex: '1 1 0' }} onClick={() => setEditId(null)} />
+              </div>
+            </div>
+          )
+        }
+        return (
+          <div key={c.id} class="cat-row" data-testid="categorie">
+            <EmojiButton emoji={c.emoji} fallback="" description={tr('category_icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
+            <span class="grow ellipsis" style={{ fontSize: 16, color: 'var(--ink)' }}>{name}</span>
+            <span class="count">{trn('n_habits', db.categoryUsage(c.id))}</span>
+            <button type="button" class="cat-more" aria-label={tr('category_options_for_0', name)} aria-haspopup="dialog" data-testid="categorie-opties"
+              onClick={() => setMenuId(c.id)}><SvgPaths paths={MORE} size={24} stroke={3} /></button>
+          </div>
+        )
+      })}
+      <div class="cat-add">
+        <input value={newName} maxLength={40} placeholder={tr('new_category')} aria-label={tr('new_category')} enterkeyhint="done" data-testid="nieuwe-categorie"
+          onInput={e => setNewName((e.currentTarget as HTMLInputElement).value.slice(0, 40))}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />
+        <Btn text={tr('add')} primary enabled={newName.trim() !== ''} testId="categorie-toevoegen" onClick={add} />
+      </div>
+      {menuCat && (
+        <BottomSheet onClose={() => setMenuId(null)} label={tr('category_options_for_0', menuCat.name(db.lang))} testId="categorie-menu">
+          <div class="sheet-head">
+            <div class="name">{menuCat.name(db.lang)}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 14 }}>{trn('n_habits', db.categoryUsage(menuCat.id))}</div>
+          </div>
+          <button type="button" class="sheet-action" data-testid="categorie-hernoemen" onClick={() => { setMenuId(null); setEditId(menuCat.id); setEditName(menuCat.name(db.lang)) }}>{tr('rename')}</button>
+          <button type="button" class="sheet-action" data-testid="categorie-icoon" onClick={() => { setMenuId(null); setIconId(menuCat.id) }}>{tr('choose_icon')}</button>
+          <button type="button" class="sheet-action danger sep" data-testid="categorie-verwijderen" onClick={() => { const id = menuCat.id; setMenuId(null); remove(id) }}>{tr('delete')}</button>
+          <button type="button" class="btn outline" style={{ marginTop: 12 }} onClick={() => setMenuId(null)}>{tr('cancel_short')}</button>
+        </BottomSheet>
+      )}
+      {iconCat && <EmojiSheet clearable={iconCat.emoji != null && iconCat.emoji !== ''} onDismiss={() => setIconId(null)}
+        onPick={e => { iconCat.emoji = e; setIconId(null); Ui.commit() }} />}
+    </SCard>
+  )
+}
+
+/* ---------------- Herinneringen in je agenda (alleen web) ---------------- */
+
+/** Uitleg, de gele statusbox als het bestand verouderd is (of "nog geen agendabestand"), de downloadknop en "Hoe werkt dit?". */
 function CalendarCard() {
   const db = AppStore.db
   const [, bump] = useState(0); const [how, setHow] = useState(false)
   const n = Calendar.reminders(db).length
   const last = lastCalendar()
   const changed = last != null && last.fp !== Calendar.fingerprint(db)
-  const when = last ? new Date(last.at).toLocaleString(db.lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : null
+  const when = last ? new Date(last.at).toLocaleString(db.lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''
   return (
-    <Card>
-      <Heading text={webText('cal_title')} />
-      <Muted text={webText('cal_intro')} size={12} style={{ paddingBottom: 6 }} />
-      <Muted text={tr('cal_note')} size={12} style={{ paddingBottom: 8 }} />
-      <Body text={n === 0 ? webText('cal_none') : n === 1 ? webText('cal_count_one') : webText('cal_count', n)} size={14} weight={600} style={{ paddingBottom: 8 }} />
-      <div class="flow">
-        <Btn text={webText('cal_make')} primary={changed || last == null} enabled={n > 0} testId="agenda-maken" onClick={() => { void saveCalendar().then(() => bump(x => x + 1)) }} />
-        <Btn text={webText('cal_how')} testId="agenda-uitleg" onClick={() => setHow(!how)} />
+    <SCard title={webText('cal_title')} text={tr('cal_intro2')} testId="agenda">
+      {n === 0 ? <p class="scard-text">{webText('cal_none')}</p>
+        : last == null ? <p class="scard-text" data-testid="agenda-geen">{tr('cal_no_file')}</p>
+        : changed && (
+          <div class="status-amber" role="status" data-testid="agenda-gewijzigd">
+            <b>{tr('cal_outdated_title')}</b>{tr('cal_outdated', when, n)}
+          </div>
+        )}
+      <Btn text={tr('cal_remake')} primary enabled={n > 0} testId="agenda-maken" class="full" onClick={() => { void saveCalendar().then(() => bump(x => x + 1)) }} />
+      <div class="howto">
+        <button type="button" aria-expanded={how} data-testid="agenda-uitleg" onClick={() => setHow(!how)}>
+          {tr('cal_how_title')}<SvgPaths paths={CHEVRON_DOWN} size={18} style={{ transform: how ? 'rotate(180deg)' : undefined, transition: 'transform 160ms' }} />
+        </button>
+        {how && <p class="scard-text" style={{ margin: '2px 0 0' }}>{tr('cal_how_short')}</p>}
       </div>
-      {changed && (
-        <div class="row" data-testid="agenda-gewijzigd" style={{ alignItems: 'flex-start', gap: 8, paddingTop: 10 }}>
-          <span style={{ flex: '0 0 auto', paddingTop: 1 }}><WarningSign size={18} /></span>
-          <Body text={webText(n === 0 ? 'cal_removed' : 'cal_changed')} size={13} />
-        </div>
-      )}
-      {when != null && <Muted text={webText('cal_last', when)} size={12} style={{ paddingTop: 8 }} />}
-      {how && <Muted text={webText('cal_how_text')} size={13} style={{ paddingTop: 10, whiteSpace: 'pre-line' }} />}
-    </Card>
+    </SCard>
   )
 }
 
@@ -83,7 +200,7 @@ function CalendarCard() {
 function SoundCard() {
   const db = AppStore.db; const s = db.settings
   return (
-    <Card>
+    <section class="scard" style={{ padding: '6px 16px' }}>
       {s.paused && (
         <SwitchLine title={tr('pause')} desc={tr('a_moment_of_rest_no_notifications')} checked={s.paused} onChange={on => {
           Planner.setPaused(db, AppStore.rt, on, Date.now()); Ui.commit()
@@ -91,66 +208,7 @@ function SoundCard() {
         }} />
       )}
       <SwitchLine title={tr('sound_when_ticking_off')} desc={tr('a_short_soft_strike_through_sound')} checked={s.sound} onChange={on => { s.sound = on; Ui.commit() }} />
-    </Card>
-  )
-}
-
-/**
- * Categorieën: veeg naar rechts = naam inline bewerken (✓ en Annuleren), veeg naar links = knop "Verwijderen".
- * Bij verwijderen krijgen de habits "Geen categorie"; de habits zelf blijven bestaan (ongedaan maken kan).
- */
-function CategoriesCard() {
-  const db = AppStore.db
-  const [newName, setNewName] = useState('')
-  const [editId, setEditId] = useState<string | null>(null); const [editName, setEditName] = useState('')
-  const add = () => {
-    if (newName.trim() === '') return
-    if (AppStore.dbRaw.addCategory(newName) != null) { setNewName(''); Ui.commit() } else Ui.fb = tr('that_category_already_exists')
-  }
-  return (
-    <Card>
-      <Heading text={tr('categories')} />
-      <Muted text={tr('tap_the_circle_for_an_icon')} size={12} style={{ paddingBottom: 6 }} />
-      {db.categories.slice().map(c => {
-        const name = c.name(db.lang)
-        if (editId === c.id) {
-          const ok = () => { if (db.renameCategory(c.id, editName)) { setEditId(null); Ui.commit() } else Ui.fb = tr('that_name_already_exists_or_is') }
-          return (
-            <div key={c.id} style={{ padding: '4px 0' }} data-testid="categorie-bewerken">
-              <TextField value={editName} onValue={v => setEditName(v.slice(0, 40))} max={40} label={tr('name')} mic={tr('category_name')} autoFocus radius={10}
-                enterKey="done" onEnter={() => { if (editName.trim() !== '') ok() }} />
-              <div style={{ display: 'flex', gap: 8, paddingTop: 6 }}>
-                <Btn text={'✓  ' + tr('confirm')} primary enabled={editName.trim() !== ''} style={{ flex: '1 1 0' }} onClick={ok} />
-                <Btn text={tr('cancel')} style={{ flex: '1 1 0' }} onClick={() => setEditId(null)} />
-              </div>
-            </div>
-          )
-        }
-        return (
-          <div key={c.id} style={{ padding: '3px 0' }}><SwipeCard deleteLabel={tr('delete_category_0', name)}
-            onEdit={() => { setEditId(c.id); setEditName(name) }}
-            onDelete={() => {
-              const removed = db.deleteCategory(c.id, null); if (!removed) return
-              Ui.resetFilters(c.id); Ui.commit()
-              void Ui.toast(tr('category_0_deleted_its_habits_now', name), tr('undo')).then(acted => {
-                if (acted) { AppStore.dbRaw.undoDeleteCategory(removed); Ui.commit() }
-              })
-            }}>
-            <div data-testid="categorie" style={{ display: 'flex', alignItems: 'center', minHeight: 52, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--line)', padding: '0 12px 0 2px' }}>
-              {/* icoon kiezen (zichtbaar in het filter van de habitlijst) */}
-              <EmojiButton emoji={c.emoji} fallback="" description={tr('icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
-              <Body text={name} size={15} class="grow" style={{ paddingLeft: 2 }} />
-              <Muted text={trn('n_habits', db.categoryUsage(c.id))} size={12} style={{ flex: '0 0 auto', paddingLeft: 8 }} />
-            </div>
-          </SwipeCard></div>
-        )
-      })}
-      <div style={{ display: 'flex', alignItems: 'center', paddingTop: 8 }}>
-        <TextField value={newName} onValue={v => setNewName(v.slice(0, 40))} max={40} placeholder={'+ ' + tr('new_category')} ariaLabel={tr('new_category')}
-          mic={tr('new_category')} radius={10} enterKey="done" onEnter={add} class="grow" />
-        <Btn text="✓" primary enabled={newName.trim() !== ''} label={tr('add_category')} style={{ marginLeft: 6, fontSize: 18 }} onClick={add} />
-      </div>
-    </Card>
+    </section>
   )
 }
 
@@ -162,91 +220,207 @@ function DataCard() {
   const db = AppStore.db; const last = db.settings.lastExport
   const when = last > 0 ? new Date(last).toLocaleDateString(db.lang, { day: 'numeric', month: 'long', year: 'numeric' }) : null
   return (
-    <Card>
-      <Heading text={tr('export_import')} />
-      <Muted text={tr('includes_habits_categories_people_daily_rhythms')} size={12} style={{ paddingBottom: 6 }} />
-      <Body text={tr('no_auto_backup')} size={13} weight={600} style={{ paddingBottom: 8 }} />
+    <SCard title={tr('export_import')} text={tr('includes_habits_categories_people_daily_rhythms')}>
+      <p class="scard-text" style={{ color: 'var(--ink)', fontWeight: 600 }}>{tr('no_auto_backup')}</p>
       <div class="flow">
         <Btn text={tr('export')} testId="exporteren" onClick={() => startExport('download')} />
         <Btn text={tr('import')} testId="importeren" onClick={startImport} />
         <Btn text={webText('share')} testId="delen" onClick={() => startExport('share')} />
       </div>
-      <div data-testid="laatste-export"><Muted text={when != null ? tr("last_export_0", when) : tr("last_export_never")} size={12} style={{ paddingTop: 8 }} /></div>
-      <Muted text={tr('your_data_stays_on_this_device')} size={12} style={{ paddingTop: 6 }} />
-      <Muted text={tr('web_address_note')} size={12} style={{ paddingTop: 6 }} />
-    </Card>
+      <p class="scard-text" data-testid="laatste-export" style={{ margin: '10px 0 0' }}>{when != null ? tr('last_export_0', when) : tr('last_export_never')}</p>
+      <p class="scard-text" style={{ margin: '6px 0 0' }}>{tr('your_data_stays_on_this_device')} {tr('web_address_note')}</p>
+    </SCard>
   )
 }
 
-/**
- * 5.4: de oorspronkelijke bekende personen en hun habits terugzetten (eerst een bevestiging).
- * 5.6: kop "Herstel en reset", met daaronder "Reset naar standaard": alles wissen en opnieuw beginnen zoals bij het eerste gebruik.
- */
-/** 5.8 (21): de vier opschoonacties. "Oud" = vóór de vorige kalendermaand, op afrondingsdatum. */
-type Cleanup = { key: string; all: boolean; run: (db: Db, today: string) => number }
-const CLEANUPS: Cleanup[] = [
-  { key: 'clear_all_checks', all: true, run: db => db.clearAllChecks() },
-  { key: 'clear_old_checks', all: false, run: (db, t) => db.clearChecksBefore(t) },
-  { key: 'clear_all_tasks', all: true, run: db => db.clearDoneTasks() },
-  { key: 'clear_old_tasks', all: false, run: (db, t) => db.clearDoneTasksBefore(t) },
-]
+/* ---------------- 7b: Personen delen ---------------- */
 
-function RestoreCard() {
-  const [ask, setAsk] = useState(false); const [askReset, setAskReset] = useState(false); const [clean, setClean] = useState<Cleanup | null>(null)
+function personsFileName(): string {
+  const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
+  return `crosshabit-personen-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
+}
+
+function PersonsCard() {
+  const db = AppStore.db; const c = ownCounts(db)
+  const [file, setFile] = useState<PersonsFile | null>(null)
+  const exportNow = () => { Ui.fb = downloadText(exportPersonsText(AppStore.dbRaw), personsFileName()) ? tr('export_saved') : tr('saving_failed') }
+  const importNow = () => pickTextFile(text => {
+    if (text == null) { Ui.fb = tr('persons_bad_file'); return }
+    const r = parsePersonsFile(text)
+    if (!r.ok) { Ui.fb = tr(r.error === 'not_persons' ? 'persons_not_file' : 'persons_bad_file'); return }
+    setFile(r.file)
+  })
   return (
-    <Card>
-      <Heading text={tr('default_content')} />
-      <Muted text={tr('regret_changes_to_the_well_known')} size={12} style={{ paddingBottom: 8 }} />
-      <Btn text={tr('restore_default_content')} testId="herstel-knop" onClick={() => setAsk(true)} />
-      <Muted text={tr('reset_explain')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
-      <Btn text={tr('reset_to_default')} testId="reset-knop" onClick={() => setAskReset(true)} />
-      {/* 5.8: opschonen; elke knop heeft een eigen bevestiging, Annuleren is de veilige keuze */}
-      <Muted text={tr('cleanup_intro')} size={12} style={{ paddingTop: 14, paddingBottom: 8 }} />
-      {([['habits_done', CLEANUPS.slice(0, 2)], ['finished_todos', CLEANUPS.slice(2)]] as const).map(([title, list]) => (
-        <div key={title} style={{ paddingBottom: 10 }}>
-          <Legend text={tr(title)} />
-          <div class="cleanup">
-            {list.map(c => <Btn key={c.key} text={tr(c.key)} class="btn-danger" testId={'opschonen-' + c.key} onClick={() => setClean(c)} />)}
-          </div>
-        </div>
-      ))}
-      {clean && (
-        <Dialog title={tr(clean.key + '_title')} onDismiss={() => setClean(null)} testId="opschonen-vraag" buttons={<>
-          <TextBtn text={tr('cancel')} onClick={() => setClean(null)} />
-          <TextBtn text={tr(clean.all ? 'delete_all' : 'delete')} color="var(--remove)" testId="opschonen-ja" onClick={() => {
-            const n = clean.run(AppStore.dbRaw, today()); setClean(null); Ui.commit()
-            Ui.fb = n > 0 ? tr('cleared_0', n) : tr('nothing_to_clear')
-          }} />
-        </>}>
-          <div>{tr(clean.key + '_body')}</div>
-        </Dialog>
-      )}
+    <SCard title={tr('persons_title')} text={tr('persons_share_intro')} testId="personen-delen">
+      <p class="scard-text" style={{ color: 'var(--ink)', fontWeight: 600 }} data-testid="personen-telling">{trn('own_persons_n', c.persons) + ' · ' + trn('n_habits', c.habits)}</p>
+      <Btn text={tr('persons_export')} primary enabled={c.persons > 0} testId="personen-exporteren" class="full" onClick={exportNow} />
+      {c.persons === 0 && <p class="scard-text" style={{ margin: '6px 0 0' }}>{tr('persons_none')}</p>}
+      <Btn text={tr('persons_import')} testId="personen-importeren" class="full" style={{ marginTop: 8 }} onClick={importNow} />
+      {file && <PersonsImportSheet file={file} onClose={() => setFile(null)} />}
+    </SCard>
+  )
+}
+
+/** Overzicht vooraf (Nieuw en Overgeslagen); er verandert niets vóór "Importeer {n}". */
+function PersonsImportSheet({ file, onClose }: { file: PersonsFile; onClose: () => void }) {
+  const plan = planImport(AppStore.db, file); const n = plan.fresh.length, m = plan.skipped.length
+  const go = () => {
+    if (n === 0) return
+    const added = applyImport(AppStore.dbRaw, file); onClose()
+    if (added > 0) Ui.commit()
+    Ui.fb = trn('persons_added_n', added)
+  }
+  const list = (label: string, names: string[], testId: string) => names.length > 0 && (
+    <div class="imp-list" data-testid={testId}><div>{label}</div><ul>{names.map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+  )
+  return (
+    <BottomSheet onClose={onClose} label={tr('persons_import')} testId="personen-import">
+      <h2 class="sheet-title">{tr('persons_import')}</h2>
+      <p class="sheet-sub" data-testid="personen-import-overzicht">{tr('persons_summary', trn('persons_new_n', n), trn('persons_skipped_n', m))}</p>
+      {list(tr('persons_new_label'), plan.fresh.map(p => p.name), 'personen-nieuw')}
+      {list(tr('persons_skipped_label'), plan.skipped.map(p => p.name), 'personen-overgeslagen')}
+      {n === 0 && <p class="sheet-sub" data-testid="personen-niets">{tr('persons_nothing_new')}</p>}
+      <div class="sheet-row2">
+        <button type="button" class="btn" onClick={onClose}>{tr('cancel_short')}</button>
+        <button type="button" class="btn primary" disabled={n === 0} data-testid="personen-importeer" onClick={go}>{tr('persons_import_n', n)}</button>
+      </div>
+    </BottomSheet>
+  )
+}
+
+/* ---------------- 7.1: Standaardinhoud, Opruimen, Opnieuw beginnen ---------------- */
+
+function DefaultContentCard() {
+  const [ask, setAsk] = useState(false)
+  return (
+    <SCard title={tr('default_content')} text={tr('restore_intro')} testId="standaardinhoud">
+      <Btn text={tr('restore_default_content')} testId="herstel-knop" class="full" onClick={() => setAsk(true)} />
       {ask && (
-        <Dialog title={tr('restore_default_content_2')} onDismiss={() => setAsk(false)} testId="herstel-vraag" buttons={<>
-          <TextBtn text={tr('cancel')} onClick={() => setAsk(false)} />
-          <TextBtn text={tr('restore')} testId="herstel-ja" onClick={() => {
-            AppStore.dbRaw.restoreDefaults(); Ui.commit(); setAsk(false); Ui.fb = tr('default_content_restored_your_own_content')
-          }} />
-        </>}>
-          <div style={{ whiteSpace: 'pre-line' }}>{tr('the_original_people_in_inspiration_and')}</div>
-        </Dialog>
+        <BottomSheet onClose={() => setAsk(false)} label={tr('restore_default_content_2')} testId="herstel-vraag">
+          <h2 class="sheet-title">{tr('restore_default_content_2')}</h2>
+          <p class="sheet-sub" style={{ whiteSpace: 'pre-line' }}>{tr('the_original_people_in_inspiration_and')}</p>
+          <div class="sheet-row2">
+            <button type="button" class="btn" onClick={() => setAsk(false)}>{tr('cancel_short')}</button>
+            <button type="button" class="btn primary" data-testid="herstel-ja" onClick={() => {
+              AppStore.dbRaw.restoreDefaults(); Ui.commit(); setAsk(false); Ui.fb = tr('default_content_restored_your_own_content')
+            }}>{tr('restore')}</button>
+          </div>
+        </BottomSheet>
       )}
-      {/* Annuleren is de veilige keuze (ook terugknop, Escape en tikken naast het venster); Resetten staat in rood. */}
-      {askReset && (
-        <Dialog onDismiss={() => setAskReset(false)} testId="reset-vraag"
-          title={<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center' }}><WarningSign size={40} /><span>{tr('reset_title')}</span></div>}
-          buttons={<>
-            <TextBtn text={tr('cancel')} onClick={() => setAskReset(false)} />
-            <TextBtn text={tr('export_first')} testId="reset-exporteren" onClick={() => { setAskReset(false); startExport('download') }} />
-            <TextBtn text={tr('reset_button')} color="var(--remove)" testId="reset-ja" onClick={() => {
-              setAskReset(false)
-              AppStore.resetAll(); Ui.resetState(); Ui.commit()
-              Ui.fb = tr('reset_done')            // na de reset: in de (nieuwe) taal van het toestel
-            }} />
-          </>}>
-          <div style={{ whiteSpace: 'pre-line' }}>{tr('reset_body')}</div>
-        </Dialog>
-      )}
-    </Card>
+    </SCard>
+  )
+}
+
+/** "oudste van maart" (met jaartal als het niet dit jaar is), met de maandnamen uit de vertalingen. */
+function oldestLabel(date: string, now: string): string {
+  const m = parseInt(date.slice(5, 7), 10); const y = date.slice(0, 4)
+  return tr('oldest_from_0', tr('month_name_' + m) + (y !== now.slice(0, 4) ? ' ' + y : ''))
+}
+
+function CleanupCard() {
+  const db = AppStore.db; const t = today()
+  const [kind, setKind] = useState<CleanKind | null>(null)
+  const rows: [CleanKind, string, string][] = [['checks', 'habits_done', 'records_n'], ['tasks', 'finished_todos', 'items_n']]
+  return (
+    <SCard title={tr('cleanup_title')} text={tr('cleanup_intro')} testId="opruimen">
+      {rows.map(([k, title, unit]) => {
+        const st = cleanStats(db, k, t)
+        return (
+          <div key={k} class="clean-row" data-testid={'opruimen-rij-' + k}>
+            <div class="grow" style={{ minWidth: 0 }}>
+              <div>{tr(title)}</div>
+              <div>{st.total === 0 ? trn(unit, 0) : trn(unit, st.total) + ' · ' + oldestLabel(st.oldest!, t)}</div>
+            </div>
+            <Btn text={st.total === 0 ? tr('cleanup_nothing') : tr('cleanup_button')} enabled={st.total > 0} testId={'opruimen-' + k} onClick={() => setKind(k)} />
+          </div>
+        )
+      })}
+      {kind && <CleanupSheet kind={kind} onClose={() => setKind(null)} />}
+    </SCard>
+  )
+}
+
+/** Opruimvenster: drie keuzes als radiogroep met aantallen, live waarschuwing, Annuleer en "Verwijder N" (rood). */
+function CleanupSheet({ kind, onClose }: { kind: CleanKind; onClose: () => void }) {
+  const t = today(); const st = cleanStats(AppStore.db, kind, t)
+  const [choice, setChoice] = useState<CleanChoice>(DEFAULT_CHOICE)
+  const n = st.counts[choice]
+  const labels: Record<CleanChoice, string> = { d30: tr('older_than_30'), d90: tr('older_than_90'), all: tr('cleanup_all') }
+  const title = tr(kind === 'checks' ? 'cleanup_checks_title' : 'cleanup_tasks_title')
+  const go = () => {
+    if (n === 0) return
+    const done = runCleanup(AppStore.dbRaw, kind, choice, t); onClose(); Ui.commit()
+    Ui.fb = done > 0 ? tr('cleared_0', done) : tr('nothing_to_clear')
+  }
+  const pick = (i: number) => setChoice(CLEAN_CHOICES[(i + CLEAN_CHOICES.length) % CLEAN_CHOICES.length])
+  return (
+    <BottomSheet onClose={onClose} label={title} testId="opruimen-vraag">
+      <h2 class="sheet-title">{title}</h2>
+      <p class="sheet-sub">{tr(kind === 'checks' ? 'cleanup_checks_text' : 'cleanup_tasks_text')}</p>
+      <div role="radiogroup" aria-label={title} style={{ marginBottom: 6 }}
+        onKeyDown={e => {
+          const i = CLEAN_CHOICES.indexOf(choice)
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); pick(i + 1) }
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); pick(i - 1) }
+        }}>
+        {CLEAN_CHOICES.map(c => (
+          <button key={c} type="button" role="radio" aria-checked={c === choice} tabIndex={c === choice ? 0 : -1} class="sheet-radio" data-testid={'opruimen-' + c}
+            onClick={() => setChoice(c)}>
+            <span class="dot" aria-hidden="true" /><span>{labels[c]}</span><span class="n">{st.counts[c]}</span>
+          </button>
+        ))}
+      </div>
+      <p class="sheet-warn" role="status" aria-live="polite" data-testid="opruimen-waarschuwing">
+        {n === 0 ? tr('cleanup_nothing') : trn(kind === 'checks' ? 'cleanup_warn_records' : 'cleanup_warn_items', n)}
+      </p>
+      <div class="sheet-row2">
+        <button type="button" class="btn" onClick={onClose}>{tr('cancel_short')}</button>
+        <button type="button" class="btn danger-fill" disabled={n === 0} data-testid="opruimen-ja" onClick={go}>{tr('delete_n', n)}</button>
+      </div>
+    </BottomSheet>
+  )
+}
+
+function StartOverCard() {
+  const [ask, setAsk] = useState(false)
+  return (
+    <SCard title={tr('start_over')} text={tr('reset_explain')} danger testId="opnieuw-beginnen">
+      <Btn text={tr('reset_to_default')} testId="reset-knop" class="full danger-fill" onClick={() => setAsk(true)} />
+      {ask && <ResetSheet onClose={() => setAsk(false)} />}
+    </SCard>
+  )
+}
+
+/** Alles wissen: pas na exact "RESET" (hoofdlettergevoelig). "Eerst exporteren" staat boven de knoppen. */
+function ResetSheet({ onClose }: { onClose: () => void }) {
+  const [typed, setTyped] = useState('')
+  const ok = typed === 'RESET'
+  const go = () => {
+    if (!ok) return
+    onClose()
+    AppStore.resetAll(); Ui.resetState(); Ui.commit()
+    Ui.fb = tr('reset_done')            // na de reset: in de (nieuwe) taal van het toestel
+  }
+  return (
+    <BottomSheet onClose={onClose} label={tr('reset_title')} testId="reset-vraag">
+      <h2 class="sheet-title danger">{tr('reset_title')}</h2>
+      <p class="sheet-sub" style={{ marginBottom: 6 }}>{tr('reset_intro')}</p>
+      <ul class="sheet-list">
+        <li>{tr('reset_list_1')}</li><li>{tr('reset_list_2')}</li><li>{tr('reset_list_3')}</li>
+      </ul>
+      <label class="sheet-label" for="reset-in">{tr('reset_type_label')}</label>
+      <div class="sheet-field" data-testid="reset-invoer">
+        <input id="reset-in" value={typed} placeholder="RESET" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck={false} enterkeyhint="done"
+          ref={el => { if (el && !el.dataset.f) { el.dataset.f = '1'; setTimeout(() => el.focus(), 30) } }}
+          onInput={e => setTyped((e.currentTarget as HTMLInputElement).value)}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go() } }} />
+      </div>
+      <p class="sheet-warn" style={{ minHeight: 0 }}>{tr('reset_warn')}</p>
+      <button type="button" class="btn" data-testid="reset-exporteren" onClick={() => { onClose(); startExport('download') }}>{tr('export_first')}</button>
+      <div class="sheet-row2" style={{ marginTop: 8 }}>
+        <button type="button" class="btn" onClick={onClose}>{tr('cancel_short')}</button>
+        <button type="button" class="btn danger-fill" disabled={!ok} data-testid="reset-ja" onClick={go}>{tr('reset_button')}</button>
+      </div>
+    </BottomSheet>
   )
 }

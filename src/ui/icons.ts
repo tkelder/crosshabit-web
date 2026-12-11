@@ -37,3 +37,8 @@ export const MOON = ['M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z']
 export const MONITOR = ['M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M9 20h6M12 16v4']
 /** Kruisje (sluiten), als lijnicoon. */
 export const CLOSE = ['M6 6l12 12M18 6L6 18']
+/** 5.9: oog (wachtwoord tonen) en doorgestreept oog (verbergen). */
+export const EYE = ['M2.5 12s3.5-6.5 9.5-6.5s9.5 6.5 9.5 6.5s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z', 'M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z']
+export const EYE_OFF = [...EYE, 'M4 4l16 16']
+/** 5.9: drie puntjes (opties). */
+export const MORE = ['M5.5 12h.01M12 12h.01M18.5 12h.01']

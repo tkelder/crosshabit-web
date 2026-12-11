@@ -375,3 +375,46 @@ export function useVisualViewport(): { top: number; height: number; ime: boolean
   return v
 }
 
+
+/**
+ * 5.9: onderblad (gedeeld door het exportvenster, de opruim-, reset- en herstelvragen, de categorie-opties en de personenimport).
+ * Staat onderaan de zichtbare viewport, dus boven het toetsenbord; grijze achtergrond erachter. Tik ernaast, Escape of de
+ * terugknop sluit, behalve zolang [locked] (bijvoorbeeld tijdens het versleutelen). Geen vaste maximale hoogte.
+ */
+export function BottomSheet({ onClose, locked = false, label, testId, children, class: c }: {
+  onClose: () => void; locked?: boolean; label?: string; testId?: string; children?: ComponentChildren } & Cls) {
+  const lockedRef = useRef(locked); lockedRef.current = locked
+  const close = () => { if (!lockedRef.current) onClose() }
+  useBackHandler(true, close); useEscape(close)
+  useEffect(() => { lockScroll(true); return () => lockScroll(false) }, [])
+  const vv = useVisualViewport()
+  const bottom = Math.max(0, Math.round(window.innerHeight - (vv.top + vv.height)))
+  return (
+    <Portal>
+      <div class="sheet-scrim" onClick={e => { if (e.target === e.currentTarget) close() }}>
+        <div class={cx('sheet', c)} role="dialog" aria-modal="true" aria-label={label} data-testid={testId} style={{ bottom }}>
+          <div class="sheet-grip" aria-hidden="true" />
+          {children}
+        </div>
+      </div>
+    </Portal>
+  )
+}
+
+/** 5.9: keuzeknoppen als pillen in één groep (Instellingen); de gekozen is blauw met witte tekst. */
+export function PillGroup<T extends string>({ value, options, onPick, label, testId }: {
+  value: T; options: readonly { value: T; text: string; icon?: readonly string[]; testId?: string }[]; onPick: (v: T) => void; label: string; testId?: string }) {
+  return (
+    <div class="pills" role="radiogroup" aria-label={label} data-testid={testId}>
+      {options.map(o => {
+        const sel = o.value === value
+        return (
+          <button key={o.value} type="button" role="radio" aria-checked={sel} class={cx('pill', sel && 'sel')} data-testid={o.testId} onClick={() => onPick(o.value)}>
+            {o.icon && <SvgPaths paths={o.icon} size={17} stroke={1.8} />}
+            <span class="ellipsis">{o.text}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
