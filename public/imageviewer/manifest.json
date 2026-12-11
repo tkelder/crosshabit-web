@@ -1,37 +1,1643 @@
 [
  {
-  "id": "testkaart",
-  "name": "Testkaart (uitsnede)",
-  "original": "testkaart.png",
-  "origW": 1440,
-  "origH": 3200,
-  "origBytes": 91449,
+  "id": "armstrong1-topaz-standard-v2-4x",
+  "name": "Armstrong 1",
+  "original": "Armstrong1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 77893242,
   "alpha": false,
-  "quality": 80,
+  "quality": 82,
+  "hash": "922e63dd21004e21",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#262d34",
+  "brightness": 0.17,
+  "suits": "donker thema",
   "variants": [
    {
     "tag": "l",
-    "file": "img/testkaart-1440.webp",
+    "file": "img/armstrong1-topaz-standard-v2-4x-1440.webp",
     "w": 1440,
-    "h": 3200,
-    "bytes": 62438
+    "h": 3232,
+    "bytes": 227614,
+    "quality": 82
    },
    {
     "tag": "m",
-    "file": "img/testkaart-1080.webp",
+    "file": "img/armstrong1-topaz-standard-v2-4x-1080.webp",
     "w": 1080,
-    "h": 2400,
-    "bytes": 49074
+    "h": 2424,
+    "bytes": 149928,
+    "quality": 82
    },
    {
     "tag": "s",
-    "file": "img/testkaart-720.webp",
+    "file": "img/armstrong1-topaz-standard-v2-4x-720.webp",
     "w": 720,
-    "h": 1600,
-    "bytes": 30592
+    "h": 1616,
+    "bytes": 83072,
+    "quality": 82
    }
-  ],
-  "builtin": true
+  ]
+ },
+ {
+  "id": "armstrong2-topaz-standard-v2-4x",
+  "name": "Armstrong 2",
+  "original": "Armstrong2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81612728,
+  "alpha": false,
+  "quality": 60,
+  "hash": "de29cb3cb4b26621",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#54524e",
+  "brightness": 0.32,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/armstrong2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 376308,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/armstrong2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 223542,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/armstrong2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 108828,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "armstrong3-topaz-standard-v2-4x",
+  "name": "Armstrong 3",
+  "original": "Armstrong3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 84060831,
+  "alpha": false,
+  "quality": 60,
+  "hash": "ff8432de7b4833cd",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#504b44",
+  "brightness": 0.3,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/armstrong3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 477010,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/armstrong3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 276810,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/armstrong3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 128340,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "babbage1-topaz-standard-v2-4x",
+  "name": "Babbage 1",
+  "original": "Babbage1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82082666,
+  "alpha": false,
+  "quality": 76,
+  "hash": "6f3a2a0a4373980d",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#85705d",
+  "brightness": 0.45,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/babbage1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 313462,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/babbage1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 200366,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/babbage1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 104838,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "babbage2-topaz-standard-v2-4x",
+  "name": "Babbage 2",
+  "original": "Babbage2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79315853,
+  "alpha": false,
+  "quality": 82,
+  "hash": "9691506f9c605921",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#7f6e5d",
+  "brightness": 0.44,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/babbage2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 280300,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/babbage2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 188330,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/babbage2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 104842,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "babbage3-topaz-standard-v2-4x",
+  "name": "Babbage 3",
+  "original": "Babbage3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 78029924,
+  "alpha": false,
+  "quality": 82,
+  "hash": "570a1490239799f7",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#3e382f",
+  "brightness": 0.22,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/babbage3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 187086,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/babbage3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 126438,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/babbage3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 72896,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "beethoven1-topaz-standard-v2-4x",
+  "name": "Beethoven 1",
+  "original": "Beethoven1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81533546,
+  "alpha": false,
+  "quality": 82,
+  "hash": "7303288c73e3f55f",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#695949",
+  "brightness": 0.36,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/beethoven1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 377708,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/beethoven1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 179200,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/beethoven1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 95680,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "beethoven2-topaz-standard-v2-4x",
+  "name": "Beethoven 2",
+  "original": "Beethoven2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81393455,
+  "alpha": false,
+  "quality": 82,
+  "hash": "ae5871a4367e689f",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#705e4c",
+  "brightness": 0.38,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/beethoven2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 324188,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/beethoven2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 207744,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/beethoven2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 82976,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "beethoven3-topaz-standard-v2-4x",
+  "name": "Beethoven 3",
+  "original": "Beethoven3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81681304,
+  "alpha": false,
+  "quality": 82,
+  "hash": "8819139678aca899",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#5e4e3e",
+  "brightness": 0.32,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/beethoven3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 327326,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/beethoven3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 212752,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/beethoven3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 84184,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "dahl1-topaz-standard-v2-4x",
+  "name": "Dahl 1",
+  "original": "Dahl1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81703458,
+  "alpha": false,
+  "quality": 76,
+  "hash": "627d00f81f031601",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#714d2c",
+  "brightness": 0.32,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dahl1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 307966,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/dahl1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 204876,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/dahl1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 99536,
+    "quality": 70
+   }
+  ]
+ },
+ {
+  "id": "dahl2-topaz-standard-v2-4x",
+  "name": "Dahl 2",
+  "original": "Dahl2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80899051,
+  "alpha": false,
+  "quality": 76,
+  "hash": "d1eede481244738a",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#6d4a2a",
+  "brightness": 0.31,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dahl2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 299528,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/dahl2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 201450,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/dahl2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 102528,
+    "quality": 70
+   }
+  ]
+ },
+ {
+  "id": "dahl3-topaz-standard-v2-4x",
+  "name": "Dahl 3",
+  "original": "Dahl3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80641825,
+  "alpha": false,
+  "quality": 82,
+  "hash": "2d027172a8ac8962",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#524634",
+  "brightness": 0.28,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dahl3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 302528,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/dahl3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 188382,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/dahl3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 100454,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "dali1-topaz-standard-v2-4x",
+  "name": "Dali 1",
+  "original": "Dali1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82694577,
+  "alpha": false,
+  "quality": 70,
+  "hash": "afb8224770149b14",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#aa9984",
+  "brightness": 0.61,
+  "suits": "licht thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dali1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 348502,
+    "quality": 70
+   },
+   {
+    "tag": "m",
+    "file": "img/dali1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 215178,
+    "quality": 70
+   },
+   {
+    "tag": "s",
+    "file": "img/dali1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 107100,
+    "quality": 70
+   }
+  ]
+ },
+ {
+  "id": "dali2-topaz-standard-v2-4x",
+  "name": "Dali 2",
+  "original": "Dali2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79630107,
+  "alpha": false,
+  "quality": 82,
+  "hash": "426c58acb93577e6",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#c5b8a6",
+  "brightness": 0.73,
+  "suits": "licht thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dali2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 286432,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/dali2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 173524,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/dali2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 83300,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "dali3-topaz-standard-v2-4x",
+  "name": "Dali 3",
+  "original": "Dali3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79877105,
+  "alpha": false,
+  "quality": 82,
+  "hash": "c54ad6c9fea277f3",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#c7b7a4",
+  "brightness": 0.73,
+  "suits": "licht thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dali3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 335804,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/dali3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 202294,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/dali3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 99362,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "dali4-topaz-standard-v2-4x",
+  "name": "Dali 4",
+  "original": "Dali4-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 78031952,
+  "alpha": false,
+  "quality": 82,
+  "hash": "2d0f0591e42e1592",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#9a9177",
+  "brightness": 0.57,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/dali4-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 149406,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/dali4-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 100564,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/dali4-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 58024,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "darwin1-topaz-standard-v2-4x",
+  "name": "Darwin 1",
+  "original": "Darwin1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 89036581,
+  "alpha": false,
+  "quality": 60,
+  "hash": "6b1e061c1c605908",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#756a47",
+  "brightness": 0.42,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/darwin1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 907812,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/darwin1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 542602,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/darwin1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 258610,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "davinci1-topaz-standard-v2-4x",
+  "name": "DaVinci 1",
+  "original": "DaVinci1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82408950,
+  "alpha": false,
+  "quality": 76,
+  "hash": "e4ca34b078cfd43d",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#86725c",
+  "brightness": 0.46,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/davinci1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 322646,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/davinci1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 209790,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/davinci1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 99698,
+    "quality": 70
+   }
+  ]
+ },
+ {
+  "id": "davinci2-topaz-standard-v2-4x",
+  "name": "DaVinci 2",
+  "original": "DaVinci2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81699219,
+  "alpha": false,
+  "quality": 76,
+  "hash": "49fbc56bd5dc240c",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#7b6855",
+  "brightness": 0.42,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/davinci2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 289520,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/davinci2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 189592,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/davinci2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 100984,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "davinci3-topaz-standard-v2-4x",
+  "name": "DaVinci 3",
+  "original": "DaVinci3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80975484,
+  "alpha": false,
+  "quality": 82,
+  "hash": "ab7ae4b712546a84",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#624e3b",
+  "brightness": 0.32,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/davinci3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 342774,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/davinci3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 221404,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/davinci3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 86872,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "einstein1-topaz-standard-v2-4x",
+  "name": "Einstein 1",
+  "original": "Einstein1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81884168,
+  "alpha": false,
+  "quality": 82,
+  "hash": "7acd4d96102720cd",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#474740",
+  "brightness": 0.28,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/einstein1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 292960,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/einstein1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 176360,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/einstein1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 86770,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "einstein2-topaz-standard-v2-4x",
+  "name": "Einstein 2",
+  "original": "Einstein2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81219968,
+  "alpha": false,
+  "quality": 82,
+  "hash": "861aed765f9ffee4",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#514e48",
+  "brightness": 0.31,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/einstein2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 286112,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/einstein2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 167740,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/einstein2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 79556,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "franklin1-topaz-standard-v2-4x",
+  "name": "Franklin 1",
+  "original": "Franklin1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80332584,
+  "alpha": false,
+  "quality": 82,
+  "hash": "7fa5741165c9ca93",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#73614d",
+  "brightness": 0.39,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/franklin1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 310360,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/franklin1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 208464,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/franklin1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 86416,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "gandhi1-topaz-standard-v2-4x",
+  "name": "Gandhi 1",
+  "original": "Gandhi1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 84239205,
+  "alpha": false,
+  "quality": 60,
+  "hash": "c345a5c6fe1715f0",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#81694c",
+  "brightness": 0.42,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/gandhi1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 423744,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/gandhi1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 273774,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/gandhi1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 138958,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "gandhi2-topaz-standard-v2-4x",
+  "name": "Gandhi 2",
+  "original": "Gandhi2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82265048,
+  "alpha": false,
+  "quality": 70,
+  "hash": "995dd295c4026d87",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#7f684f",
+  "brightness": 0.42,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/gandhi2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 358128,
+    "quality": 70
+   },
+   {
+    "tag": "m",
+    "file": "img/gandhi2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 215926,
+    "quality": 64
+   },
+   {
+    "tag": "s",
+    "file": "img/gandhi2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 106264,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "gandhi3-topaz-standard-v2-4x",
+  "name": "Gandhi 3",
+  "original": "Gandhi3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81386801,
+  "alpha": false,
+  "quality": 76,
+  "hash": "e807b6b416780c9d",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#8b7a60",
+  "brightness": 0.48,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/gandhi3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 301546,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/gandhi3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 198924,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/gandhi3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 107060,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "kafka1-topaz-standard-v2-4x",
+  "name": "Kafka 1",
+  "original": "Kafka1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80213942,
+  "alpha": false,
+  "quality": 82,
+  "hash": "0fa8890b7bda5075",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#46392c",
+  "brightness": 0.23,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/kafka1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 240554,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/kafka1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 161038,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/kafka1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 85750,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "kafka2-topaz-standard-v2-4x",
+  "name": "Kafka 2",
+  "original": "Kafka2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80453460,
+  "alpha": false,
+  "quality": 82,
+  "hash": "01ddea28f3ffab72",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#5b4b39",
+  "brightness": 0.3,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/kafka2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 278216,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/kafka2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 181534,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/kafka2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 97734,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "kafka3-topaz-standard-v2-4x",
+  "name": "Kafka 3",
+  "original": "Kafka3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79247135,
+  "alpha": false,
+  "quality": 82,
+  "hash": "0c7fd1a684b77e94",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#4b443b",
+  "brightness": 0.27,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/kafka3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 200918,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/kafka3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 130494,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/kafka3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 69712,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "kant1-topaz-standard-v2-4x",
+  "name": "Kant 1",
+  "original": "Kant1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 80806916,
+  "alpha": false,
+  "quality": 82,
+  "hash": "700d962acfb79a73",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#62574a",
+  "brightness": 0.35,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/kant1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 280236,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/kant1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 182074,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/kant1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 95774,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "marukami1-topaz-standard-v2-4x",
+  "name": "Marukami 1",
+  "original": "Marukami1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 81159133,
+  "alpha": false,
+  "quality": 76,
+  "hash": "d2053b1de21afeac",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#534c40",
+  "brightness": 0.3,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/marukami1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 283298,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/marukami1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 187894,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/marukami1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 101640,
+    "quality": 76
+   }
+  ]
+ },
+ {
+  "id": "monet1-topaz-standard-v2-4x",
+  "name": "Monet 1",
+  "original": "Monet1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 85813717,
+  "alpha": false,
+  "quality": 60,
+  "hash": "f54f77f69ad832c5",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#8c8669",
+  "brightness": 0.52,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/monet1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 570206,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/monet1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 354022,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/monet1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 174912,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "monet2-topaz-standard-v2-4x",
+  "name": "Monet 2",
+  "original": "Monet2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 85559749,
+  "alpha": false,
+  "quality": 60,
+  "hash": "bb724416c91f03f0",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#7f7d5f",
+  "brightness": 0.48,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/monet2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 541954,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/monet2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 326240,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/monet2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 160648,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "monet3-topaz-standard-v2-4x",
+  "name": "Monet 3",
+  "original": "Monet3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82670460,
+  "alpha": false,
+  "quality": 70,
+  "hash": "fc10321913c17605",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#979d84",
+  "brightness": 0.6,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/monet3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 377152,
+    "quality": 70
+   },
+   {
+    "tag": "m",
+    "file": "img/monet3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 220484,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/monet3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 123042,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "tesla1-topaz-standard-v2-4x",
+  "name": "Tesla 1",
+  "original": "Tesla1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79342834,
+  "alpha": false,
+  "quality": 82,
+  "hash": "d5bbbec8eb22b3ea",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#85725e",
+  "brightness": 0.46,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/tesla1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 267062,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/tesla1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 181816,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/tesla1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 103566,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "tesla2-topaz-standard-v2-4x",
+  "name": "Tesla 2",
+  "original": "Tesla2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 82486886,
+  "alpha": false,
+  "quality": 76,
+  "hash": "3fbb049a2d0f56b1",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#4f4138",
+  "brightness": 0.26,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/tesla2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 329812,
+    "quality": 76
+   },
+   {
+    "tag": "m",
+    "file": "img/tesla2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 219970,
+    "quality": 76
+   },
+   {
+    "tag": "s",
+    "file": "img/tesla2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 103574,
+    "quality": 70
+   }
+  ]
+ },
+ {
+  "id": "tesla3-topaz-standard-v2-4x",
+  "name": "Tesla 3",
+  "original": "Tesla3-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79932763,
+  "alpha": false,
+  "quality": 82,
+  "hash": "ae011c4fb2ff6c4a",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#584c43",
+  "brightness": 0.31,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/tesla3-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 267696,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/tesla3-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 183412,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/tesla3-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 106302,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "tesla4-topaz-standard-v2-4x",
+  "name": "Tesla 4",
+  "original": "Tesla4-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 79831426,
+  "alpha": false,
+  "quality": 82,
+  "hash": "b9e4003f5e5dfae9",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#363230",
+  "brightness": 0.2,
+  "suits": "donker thema",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/tesla4-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 278642,
+    "quality": 82
+   },
+   {
+    "tag": "m",
+    "file": "img/tesla4-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 185774,
+    "quality": 82
+   },
+   {
+    "tag": "s",
+    "file": "img/tesla4-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 102800,
+    "quality": 82
+   }
+  ]
+ },
+ {
+  "id": "vangogh1-topaz-standard-v2-4x",
+  "name": "vanGogh 1",
+  "original": "vanGogh1-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 84608344,
+  "alpha": false,
+  "quality": 60,
+  "hash": "55cfe9c288e5103f",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#8e7756",
+  "brightness": 0.48,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/vangogh1-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 490608,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/vangogh1-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 322586,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/vangogh1-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 175222,
+    "quality": 60
+   }
+  ]
+ },
+ {
+  "id": "vangogh2-topaz-standard-v2-4x",
+  "name": "vanGogh 2",
+  "original": "vanGogh2-topaz-standard v2-4x.png",
+  "origW": 2680,
+  "origH": 6016,
+  "origBytes": 84787186,
+  "alpha": false,
+  "quality": 60,
+  "hash": "5cd75a56a50825ff",
+  "settings": "2-1440x3200-350-82-60",
+  "avg": "#8e7f66",
+  "brightness": 0.5,
+  "suits": "beide, met laag",
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/vangogh2-topaz-standard-v2-4x-1440.webp",
+    "w": 1440,
+    "h": 3232,
+    "bytes": 453760,
+    "quality": 60
+   },
+   {
+    "tag": "m",
+    "file": "img/vangogh2-topaz-standard-v2-4x-1080.webp",
+    "w": 1080,
+    "h": 2424,
+    "bytes": 294028,
+    "quality": 60
+   },
+   {
+    "tag": "s",
+    "file": "img/vangogh2-topaz-standard-v2-4x-720.webp",
+    "w": 720,
+    "h": 1616,
+    "bytes": 157570,
+    "quality": 60
+   }
+  ]
  },
  {
   "id": "transparant",
@@ -63,6 +1669,40 @@
     "w": 720,
     "h": 1600,
     "bytes": 61740
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "testkaart",
+  "name": "Testkaart (uitsnede)",
+  "original": "testkaart.png",
+  "origW": 1440,
+  "origH": 3200,
+  "origBytes": 91449,
+  "alpha": false,
+  "quality": 80,
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/testkaart-1440.webp",
+    "w": 1440,
+    "h": 3200,
+    "bytes": 62438
+   },
+   {
+    "tag": "m",
+    "file": "img/testkaart-1080.webp",
+    "w": 1080,
+    "h": 2400,
+    "bytes": 49074
+   },
+   {
+    "tag": "s",
+    "file": "img/testkaart-720.webp",
+    "w": 720,
+    "h": 1600,
+    "bytes": 30592
    }
   ],
   "builtin": true
