@@ -34,10 +34,12 @@ export function WarningSign({ size }: { size: number }) {
 
 /* ---------------- exporteren / importeren ---------------- */
 
-function fileName(): string {
-  const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
-  return `crosshabit-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
+/** Briefing 9: versleuteld = .crosshabit, anders .json; de personenexport heet crosshabit-personen-…. */
+export function exportFileName(scope: 'full' | 'persons' = 'full', encrypted: boolean = false, d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `crosshabit${scope === 'persons' ? '-personen' : ''}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}${encrypted ? '.crosshabit' : '.json'}`
 }
+function fileName(): string { return exportFileName() }
 /** Tekst als bestand downloaden (Blob + <a download>). true = gelukt. */
 export function downloadText(text: string, name: string = fileName()): boolean {
   try {
@@ -49,12 +51,6 @@ export function downloadText(text: string, name: string = fileName()): boolean {
     return true
   } catch { return false }
 }
-/** Export (versleuteld of niet: [text]) als bestand downloaden, hetzelfde formaat als de Android-app. true = gelukt. */
-export function downloadExport(text: string): boolean {
-  const ok = downloadText(text)
-  Ui.fb = ok ? tr('export_saved') : tr('saving_failed')
-  return ok
-}
 
 /**
  * Export delen via het deelmenu van het toestel (bijv. Signal, mail, Drive), als bestand: eerst .json; mag dat niet (Chrome op
@@ -62,21 +58,24 @@ export function downloadExport(text: string): boolean {
  * (Firefox op Android, Firefox op de computer), dan gaat de export naar het klembord, met een korte bevestiging. Annuleren = niets.
  * Het klembord wordt direct in de tik gevuld (geen await ervoor), anders weigert Firefox het.
  */
-export async function shareExport(text: string): Promise<boolean> {
-  const name = fileName()
+export async function shareExport(text: string, name: string = fileName()): Promise<'shared' | 'copied' | null> {
   const n = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
   // zonder canShare weten we niet of bestanden mogen: dan niet gokken (Firefox op Android deed dan niets)
   const can = (d: ShareData) => { try { return typeof navigator.share === 'function' && typeof n.canShare === 'function' && n.canShare(d) } catch { return false } }
   const files = (type: string, nm: string): ShareData | null => { try { return { files: [new File([text], nm, { type })], title: nm } } catch { return null } }
-  const data = [files('application/json', name), files('text/plain', name.replace(/\.json$/, '.txt'))].find((d): d is ShareData => d != null && can(d))
-  if (!data) { return copyExport(text) }
-  try { await navigator.share(data); return true }
-  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed'); return false }
+  const txt = name.replace(/\.(json|crosshabit)$/, '.txt')
+  const opts = name.endsWith('.crosshabit')
+    ? [files('application/octet-stream', name), files('text/plain', txt)]
+    : [files('application/json', name), files('text/plain', txt)]
+  const data = opts.find((d): d is ShareData => d != null && can(d))
+  if (!data) { return copyExport(text) ? 'copied' : null }
+  try { await navigator.share(data); return 'shared' }
+  catch (e) { if ((e as { name?: string })?.name !== 'AbortError') Ui.fb = webText('share_failed'); return null }
 }
 
 /** Export naar het klembord (Clipboard API, anders de oude manier met een verborgen tekstvak). */
 function copyExport(text: string): boolean {
-  const ok = () => { Ui.fb = webText('share_copied') }
+  const ok = () => { Ui.say(webText('share_copied') + ' ' + tr('export_backup_reminder'), 7000) }
   const old = (): boolean => {
     try {
       const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'
@@ -119,7 +118,7 @@ export async function saveCalendar(): Promise<boolean> {
 /** Bestand kiezen en als tekst lezen. */
 export function pickTextFile(onText: (text: string | null) => void): void {
   const input = document.createElement('input')
-  input.type = 'file'; input.accept = 'application/json,text/plain,application/octet-stream,.json,.txt'; input.style.display = 'none'
+  input.type = 'file'; input.accept = 'application/json,text/plain,application/octet-stream,.json,.txt,.crosshabit'; input.style.display = 'none'
   input.addEventListener('change', () => {
     const f = input.files?.[0]; input.remove()
     if (!f) return

@@ -15,15 +15,29 @@ export const PERSONS_VERSIE = 1
 
 export interface SharedHabit { name: string; time: string | null; days: number[]; goal: string | null }
 export interface SharedPerson { name: string; emoji: string; about: string; lines: { time: string; text: string }[]; habits: SharedHabit[]; key?: string | null }
-export interface PersonsFile { app: 'habit-tracker'; soort: 'personen'; versie: 1; geexporteerd: string; persons: SharedPerson[] }
+/**
+ * Briefing 9: `type` = "persons" (zelfde kop als de versleutelde envelop) en `habits` = eigen habits die aan een standaardpersoon
+ * hangen, als losse habits zonder persoon. Beide ontbreken in bestanden van vóór 5.10; die importeren zoals altijd.
+ */
+export interface PersonsFile { app: 'habit-tracker'; soort: 'personen'; versie: 1; type?: 'persons'; geexporteerd: string; persons: SharedPerson[]; habits?: SharedHabit[] }
 
 /** Eigen personen: zonder standaardsleutel. */
 export function ownPersons(db: Db): Person[] { return db.persons.filter(p => p.key == null) }
 
-/** Telling voor de kaart: eigen personen en hun habits. */
+/** Briefing 9: eigen habits (zonder standaardsleutel) die aan een standaardpersoon hangen; ze gaan mee als losse habits. */
+export function looseHabits(db: Db): Habit[] {
+  const out: Habit[] = []; const seen = new Set<string>()
+  for (const p of db.persons) {
+    if (p.key == null) continue
+    for (const id of p.habitIds) { const h = db.habit(id); if (h != null && h.key == null && !seen.has(h.id)) { seen.add(h.id); out.push(h) } }
+  }
+  return out
+}
+
+/** Telling voor de kaart en de kop: eigen personen, hun habits en de losse habits. */
 export function ownCounts(db: Db): { persons: number; habits: number } {
   const own = ownPersons(db)
-  return { persons: own.length, habits: own.reduce((n, p) => n + p.habitIds.filter(id => db.habit(id) != null).length, 0) }
+  return { persons: own.length, habits: own.reduce((n, p) => n + p.habitIds.filter(id => db.habit(id) != null).length, 0) + looseHabits(db).length }
 }
 
 function sharedHabit(h: Habit, lang: string): SharedHabit {
@@ -34,13 +48,14 @@ function sharedHabit(h: Habit, lang: string): SharedHabit {
 export function exportPersons(db: Db, now: Date = new Date()): PersonsFile {
   const lang = db.lang
   return {
-    app: 'habit-tracker', soort: 'personen', versie: 1,
+    app: 'habit-tracker', soort: 'personen', versie: 1, type: 'persons',
     geexporteerd: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
     persons: ownPersons(db).map(p => ({
       name: p.name(lang), emoji: p.emoji(), about: p.about(lang),
       lines: p.lines(lang).map(l => ({ time: l.time, text: l.text })),
       habits: p.habitIds.map(id => db.habit(id)).filter((h): h is Habit => h != null).map(h => sharedHabit(h, lang)),
     })),
+    habits: looseHabits(db).map(h => sharedHabit(h, lang)),
   }
 }
 export function exportPersonsText(db: Db, now: Date = new Date()): string { return JSON.stringify(exportPersons(db, now), null, 2) }
@@ -83,29 +98,38 @@ export function parsePersonsFile(text: string): ParseResult {
         if (tx.trim() !== '') lines.push({ time: t, text: tx.trim() })
       }
     }
-    const habits: SharedHabit[] = []
-    if (p.habits != null) {
-      if (!Array.isArray(p.habits)) return { ok: false, error: 'bad_file' }
-      for (const hx of (p.habits as unknown[]).slice(0, MAX_HABITS)) {
-        if (hx == null || typeof hx !== 'object') return { ok: false, error: 'bad_file' }
-        const h = hx as Record<string, unknown>
-        const hn = str(h.name, 80)?.trim() ?? ''
-        if (hn === '') return { ok: false, error: 'bad_file' }
-        const time = h.time == null ? null : str(h.time, 6)
-        if (time != null && !validHm(time)) return { ok: false, error: 'bad_file' }
-        if (h.time != null && time == null) return { ok: false, error: 'bad_file' }
-        const days = h.days == null ? [] : Array.isArray(h.days) ? (h.days as unknown[]) : null
-        if (days == null || !days.every(d => typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 7)) return { ok: false, error: 'bad_file' }
-        const goal = h.goal == null ? null : str(h.goal)
-        habits.push({ name: hn, time, days: [...new Set(days as number[])].sort((a, b) => a - b), goal: goal != null && goal.trim() !== '' ? goal.trim() : null })
-      }
-    }
+    const habits = parseHabits(p.habits)
+    if (habits == null) return { ok: false, error: 'bad_file' }
     persons.push({ name, emoji: str(p.emoji, 16) ?? '', about: (str(p.about) ?? '').trim(), lines, habits, key: str(p.key, 80) })
   }
-  return { ok: true, file: { app: 'habit-tracker', soort: 'personen', versie: 1, geexporteerd: str(r.geexporteerd, 40) ?? '', persons } }
+  if (r.type != null && r.type !== 'persons') return { ok: false, error: 'bad_file' }
+  const loose = parseHabits(r.habits)
+  if (loose == null) return { ok: false, error: 'bad_file' }
+  return { ok: true, file: { app: 'habit-tracker', soort: 'personen', versie: 1, type: 'persons', geexporteerd: str(r.geexporteerd, 40) ?? '', persons, habits: loose } }
 }
 
-export interface ImportPlan { fresh: SharedPerson[]; skipped: SharedPerson[] }
+/** Lijst habits uit het bestand; null = ongeldig. */
+function parseHabits(v: unknown): SharedHabit[] | null {
+  const habits: SharedHabit[] = []
+  if (v == null) return habits
+  if (!Array.isArray(v)) return null
+  for (const hx of (v as unknown[]).slice(0, MAX_HABITS)) {
+    if (hx == null || typeof hx !== 'object') return null
+    const h = hx as Record<string, unknown>
+    const hn = str(h.name, 80)?.trim() ?? ''
+    if (hn === '') return null
+    const time = h.time == null ? null : str(h.time, 6)
+    if (time != null && !validHm(time)) return null
+    if (h.time != null && time == null) return null
+    const days = h.days == null ? [] : Array.isArray(h.days) ? (h.days as unknown[]) : null
+    if (days == null || !days.every(d => typeof d === 'number' && Number.isInteger(d) && d >= 1 && d <= 7)) return null
+    const goal = h.goal == null ? null : str(h.goal)
+    habits.push({ name: hn, time, days: [...new Set(days as number[])].sort((a, b) => a - b), goal: goal != null && goal.trim() !== '' ? goal.trim() : null })
+  }
+  return habits
+}
+
+export interface ImportPlan { fresh: SharedPerson[]; skipped: SharedPerson[]; loose: SharedHabit[] }
 
 /**
  * Wat een import zou doen, zonder iets te veranderen: een persoon wordt overgeslagen als er al een persoon is met dezelfde
@@ -120,16 +144,21 @@ export function planImport(db: Db, file: PersonsFile): ImportPlan {
     if (names.has(n) || (p.key != null && keys.has(p.key))) { skipped.push(p); continue }
     names.add(n); fresh.push(p)
   }
-  return { fresh, skipped }
+  // losse habits: alleen nieuw als de naam nog niet in de bibliotheek staat (bestaande habits worden nooit overschreven)
+  const lib = new Set(db.library().map(h => habitNameKey(h.name(db.lang))))
+  const loose: SharedHabit[] = []
+  for (const h of file.habits ?? []) { const k = habitNameKey(h.name); if (!lib.has(k)) { lib.add(k); loose.push(h) } }
+  return { fresh, skipped, loose }
 }
 
 /**
- * Voert de import uit: alleen toevoegen. Een nieuwe persoon komt achteraan. Een habit met een naam die al in de bibliotheek
+ * Voert de import uit: alleen toevoegen. Losse habits (briefing 9) komen in Inspiratie, bovenaan Zonder map. Een nieuwe persoon komt achteraan. Een habit met een naam die al in de bibliotheek
  * staat, wordt gekoppeld (eigen kopie bij de persoon, de bibliotheekhabit blijft ongewijzigd); anders wordt het een nieuwe
  * habit van die persoon (niet in Habits). Geeft het aantal toegevoegde personen terug (0 = niets veranderd).
  */
 export function applyImport(db: Db, file: PersonsFile): number {
-  const { fresh } = planImport(db, file)
+  const { fresh, loose } = planImport(db, file)
+  for (const sh of loose) { const h = db.createInInspiration(sh.name, sh.time, new Set(sh.days), null); h.goal = sh.goal }
   for (const sp of fresh) {
     const p = new Person(newId('p'), {
       customName: sp.name, customAbout: sp.about !== '' ? sp.about : null,
@@ -147,5 +176,5 @@ export function applyImport(db: Db, file: PersonsFile): number {
       db.habits.push(h); p.habitIds.push(h.id)
     }
   }
-  return fresh.length
+  return fresh.length + loose.length
 }

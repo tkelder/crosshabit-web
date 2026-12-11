@@ -10,12 +10,12 @@ import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
 import { Btn, SwitchLine, SwipeCard, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
   SUN, MOON, MONITOR, MORE, CHEVRON_DOWN, Feedback } from '../ui'
-import { WEB_VERSION, webText, lastCalendar, saveCalendar, downloadText, pickTextFile, dayFontScale } from './settings-parts'
+import { WEB_VERSION, webText, lastCalendar, saveCalendar, dayFontScale } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
 import { today } from '../core/dates'
 import { CLEAN_CHOICES, DEFAULT_CHOICE, cleanStats, runCleanup, type CleanChoice, type CleanKind } from '../core/cleanup'
-import { applyImport, exportPersonsText, ownCounts, parsePersonsFile, planImport, type PersonsFile } from '../core/persons-share'
+import { applyImport, ownCounts, planImport, type PersonsFile } from '../core/persons-share'
 import type { ComponentChildren } from 'preact'
 
 export function SettingsScreen() {
@@ -288,7 +288,7 @@ function DataCard() {
     <SCard title={tr('export_import')} text={tr('includes_habits_categories_people_daily_rhythms')}>
       <div class="flow">
         <Btn text={tr('export')} testId="exporteren" onClick={() => startExport('download')} />
-        <Btn text={tr('import')} testId="importeren" onClick={startImport} />
+        <Btn text={tr('import')} testId="importeren" onClick={() => startImport('full')} />
         <Btn text={webText('share')} testId="delen" onClick={() => startExport('share')} />
       </div>
       <p class="scard-text" data-testid="laatste-export" style={{ margin: '10px 0 0' }}>{when != null ? tr('last_export_0', when) : tr('last_export_never')}</p>
@@ -297,23 +297,13 @@ function DataCard() {
   )
 }
 
-/* ---------------- 7b: Personen delen ---------------- */
-
-function personsFileName(): string {
-  const d = new Date(); const p = (n: number) => String(n).padStart(2, '0')
-  return `crosshabit-personen-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`
-}
+/* ---------------- 7b: Personen delen (briefing 9: dezelfde export- en importflow als Gegevensbeheer) ---------------- */
 
 function PersonsCard() {
   const db = AppStore.db; const c = ownCounts(db)
   const [file, setFile] = useState<PersonsFile | null>(null)
-  const exportNow = () => { Ui.fb = downloadText(exportPersonsText(AppStore.dbRaw), personsFileName()) ? tr('export_saved') : tr('saving_failed') }
-  const importNow = () => pickTextFile(text => {
-    if (text == null) { Ui.fb = tr('persons_bad_file'); return }
-    const r = parsePersonsFile(text)
-    if (!r.ok) { Ui.fb = tr(r.error === 'not_persons' ? 'persons_not_file' : 'persons_bad_file'); return }
-    setFile(r.file)
-  })
+  const exportNow = () => startExport('download', 'persons')
+  const importNow = () => startImport('persons', setFile)
   return (
     <SCard title={tr('persons_title')} text={tr('persons_share_intro')} testId="personen-delen">
       <p class="scard-text" style={{ color: 'var(--ink)', fontWeight: 600 }} data-testid="personen-telling">{trn('own_persons_n', c.persons) + ' · ' + trn('n_habits', c.habits)}</p>
@@ -327,7 +317,7 @@ function PersonsCard() {
 
 /** Overzicht vooraf (Nieuw en Overgeslagen); er verandert niets vóór "Importeer {n}". */
 function PersonsImportSheet({ file, onClose }: { file: PersonsFile; onClose: () => void }) {
-  const plan = planImport(AppStore.db, file); const n = plan.fresh.length, m = plan.skipped.length
+  const plan = planImport(AppStore.db, file); const n = plan.fresh.length + plan.loose.length, m = plan.skipped.length
   const go = () => {
     if (n === 0) return
     const added = applyImport(AppStore.dbRaw, file); onClose()
@@ -340,9 +330,10 @@ function PersonsImportSheet({ file, onClose }: { file: PersonsFile; onClose: () 
   return (
     <BottomSheet onClose={onClose} label={tr('persons_import')} testId="personen-import">
       <h2 class="sheet-title">{tr('persons_import')}</h2>
-      <p class="sheet-sub" data-testid="personen-import-overzicht">{tr('persons_summary', trn('persons_new_n', n), trn('persons_skipped_n', m))}</p>
+      <p class="sheet-sub" data-testid="personen-import-overzicht">{tr('persons_summary', trn('persons_new_n', plan.fresh.length), trn('persons_skipped_n', m)) + (plan.loose.length > 0 ? ' · ' + trn('n_habits', plan.loose.length) : '')}</p>
       {list(tr('persons_new_label'), plan.fresh.map(p => p.name), 'personen-nieuw')}
       {list(tr('persons_skipped_label'), plan.skipped.map(p => p.name), 'personen-overgeslagen')}
+      {list(tr('persons_loose_label'), plan.loose.map(h => h.name), 'personen-losse-habits')}
       {n === 0 && <p class="sheet-sub" data-testid="personen-niets">{tr('persons_nothing_new')}</p>}
       <div class="sheet-row2">
         <button type="button" class="btn" onClick={onClose}>{tr('cancel_short')}</button>
