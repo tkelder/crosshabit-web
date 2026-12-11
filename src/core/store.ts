@@ -7,7 +7,7 @@
 import { HM_RE, KEY_RE, validHm } from './dates'
 import { LANGS } from './i18n'
 import { STD_FOLDERS, stdHabit, stdPerson } from './content'
-import {
+import { DONE_ORDER_DAYS,
   ALL_DAYS, Archived, Category, Check, Db, DayFonts, Folder, Habit, Line, MONTH_SORTS, NEW_FOLDER, PASTELS, Person, SORTS, TASK_MAX, Task,
   createdFromId, newId, normTimes,
 } from './model'
@@ -57,6 +57,8 @@ function isObj(v: unknown): v is JObj { return typeof v === 'object' && v !== nu
 function has(o: JObj, k: string): boolean { return Object.prototype.hasOwnProperty.call(o, k) }
 function isNull(o: JObj, k: string): boolean { return !has(o, k) || o[k] === null }
 /** org.json optString: ontbreekt = standaardwaarde; anders de tekst (ook van getallen en booleans). */
+/** Briefing 13: afrondingen die een taak zonder 'completions' krijgt (zie Task). */
+function defaultCompletions(t: Task): string[] { return t.done ? [t.doneOn ?? t.day].filter(x => x !== '') : [] }
 function toStr(v: unknown, def = ''): string { return v === undefined ? def : v === null ? 'null' : typeof v === 'string' ? v : typeof v === 'object' ? JSON.stringify(v) : String(v) }
 function optString(o: JObj, k: string, def = ''): string { return has(o, k) ? toStr(o[k], def) : def }
 /** Niet-lege tekst of null (Json.str in Kotlin). */
@@ -121,7 +123,12 @@ export const Json = {
       // 4.0: taken (actief en archief) in één lijst; de volgorde is de volgorde van de actieve taken
       // 5.8: dueTime en doneOn alleen als ze gezet zijn (oudere versies negeren onbekende sleutels)
       tasks: d.tasks.map(t => ({ id: t.id, text: t.text, done: t.done, status: t.status, day: t.day, seq: t.seq,
-        ...(t.dueTime != null ? { dueTime: t.dueTime } : {}), ...(t.doneOn != null ? { doneOn: t.doneOn } : {}) })),
+        ...(t.dueTime != null ? { dueTime: t.dueTime } : {}), ...(t.doneOn != null ? { doneOn: t.doneOn } : {}),
+        // briefing 13: alle afrondingen per dag, alleen als ze afwijken van wat uit done/doneOn/day volgt (dan blijft een oude
+        // export ongewijzigd en negeren oudere versies de sleutel)
+        ...(t.completions.join() !== defaultCompletions(t).join() ? { completions: [...t.completions] } : {}) })),
+      // briefing 11: volgorde in Gedaan per dag (alleen als er een is)
+      ...(d.doneOrder.size > 0 ? { doneOrder: Object.fromEntries([...d.doneOrder].map(([k, v]) => [k, [...v]])) } : {}),
     }
   },
 
@@ -211,8 +218,10 @@ export const Json = {
       const text = d.cleanTask(optString(t, 'text')).substring(0, TASK_MAX); if (text.length === 0) continue
       const day = str(t, 'day'); if (day == null || !KEY_RE.test(day)) continue
       const due = str(t, 'dueTime'); const doneOn = str(t, 'doneOn'); const done = optBoolean(t, 'done')
+      const comp = optArray(t, 'completions')
+      const completions = comp == null ? null : comp.map(x => toStr(x)).filter(x => KEY_RE.test(x)).slice(0, 5000)
       d.tasks.push(new Task(id, text, done, optString(t, 'status') === 'archived' ? 'archived' : 'active', day, optLong(t, 'seq'),
-        due != null && validHm(due) ? due : null, done && doneOn != null && KEY_RE.test(doneOn) ? doneOn : null))
+        due != null && validHm(due) ? due : null, done && doneOn != null && KEY_RE.test(doneOn) ? doneOn : null, completions))
     }
     const m = optObject(o, 'dayTimes')
     if (m) for (const k of Object.keys(m)) {
@@ -220,6 +229,12 @@ export const Json = {
       if (validHm(v) && parts.length === 3 && KEY_RE.test(parts[0]) && HM_RE.test(parts[2]) && d.habit(parts[1]) != null) d.dayTimes.set(k, v)
     }
     d.settings.taskSeq = Math.max(d.settings.taskSeq, ...d.tasks.map(t => t.seq), 0)
+    // briefing 11: volgorde in Gedaan per dag
+    const order = optObject(o, 'doneOrder')
+    if (order) for (const k of Object.keys(order).filter(k => KEY_RE.test(k)).sort().slice(-DONE_ORDER_DAYS)) {
+      const list = (optArray(order, k) ?? []).map(x => toStr(x)).filter(x => /^(h:[^|]{1,80}\|(\d{2}:\d{2})?|t:.{1,80})$/.test(x)).slice(0, 500)
+      if (list.length > 0) d.doneOrder.set(k, [...new Set(list)])
+    }
     // habits met een persoon als bron worden koppelingen (oude exports)
     d.habits.forEach(h => { if (h.source.startsWith('person:')) { const p = d.person(h.source.substring('person:'.length)); if (p && !p.habitIds.includes(h.id)) p.habitIds.push(h.id) } })
     return d

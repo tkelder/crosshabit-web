@@ -52,6 +52,11 @@ export function surnameKey(name: string): string {
 export const SORTS = ['az', 'za', 'new', 'old', 'manual']
 /** 5.4: sorteerkeuzes in Maand: eerst "op kleur", dan dezelfde als in de andere tabbladen. */
 export const MONTH_SORTS = ['color', ...SORTS]
+/** Briefing 11: zo veel dagen volgorde van Gedaan bewaren. */
+export const DONE_ORDER_DAYS = 62
+const HM_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+/** Sleutel van een afgevinkte habit in de volgorde van Gedaan. */
+export function doneKeyHabit(habitId: string, time: string | null): string { return `h:${habitId}|${time ?? ''}` }
 export const BLOCKS = ['timed', 'untimed', 'tasks', 'done']     // 5.8: 'done' = Gedaan, standaard onderaan
 /** 4.3/5.6: pastelkleuren voor mappen (hex, zonder #), 19 tinten in regenboogvolgorde. */
 export const PASTELS = ['F8D0C8', 'FADCC6', 'EBD8C8', 'F3E3C3', 'F7EBB5', 'E3E7CC', 'E6F0B8', 'DCEBC5', 'D3ECD9', 'C6E5DA',
@@ -346,10 +351,14 @@ export const DayFonts = {
 export class Task {
   readonly id: string; text: string; done: boolean; status: string; day: string; seq: number
   dueTime: string | null; doneOn: string | null
+  /** Briefing 13: elke afronding als datum (oplopend, uniek), zoals afvinkingen bij habits. Terugzetten voegt er een toe. */
+  completions: string[]
   constructor(id: string, text: string, done: boolean = false, status: string = 'active', day: string = '', seq: number = 0,
-    dueTime: string | null = null, doneOn: string | null = null) {
+    dueTime: string | null = null, doneOn: string | null = null, completions: string[] | null = null) {
     this.id = id; this.text = text; this.done = done; this.status = status; this.day = day; this.seq = seq
     this.dueTime = dueTime; this.doneOn = doneOn
+    // oude taken (vóór briefing 13): één afronding op de afrondingsdag, of (zonder doneOn) op de geplande dag
+    this.completions = completions != null ? [...new Set(completions)].sort() : done ? [doneOn ?? day].filter(x => x !== '') : []
   }
   get active(): boolean { return this.status === 'active' }
   /** Dag die telt bij opschonen: de afrondingsdag, of (oude taken zonder) de geplande dag. */
@@ -418,6 +427,11 @@ export class Db {
   dayTimes: Map<string, string> = new Map()
   /** 5.6.1: verwijderde habits met afvinkgeschiedenis (nieuwste eerst). */
   archive: Archived[] = []
+  /**
+   * Briefing 11: volgorde in Gedaan per dag: datum -> sleutels ("h:habitId|tijd" of "t:taakId"), bovenaan eerst. Een nieuwe afvinking
+   * komt bovenaan; slepen binnen Gedaan verandert de volgorde. Alleen de laatste [DONE_ORDER_DAYS] dagen worden bewaard.
+   */
+  doneOrder: Map<string, string[]> = new Map()
 
   folder(id: string | null | undefined): Folder | undefined { return this.folders.find(f => f.id === id) }
   get lang(): string { return this.settings.lang }
@@ -757,7 +771,38 @@ export class Db {
   /** Afvinken of terugdraaien (alleen actieve taken). [today]: de afrondingsdag. Geeft de nieuwe stand terug. */
   toggleTask(id: string, today: string = todayKey()): boolean {
     const t = this.task(id); if (!t || !t.active) return false
-    t.done = !t.done; t.doneOn = t.done ? today : null; return t.done
+    t.done = !t.done; t.doneOn = t.done ? today : null
+    // briefing 13: afronden voegt een afronding voor vandaag toe; terugdraaien haalt alleen die van vandaag weg
+    if (t.done) { if (!t.completions.includes(today)) t.completions = [...t.completions, today].sort() }
+    else t.completions = t.completions.filter(d => d !== today)
+    this.noteDone(today, 't:' + t.id, t.done)
+    return t.done
+  }
+  /** Briefing 11/13: to-do's met een afronding op [date] (ook gearchiveerde en teruggezette). */
+  completedOn(date: string): Task[] { return this.tasks.filter(t => t.completions.includes(date)) }
+  /**
+   * Briefing 13: archief = alle afrondingen (één regel per afronding, nieuwste eerst) en, zoals voorheen, gearchiveerde to-do's die
+   * nooit zijn afgerond (date = null; die zet je terug naar vandaag).
+   */
+  taskArchive(): { task: Task; date: string | null }[] {
+    const rows: { task: Task; date: string | null; at: string }[] = []
+    for (const t of this.tasks) {
+      for (const d of t.completions) rows.push({ task: t, date: d, at: d })
+      if (!t.active && t.completions.length === 0) rows.push({ task: t, date: null, at: t.day })
+    }
+    return rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.task.seq - a.task.seq)).map(({ task, date }) => ({ task, date }))
+  }
+  /**
+   * Briefing 13: afronding terugzetten naar [date] (vandaag of eerder). Verwijdert niets; de to-do wordt niet weer open.
+   * 'ok', 'already' (al afgerond op die dag), 'future' of 'missing'.
+   */
+  addCompletion(id: string, date: string, today: string = todayKey()): 'ok' | 'already' | 'future' | 'missing' {
+    const t = this.task(id); if (!t) return 'missing'
+    if (!HM_DATE_RE.test(date) || date > today) return 'future'
+    if (t.completions.includes(date)) return 'already'
+    t.completions = [...t.completions, date].sort()
+    this.noteDone(date, 't:' + t.id, true)
+    return 'ok'
   }
   /** Actieve taak naar plek [to] (index binnen de taken zonder tijd van dezelfde dag). */
   moveTask(id: string, to: number): void {
@@ -830,10 +875,44 @@ export class Db {
   /** Afvinken of terugdraaien, per tijdstip. Wijzigt nooit de habit zelf. */
   toggleCheck(habitId: string, date: string, time: string | null | undefined = this.habit(habitId)?.time): boolean {
     const k = checkKey(date, habitId, time)
-    if (this.checks.delete(k)) return false
+    if (this.checks.delete(k)) { this.noteDone(date, doneKeyHabit(habitId, time ?? null), false); return false }
     const h = this.habit(habitId); if (!h) return false
     this.checks.set(k, new Check(habitId, date, h.name(this.lang), h.categoryId, this.categoryName(h.categoryId), time ?? null))
+    this.noteDone(date, doneKeyHabit(habitId, time ?? null), true)
     return true
+  }
+
+  /* ---------------- briefing 11: volgorde en plek van Gedaan ---------------- */
+
+  /** Afgevinkt ([on]): bovenaan de volgorde van [date]; uitgevinkt: eruit. */
+  noteDone(date: string, key: string, on: boolean): void {
+    const list = (this.doneOrder.get(date) ?? []).filter(k => k !== key)
+    if (on) list.unshift(key)
+    if (list.length > 0) this.doneOrder.set(date, list); else this.doneOrder.delete(date)
+    if (this.doneOrder.size > DONE_ORDER_DAYS) {
+      const old = [...this.doneOrder.keys()].sort().slice(0, this.doneOrder.size - DONE_ORDER_DAYS)
+      for (const d of old) this.doneOrder.delete(d)
+    }
+  }
+  /** Plek in de volgorde van [date] (kleiner = hoger); niet bekend = onderaan. */
+  doneRank(date: string, key: string): number {
+    const i = this.doneOrder.get(date)?.indexOf(key) ?? -1
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  /**
+   * Slepen binnen Gedaan: [keys] is de nieuwe volgorde van één soort (habits of to-do's). De andere soort houdt haar volgorde;
+   * onbekende sleutels komen er gewoon bij.
+   */
+  setDoneOrder(date: string, keys: string[]): void {
+    const set = new Set(keys); const rest = (this.doneOrder.get(date) ?? []).filter(k => !set.has(k))
+    const list = [...keys, ...rest]
+    if (list.length > 0) this.doneOrder.set(date, list); else this.doneOrder.delete(date)
+  }
+  /** Plek van de groep Gedaan: 0 = bovenaan, 3 = onderaan (de index in settings.blocks). */
+  get donePosition(): number { return Math.max(0, this.settings.blocks.indexOf('done')) }
+  setDonePosition(pos: number): void {
+    const others = this.settings.blocks.filter(b => b !== 'done')
+    others.splice(coerceIn(pos, 0, others.length), 0, 'done'); this.setBlocks(others)
   }
 
   /* ---------------- categorieën ---------------- */

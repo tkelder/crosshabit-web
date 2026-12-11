@@ -11,7 +11,7 @@ import type { Task } from '../core/model'
 import { tr } from '../core/i18n'
 import { today, Days } from '../core/dates'
 import { taskProblemText } from '../core/labels'
-import { ARCHIVE, Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TimeField, TRASH, UNARCHIVE, dayFontFamily, pickDate } from '../ui'
+import { ARCHIVE, BottomSheet, Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TimeField, TRASH, UNARCHIVE, dayFontFamily, pickDate } from '../ui'
 import type { DragHandle } from '../ui'
 import { CheckCard, useTodayCss } from './today-card'
 
@@ -50,22 +50,88 @@ export function TasksSection({ tasks, date, headerHandle, headerExtra, row }: {
         ))
       ))}
       {open && edit === 'new' && <TaskEditor key="new" task={null} date={date} />}
+      {/* briefing 13: het archief staat onder To-do's, ook als het nog leeg is */}
       {open && date === now && <Archive now={now} />}
     </>
   )
 }
 
-/** Archief: kop met alleen een icoon (de schermlezer zegt de naam) en het aantal; standaard dicht, nieuwste bovenaan. */
+/**
+ * Archief: kop met alleen een icoon (de schermlezer zegt de naam) en het aantal; standaard dicht, nieuwste bovenaan.
+ * Briefing 13: één regel per afronding (naam en datum) met "Terugzetten"; gearchiveerde to-do's die nooit zijn afgerond staan er
+ * zoals voorheen (met het icoon om ze terug te zetten naar vandaag).
+ */
 function Archive({ now }: { now: string }) {
-  const db = AppStore.db; const archived = db.archivedTasks()
-  if (archived.length === 0) return null
+  const db = AppStore.db; const rows = db.taskArchive()
   const aOpen = db.settings.archiveOpen
+  const [restoring, setRestoring] = useState<{ task: Task; date: string } | null>(null)
   return (
     <>
-      <FoldHeader title={tr('tasks_archive')} badge={`${archived.length}`} open={aOpen} icon={ARCHIVE} style={{ paddingTop: 8 }}
+      <FoldHeader title={tr('tasks_archive')} badge={`${rows.length}`} open={aOpen} icon={ARCHIVE} style={{ paddingTop: 8 }}
         onToggle={() => { db.settings.archiveOpen = !aOpen; Ui.commit() }} />
-      {aOpen && archived.map(t => <ArchivedRow key={'a:' + t.id} task={t} now={now} />)}
+      {aOpen && rows.length === 0 && <p class="archive-empty" data-testid="archief-leeg">{tr('archive_empty')}</p>}
+      {aOpen && rows.length > 0 && (
+        <ul class="archive-list" data-testid="taak-archief">
+          {rows.map(r => r.date != null
+            ? <CompletionRow key={'c:' + r.task.id + ':' + r.date} task={r.task} date={r.date} now={now} onRestore={() => setRestoring({ task: r.task, date: r.date! })} />
+            : <li key={'a:' + r.task.id}><ArchivedRow task={r.task} now={now} /></li>)}
+        </ul>
+      )}
+      {restoring && <RestoreSheet task={restoring.task} from={restoring.date} now={now} onClose={() => setRestoring(null)} />}
     </>
+  )
+}
+
+/** Briefing 13: één afronding: naam, datum en "Terugzetten". */
+function CompletionRow({ task, date, now, onRestore }: { task: Task; date: string; now: string; onRestore: () => void }) {
+  const lang = AppStore.db.lang
+  return (
+    <li class="archive-row" data-testid="archief-afronding">
+      <div class="grow" style={{ minWidth: 0 }}>
+        <div class="archive-name">{task.text}</div>
+        <div class="archive-date">{Days.longLabel(date, now, lang)}</div>
+      </div>
+      <button type="button" class="btn small" data-testid="archief-terugzetten" aria-label={`${tr('archive_restore')}: ${task.text}, ${Days.longLabel(date, now, lang)}`}
+        onClick={onRestore}>{tr('archive_restore')}</button>
+    </li>
+  )
+}
+
+/**
+ * Briefing 13: terugzetten naar een dag (vandaag of eerder; standaard de oorspronkelijke afrondingsdatum). Bevestigen voegt een
+ * afronding toe voor die dag; er verdwijnt niets. Al afgerond op die dag: knop uit met "Al gedaan op deze dag".
+ */
+function RestoreSheet({ task, from, now, onClose }: { task: Task; from: string; now: string; onClose: () => void }) {
+  const [day, setDay] = useState(from)
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= now
+  const already = valid && task.completions.includes(day)
+  const go = () => {
+    if (!valid || already) return
+    const db = AppStore.dbRaw; const t = db.task(task.id)
+    const before = t ? [...t.completions] : null; const order = db.doneOrder.get(day)
+    const r = db.addCompletion(task.id, day, now)
+    if (r !== 'ok') { Ui.fb = tr(r === 'already' ? 'archive_restore_already' : 'archive_restore_failed'); return }
+    // mislukt opslaan: alles terug zoals het was
+    if (!AppStore.trySave()) {
+      if (t && before) t.completions = before
+      if (order) db.doneOrder.set(day, order); else db.doneOrder.delete(day)
+      Ui.fb = tr('archive_restore_failed'); return
+    }
+    AppStore.bump(); onClose(); Ui.fb = tr('archive_restored_to', Days.longLabel(day, now, AppStore.db.lang))
+  }
+  return (
+    <BottomSheet onClose={onClose} label={tr('archive_restore_title')} testId="archief-terugzetten-blad">
+      <h2 class="sheet-title">{tr('archive_restore_title')}</h2>
+      <p class="sheet-sub">{task.text}</p>
+      <label class="sheet-label" for="archief-dag">{tr('task_day')}</label>
+      <input id="archief-dag" type="date" class="sheet-date" value={day} max={now} data-testid="archief-dag"
+        onInput={e => setDay((e.currentTarget as HTMLInputElement).value)} aria-describedby="archief-dag-uitleg" />
+      <div id="archief-dag-uitleg" class={'sheet-err' + (already || (!valid && day !== '') ? '' : ' empty')} role="status" aria-live="polite">
+        {already ? tr('archive_restore_already') : !valid && day !== '' ? tr('archive_restore_future') : '\u00a0'}
+      </div>
+      <button type="button" class="btn primary" disabled={!valid || already} data-testid="archief-terugzetten-ja" onClick={go}>{tr('archive_restore')}</button>
+      <button type="button" class="btn" onClick={onClose}>{tr('cancel')}</button>
+    </BottomSheet>
   )
 }
 

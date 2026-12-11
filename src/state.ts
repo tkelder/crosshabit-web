@@ -64,6 +64,8 @@ export const AppStore = {
     AppStore.rt = new Runtime()
     AppStore.save()
   },
+  /** Briefing 13: opslaan zonder melding; false = niet gelukt (de aanroeper draait zijn wijziging terug). */
+  trySave(): boolean { return !kv || writeStored(kv, _db) },
   save(): void {
     if (!kv) return
     if (writeStored(kv, _db)) { saveWarned = false; return }
