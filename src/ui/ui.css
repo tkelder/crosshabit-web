@@ -491,3 +491,21 @@ svg { display: block; }
 .sgroup.danger { margin-top: 24px; }
 .sgroup.danger .sgroup-title { color: var(--remove); }
 .scard + .scard { margin-top: 0; }
+
+/* Briefing 10: kalender in Maand: vierkante cellen van minstens 40 px met 4 px ruimte, 14 px cijfers, randen van 3:1 */
+.mcal { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; }
+.mcal th { padding: 0; font-size: .875rem; line-height: 24px; font-weight: 600; color: var(--muted); text-align: center; }
+.mcal td { padding: 0; }
+.mcell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; aspect-ratio: 1 / 1; min-width: 40px; min-height: 40px;
+  padding: 0; border-radius: 8px; border: 1px solid var(--muted); background: transparent; color: var(--ink); font: inherit; font-size: .875rem; line-height: 1;
+  font-variant-numeric: tabular-nums; }
+.mcell.out, .mcell.future { border-color: transparent; color: var(--muted); }
+.mcell.on { border-color: var(--ink); font-weight: 700; }
+.mcell.on.plain { color: var(--on-btn); }
+.mcell.part { border-style: dashed; }
+.mcell.today { border: 2px solid var(--acc); }
+button.mcell { cursor: pointer; }
+button.mcell:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.month-hidden { margin: 0; padding: 4px 4px 12px; color: var(--muted); font-size: 14px; line-height: 20px; }
+/* "Tonen" in inkt met onderstreping: de accentkleur haalt als tekst geen 4,5:1 op de achtergrond */
+.month-hidden button { display: inline-block; padding: 12px 4px; margin: -12px -4px; white-space: nowrap; color: var(--ink); font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }

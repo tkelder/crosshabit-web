@@ -10,7 +10,7 @@ import type { MonthRow, Habit } from '../core/model'
 import { tr, trn, I18n } from '../core/i18n'
 import { keyOf, parseKey } from '../core/dates'
 import {
-  Body, Btn, IconSlot, MenuDivider, MenuPopup, MenuRow, MENU_ROW, Muted, TextField, Feedback, alpha, usePal, useBackHandler, reducedMotion,
+  Body, Btn, IconSlot, MenuDivider, MenuPopup, MenuRow, MENU_ROW, TextField, Feedback, alpha, usePal, useBackHandler, reducedMotion,
 } from '../ui'
 import type { DragHandle } from '../ui'
 
@@ -81,13 +81,27 @@ export function Expand({ open, children }: { open: boolean; children?: Component
 
 /* ---------------- MonthCard ---------------- */
 
+/** "11 december" voor de schermlezer. */
+function dayMonth(key: string, lang: string): string { const p = partsOf(key, lang, { day: 'numeric', month: 'long' }); return `${p.day} ${p.month}` }
+
+/** Briefing 10: de weekdagkoppen in de volgorde van de locale (begin bij [firstDay], 1 = maandag), met volledige naam voor de schermlezer. */
+export function weekHeads(lang: string, letters: string[], firstDay: number): { short: string; long: string }[] {
+  const fmt = new Intl.DateTimeFormat(I18n.locale(lang), { weekday: 'long', timeZone: 'UTC' })
+  return Array.from({ length: 7 }, (_, i) => {
+    const wd = ((firstDay - 1 + i) % 7) + 1                       // 1 = maandag
+    return { short: letters[wd - 1] ?? '', long: fmt.format(new Date(Date.UTC(2024, 0, wd, 12))) }   // 1 jan 2024 = maandag
+  })
+}
+
 /**
  * 5.3: één habit in Maand: een uitklapbare balk in de kleur van de map (zonder mapkleur: rustig beige) met naam en telling.
- * In de kalender heeft alleen een afgevinkte dag de kleur van de map.
+ * Briefing 10: onder de naam "1× afgevinkt · 9 %" (geplande dagen); de kalender is een tabel met vierkante cellen van minstens
+ * 40 px, 14 px cijfers, een rand van 3:1, vandaag een rand van 2 px in de accentkleur en per cel een label met datum en status.
+ * Een afgevinkte dag is een gevulde vorm in de kleur van de map met de datum erin (geen vinkje).
  */
-export function MonthCard({ r, tint, icon, iconSlot, open, upto, n, lead, letters, today, first, handle, onToggle }: {
+export function MonthCard({ r, tint, icon, iconSlot, open, upto, n, lead, heads, today, first, percent, handle, onToggle }: {
   r: MonthRow; tint: string | null; icon: string | null | undefined; iconSlot: boolean; open: boolean; upto: number; n: number; lead: number
-  letters: string[]; today: number; first: string; handle?: DragHandle; onToggle: () => void }) {
+  heads: { short: string; long: string }[]; today: number; first: string; percent: string; handle?: DragHandle; onToggle: () => void }) {
   const p = usePal(); const db = AppStore.db
   const habit = db.habit(r.habitId)
   const [timesFor, setTimesFor] = useState<{ date: string; anchor: Element } | null>(null)
@@ -100,57 +114,61 @@ export function MonthCard({ r, tint, icon, iconSlot, open, upto, n, lead, letter
     const nowDone = AppStore.dbRaw.toggleCheck(h.id, date, h.times[0] ?? null); Ui.commit()
     Feedback.haptic(); if (nowDone) Feedback.pencil()
   }
-  const cells: number[] = [...Array<number>(lead).fill(0), ...Array.from({ length: n }, (_, i) => i + 1)]
-  const weeks: number[][] = []; for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
-  const pct = Math.round(r.days.size * 100 / upto)
+  // dagen buiten de maand: alleen een (gedempt) dagnummer van de vorige of volgende maand
+  const prevN = new Date(Date.UTC(y, m - 1, 0)).getUTCDate()
+  const cells: { d: number; out: boolean }[] = [
+    ...Array.from({ length: lead }, (_, i) => ({ d: prevN - lead + 1 + i, out: true })),
+    ...Array.from({ length: n }, (_, i) => ({ d: i + 1, out: false })),
+  ]
+  for (let i = 1; cells.length % 7 !== 0; i++) cells.push({ d: i, out: true })
+  const weeks: { d: number; out: boolean }[][] = []; for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
+  const count = trn('month_done_count', r.days.size, percent)
   const h = handle as unknown as JSX.HTMLAttributes<HTMLDivElement> | undefined
   return (
     <div {...h} style={{ ...(handle?.style as object), width: '100%', borderRadius: 12, overflow: 'hidden', background: 'var(--surface)', border: '1px solid var(--line)' }}>
       {/* 5.4: geen klikanimatie (geen rimpel) bij tikken op de balk */}
-      <button type="button" aria-expanded={open} aria-label={tr('month_row_desc', r.name, r.days.size, trn('n_days', upto))} onClick={onToggle}
-        style={{ width: '100%', minHeight: 42, display: 'flex', alignItems: 'center', background: tint ?? 'var(--date-bg)', padding: '10px 12px', textAlign: 'left' }}>
+      <button type="button" aria-expanded={open} aria-label={`${r.name}, ${count}`} onClick={onToggle}
+        style={{ width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', background: tint ?? 'var(--date-bg)', padding: '8px 12px', textAlign: 'left' }}>
         {/* 5.6: het icoon naast de naam; 5.6.2: met een icoon in de lijst een vast icoonvak voor elke regel */}
-        <IconSlot icon={icon} slot={iconSlot} sizeSp={15} emptyTag="maand-icoonvak" style={{ marginRight: 6, fontSize: 15, lineHeight: '20px' }} class="nosel">
+        <IconSlot icon={icon} slot={iconSlot} sizeSp={15} emptyTag="maand-icoonvak" style={{ marginRight: 6, fontSize: 15, lineHeight: '20px', alignSelf: 'flex-start', paddingTop: 1 }} class="nosel">
           <span data-testid="maand-icoon" aria-hidden="true">{icon}</span>
         </IconSlot>
-        <Body text={r.name} size={15} weight={600} class="grow" style={{ paddingRight: 12, overflowWrap: 'anywhere' }} />
-        <Body text={`${r.days.size}×`} size={15} weight={700} style={{ flex: '0 0 auto' }} />
-        <Muted text={`  ${pct}%`} size={12} style={{ whiteSpace: 'pre', flex: '0 0 auto' }} />
+        <div class="grow" style={{ minWidth: 0, paddingRight: 12 }}>
+          <Body text={r.name} size={15} weight={600} style={{ overflowWrap: 'anywhere' }} />
+          <div data-testid="maand-telling" style={{ color: 'var(--ink)', fontSize: 13, lineHeight: '18px', paddingTop: 2 }}>{count}</div>
+        </div>
         <Arrow open={open} style={{ paddingLeft: 10 }} />
       </button>
       <Expand open={open}>
-        <div role="group" aria-label={tr('calendar_0', r.name)} data-testid="maand-kalender" style={{ padding: '8px 12px 10px' }}>
-          <div style={{ display: 'flex', gap: 3 }} aria-hidden="true">
-            {letters.map((l, i) => <span key={i} style={{ flex: '1 1 0', minWidth: 0, textAlign: 'center', color: 'var(--muted)', fontSize: 10, lineHeight: '24px', fontWeight: 600 }}>{l}</span>)}
-          </div>
-          {weeks.map((week, wi) => (
-            <div key={wi} style={{ display: 'flex', gap: 3, paddingTop: 3 }}>
-              {Array.from({ length: 7 }, (_, i) => {
-                const d = week[i] ?? 0
-                if (d === 0) return <span key={i} style={{ flex: '1 1 0', height: 20 }} />
-                const on = r.days.has(d); const part = r.partial.has(d)             // deels: niet alle tijdstippen afgevinkt
-                const isToday = d === today && !on && !part                          // 5.4: vandaag zonder afvinking: iets donkerder beige
-                const canTap = habit != null && d <= upto
-                const bg = on ? (tint ?? p.acc) : part ? alpha(tint ?? p.acc, 0.4) : isToday ? 'var(--today-cell)' : 'var(--line)'
-                const style: JSX.CSSProperties = {
-                  flex: '1 1 0', minWidth: 0, height: 20, borderRadius: 4, background: bg, opacity: d > upto ? 0.35 : 1,
-                  border: tint != null && (on || part) ? `1px solid ${alpha(p.ink, 0.28)}` : undefined,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
-                  fontSize: 10, lineHeight: '10px', letterSpacing: 0, fontWeight: on && tint != null ? 700 : 400,
-                  color: on ? (tint != null ? 'var(--ink)' : 'var(--on)') : part ? 'var(--ink)' : 'var(--muted)',
-                }
-                if (!canTap) return <span key={i} style={style}>{d}</span>
-                const date = keyOf(y, m, d)
-                return (
-                  <button key={i} type="button" role="checkbox" aria-checked={on ? 'true' : part ? 'mixed' : 'false'}
-                    aria-label={d === today && !on && !part ? `${d}, ${tr('today')}` : `${d}`} aria-description={tr('check_off')}
-                    data-state={on ? tr('done_2') : part ? tr('partly_done') : d === today ? tr('today') : tr('not_done')}
-                    data-testid={isToday ? 'maand-vandaag' : `maand-dag-${d}`} style={style}
-                    onClick={e => tap(date, e.currentTarget as Element)}>{d}</button>
-                )
-              })}
-            </div>
-          ))}
+        <div data-testid="maand-kalender" style={{ padding: '6px 6px 8px' }}>
+          <table class="mcal" aria-label={tr('calendar_0', r.name)}>
+            <thead><tr>{heads.map((x, i) => <th key={i} scope="col" abbr={x.long}>{x.short}</th>)}</tr></thead>
+            <tbody>
+              {weeks.map((week, wi) => (
+                <tr key={wi}>
+                  {week.map((c, i) => {
+                    if (c.out) return <td key={i}><span class="mcell out" aria-hidden="true">{c.d}</span></td>
+                    const d = c.d
+                    const on = r.days.has(d); const part = r.partial.has(d)          // deels: niet alle tijdstippen afgevinkt
+                    const isToday = d === today; const future = d > upto
+                    const canTap = habit != null && !future
+                    const fill = on ? (tint ?? 'var(--acc-btn)') : part ? alpha(tint ?? p.acc, 0.4) : undefined
+                    const cls = 'mcell' + (on ? ' on' : part ? ' part' : '') + (isToday ? ' today' : '') + (future ? ' future' : '') + (on && tint == null ? ' plain' : '')
+                    const date = keyOf(y, m, d)
+                    const label = `${dayMonth(date, db.lang)}, ${tr(on ? 'month_cell_done' : part ? 'month_cell_partial' : 'month_cell_not_done')}` + (isToday ? `, ${tr('today')}` : '')
+                    if (!canTap) return <td key={i}><span class={cls} role="img" aria-label={label} style={{ background: fill }}>{d}</span></td>
+                    return (
+                      <td key={i}>
+                        <button type="button" class={cls} aria-label={label} aria-pressed={on ? 'true' : part ? 'mixed' : 'false'}
+                          data-testid={isToday ? 'maand-vandaag' : `maand-dag-${d}`} style={{ background: fill }}
+                          onClick={e => tap(date, e.currentTarget as Element)}>{d}</button>
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Expand>
       {timesFor && habit && <MonthTimesMenu h={habit} date={timesFor.date} anchor={timesFor.anchor} onKeep={() => keep(r.habitId)} onDismiss={() => setTimesFor(null)} />}

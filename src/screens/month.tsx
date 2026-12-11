@@ -9,10 +9,12 @@ import { MONTH_SORTS } from '../core/model'
 import type { MonthRow } from '../core/model'
 import { tr, trn } from '../core/i18n'
 import { addMonthsKey, dayLetters, daysInMonth, firstOfMonth, parseKey, today as todayKey, weekday } from '../core/dates'
+import { I18n } from '../core/i18n'
+import { firstDayOfWeek, formatPercent, monthFraction } from '../core/monthstats'
 import { monthMatches } from '../core/search'
 import { FilterButton, FilterChip, Muted, ReorderColumn, SortIcon, SwipeCard, TextField, pastel, usePal, scrollByPx, viewportRect, safeTop, reducedMotion } from '../ui'
 import type { DragHandle } from '../ui'
-import { ArchiveHeader, FoldAllButton, MonthCard, MonthKeep, MonthPurging, MonthRename, NavBtn, monthTitle } from './month-card'
+import { ArchiveHeader, FoldAllButton, MonthCard, MonthKeep, MonthPurging, MonthRename, NavBtn, monthTitle, weekHeads } from './month-card'
 
 /** 5.6.1: herstellen uit het Archief: de habit staat weer in Habits, met zijn geschiedenis en laatste instellingen. */
 function restoreFromArchive(id: string): void {
@@ -64,6 +66,8 @@ export function MonthScreen() {
   }, [focused])
 
   const [renaming, setRenaming] = useState<string | null>(null); const [renameText, setRenameText] = useState('')
+  // briefing 10: habits zonder afvinkingen zijn verborgen; "Tonen" geldt tot je de tab verlaat (alleen componentstaat)
+  const [showEmpty, setShowEmpty] = useState(false)
 
   const anyOpen = shownIds.some(id => db.settings.monthOpen.has(id))
   const label = tr('search_your_habits')
@@ -99,10 +103,19 @@ export function MonthScreen() {
   if (all.length === 0) return <>{top}<Muted text={tr('nothing_to_count_yet')} size={15} style={{ padding: 16 }} />{searchRoom}</>
 
   const total = all.reduce((s, r) => s + r.days.size, 0)
-  const rows = q === '' ? live : live.filter(r => monthMatches(r.name, q))
+  // briefing 10: zonder afvinking (ook geen deel) verborgen, behalve tijdens zoeken, na "Tonen" of als je hem hier net uitvinkte
+  const kept = MonthKeep.value
+  const empty = live.filter(r => r.days.size === 0 && r.partial.size === 0 && !kept.includes(r.habitId))
+  const visible = showEmpty ? live : live.filter(r => !empty.includes(r))
+  const rows = q === '' ? visible : live.filter(r => monthMatches(r.name, q))
   const goneRows = q === '' ? gone : gone.filter(r => monthMatches(r.name, q))
-  const lead = weekday(first) - 1
-  const letters = dayLetters(db.lang).map(l => l.toLocaleLowerCase())
+  const locale = I18n.locale(db.lang); const firstDay = firstDayOfWeek(locale)
+  const lead = (weekday(first) - firstDay + 7) % 7
+  const heads = weekHeads(db.lang, dayLetters(db.lang), firstDay)
+  const percentOf = (r: MonthRow) => {
+    const days = r.archived ? db.archived(r.habitId)?.habit.days : db.habit(r.habitId)?.days
+    return formatPercent(monthFraction(r.days, days ?? new Set(), first, upto), locale, tr('month_percent_none'))
+  }
   // 5.6.2: icoonvak per lijst (actieve habits en Archief apart)
   const liveSlot = rows.some(r => !!db.habit(r.habitId)?.icon)
   const goneSlot = goneRows.some(r => !!db.archived(r.habitId)?.habit.icon)
@@ -125,8 +138,8 @@ export function MonthScreen() {
       <div data-testid={`archief-${id}`} style={{ paddingBottom: 8 }}>
         <SwipeCard onEdit={() => restoreFromArchive(id)} onDelete={() => purgeWithUndo(id, r.name)}
           editButton={tr('restore')} editLabel={tr('restore_0', r.name)} deleteLabel={tr('delete_0', r.name)}>
-          <MonthCard r={r} tint={null} icon={db.archived(id)?.habit.icon} iconSlot={goneSlot} open={open} upto={upto} n={n} lead={lead} letters={letters}
-            today={todayCell} first={first} handle={handle} onToggle={() => toggle(id)} />
+          <MonthCard r={r} tint={null} icon={db.archived(id)?.habit.icon} iconSlot={goneSlot} open={open} upto={upto} n={n} lead={lead} heads={heads}
+            today={todayCell} first={first} percent={percentOf(r)} handle={handle} onToggle={() => toggle(id)} />
         </SwipeCard>
       </div>
     )
@@ -135,7 +148,7 @@ export function MonthScreen() {
       <div data-testid={`maand-${id}`} style={{ paddingBottom: 8 }}>
         <SwipeCard onEdit={() => { setRenaming(id); setRenameText(r.name) }} onDelete={null}>
           <MonthCard r={r} tint={h ? pastel(db.habitColor(h), p) : null} icon={h?.icon} iconSlot={liveSlot} open={open} upto={upto} n={n} lead={lead}
-            letters={letters} today={todayCell} first={first} handle={handle} onToggle={() => toggle(id)} />
+            heads={heads} today={todayCell} first={first} percent={percentOf(r)} handle={handle} onToggle={() => toggle(id)} />
         </SwipeCard>
       </div>
     )
@@ -146,13 +159,22 @@ export function MonthScreen() {
     <>
       {top}
       <Muted text={off === 0 ? tr('month_total_so_far', trn('n_times', total), trn('n_days', upto)) : tr('month_total', trn('n_times', total), trn('n_days', upto))}
-        size={13} style={{ paddingBottom: 8 }} />
-      {rows.length === 0 && goneRows.length === 0 && <Muted text={tr('no_habit_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
+        size={13} style={{ paddingBottom: 2 }} />
+      {/* briefing 10: uitleg in gewone tekst, niet in een title-attribuut */}
+      <div data-testid="maand-uitleg"><Muted text={tr('month_percent_explanation')} size={13} style={{ paddingBottom: 8 }} /></div>
+      {q === '' && live.length > 0 && visible.length === 0 && <div data-testid="maand-leeg"><Muted text={tr('month_empty_state')} size={15} style={{ padding: '8px 4px' }} /></div>}
+      {q !== '' && rows.length === 0 && goneRows.length === 0 && <Muted text={tr('no_habit_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
       {/* 5.5: bij "Handmatig" (en niet zoekend) lang indrukken en slepen om de volgorde te veranderen; die volgorde blijft bewaard */}
       {db.settings.monthSort === 'manual' && q === ''
         ? <ReorderColumn items={rows} keyOf={r => r.habitId} onMove={(from, to) => { AppStore.dbRaw.moveInMonth(rows.map(r => r.habitId), from, to); Ui.commit() }}
             render={(r, _d, handle) => card(r, handle)} />
         : rows.map(r => <div key={r.habitId}>{card(r)}</div>)}
+      {q === '' && empty.length > 0 && (
+        <p class="month-hidden" data-testid="maand-verborgen">
+          {trn('month_hidden_habits', empty.length)}<span aria-hidden="true"> · </span>
+          <button type="button" aria-expanded={showEmpty} data-testid="maand-tonen" onClick={() => setShowEmpty(v => !v)}>{tr(showEmpty ? 'month_hidden_hide' : 'month_hidden_show')}</button>
+        </p>
+      )}
       {/* 5.6.1: Archief: verwijderde habits met geschiedenis, onderaan, standaard dicht. Geen lege groep. */}
       {goneRows.length > 0 && (
         <>
