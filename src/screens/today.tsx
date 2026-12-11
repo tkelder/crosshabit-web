@@ -13,7 +13,7 @@ import { tr, trn } from '../core/i18n'
 import { today, Days } from '../core/dates'
 import { Planner } from '../core/planner'
 import {
-  Body, CLOCK_PLUS, DayTokens, Feedback, FilterButton, FilterChip, FoldHeader, Gesture, LONG_PRESS_MS, MORE, MenuPopup, MenuRow, Muted, SLOP, SvgPaths,
+  Body, CLOCK_PLUS, DayTokens, Feedback, FilterButton, FilterChip, FoldHeader, Gesture, LONG_PRESS_MS, MenuPopup, MenuRow, Muted, SLOP, SvgPaths,
   pastel, pickTime, swallowNextClick, usePal, viewportRect,
 } from '../ui'
 import type { DragHandle } from '../ui'
@@ -41,12 +41,13 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   const open = new TodayParts(parts.untimed.filter(s => !isDone(s)), parts.timed.filter(s => !isDone(s)))
   // briefing 11: in Gedaan de laatst afgevinkte bovenaan (of de volgorde die je zelf sleepte); habits vóór to-do's
   const rankOf = (s: Slot) => db.doneRank(s.dateOn(date), doneKeyHabit(s.habit.id, s.time))
-  const doneSlots = [...parts.timed, ...parts.untimed].filter(isDone).map((s, i) => ({ s, i, r: rankOf(s) }))
-    .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.s)
+  // briefing 17: een regel die je in Gedaan terugvinkt, verdwijnt op zijn eigen plek (niet eerst onderaan Gedaan)
+  const doneSlots = DoneMove.keepPlace('h|' + date, [...parts.timed, ...parts.untimed].filter(isDone).map((s, i) => ({ s, i, r: rankOf(s) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.s), s => date + '|' + s.id)
   const isDoneTask = (t: Task) => DoneMove.inDone(date + '|task:' + t.id, t.completions.includes(date))
   const dayTasks = db.tasksOn(date)
-  const doneTasks = [...new Map([...dayTasks, ...db.completedOn(date)].map(t => [t.id, t])).values()].filter(isDoneTask)
-    .map((t, i) => ({ t, i, r: db.doneRank(date, 't:' + t.id) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.t)
+  const doneTasks = DoneMove.keepPlace('t|' + date, [...new Map([...dayTasks, ...db.completedOn(date)].map(t => [t.id, t])).values()].filter(isDoneTask)
+    .map((t, i) => ({ t, i, r: db.doneRank(date, 't:' + t.id) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.t), t => date + '|task:' + t.id)
   const openTasks = dayTasks.filter(t => !isDoneTask(t))
 
   const toggled = (sl: Slot, nowDone: boolean) => {
@@ -295,6 +296,20 @@ const DoneMove = {
   /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing. */
   before: null as Map<string, number> | null,
   box: null as HTMLElement | null,
+  /** Laatst getoonde volgorde van Gedaan (sleutels), per lijst. */
+  shown: new Map<string, string[]>(),
+  /**
+   * Briefing 17: regels die uit Gedaan vertrekken (terugvinken, nog aan het terugtrekken) houden hun getoonde plek; de rest staat
+   * in de gewone volgorde. Zonder dit sprong de vertrekkende regel naar de onderkant van Gedaan (de "spookbalk").
+   */
+  keepPlace<T>(list: string, items: T[], keyOf: (x: T) => string): T[] {
+    const prev = this.shown.get(list) ?? []
+    const leaving = items.filter(x => { const p = this.pending.get(keyOf(x)); return p != null && p.undo && prev.includes(keyOf(x)) })
+    const out = items.filter(x => !leaving.includes(x))
+    for (const x of leaving.sort((a, b) => prev.indexOf(keyOf(a)) - prev.indexOf(keyOf(b)))) out.splice(Math.min(prev.indexOf(keyOf(x)), out.length), 0, x)
+    this.shown.set(list, out.map(keyOf))
+    return out
+  },
   /** Staat de regel (nu) in Gedaan? Tijdens het terugtrekken nog in de oude groep. */
   inDone(key: string, checked: boolean): boolean { return this.pending.has(key) ? !checked : checked },
   moved(key: string, nowDone: boolean) {
@@ -553,9 +568,9 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
           content = (
             <div {...outer}>
               <div ref={reg(blockIn, b)} data-testid="gedaan">
-                {/* briefing 11: "Gedaan · N"; de kop is de sleepgreep van de hele groep, het menu verplaatst zonder slepen */}
+                {/* briefing 11/17: "Gedaan · N"; de kop is de sleepgreep van de hele groep (geen menu meer; schermlezer: omhoog en omlaag) */}
                 <FoldHeader title={trn('day_done_header', n)} badge="" open={open} handle={blockDrag(b)}
-                  onToggle={() => { DoneMove.open = !open; AppStore.bump() }} trailing={<DonePlaceMenu />} />
+                  onToggle={() => { DoneMove.open = !open; AppStore.bump() }} />
                 {blockActions(b, tr('done_group'))}
                 {open && n === 0 && <p class="done-empty" data-testid="gedaan-leeg">{tr(date === now ? 'day_done_empty' : 'day_done_empty_day')}</p>}
                 {open && n > 0 && (
@@ -607,32 +622,6 @@ function DoneTaskCard({ t, date, now, onToggled }: { t: Task; date: string; now:
           <MenuRow label={tr('todo_undo_done')} selected={false} onClick={() => {
             setAnchor(null); reopenTaskNow(t, now); DoneMove.moved(now + '|task:' + t.id, false); AppStore.bump()
           }} />
-        </MenuPopup>
-      )}
-    </>
-  )
-}
-
-/**
- * Briefing 11: plek van Gedaan kiezen zonder slepen: bovenaan, na een van de andere groepen, of onderaan (standaard).
- * De andere groepen houden hun onderlinge volgorde.
- */
-function DonePlaceMenu() {
-  const db = AppStore.db; const [anchor, setAnchor] = useState<Element | null>(null)
-  const others = db.settings.blocks.filter(b => b !== 'done'); const pos = db.donePosition
-  const name = (b: string) => tr(b === 'timed' ? 'scheduled' : b === 'untimed' ? 'unscheduled' : 'tasks_title')
-  const label = (i: number) => i === 0 ? tr('done_place_top') : i === others.length ? tr('done_place_bottom') : tr('done_place_after', name(others[i - 1]))
-  return (
-    <>
-      <button type="button" class="iconbtn" aria-label={tr('done_place_menu')} aria-haspopup="menu" aria-expanded={anchor != null} data-testid="gedaan-plek"
-        onClick={e => setAnchor(e.currentTarget as Element)}><SvgPaths paths={MORE} size={22} stroke={3} color="var(--muted)" /></button>
-      {anchor && (
-        <MenuPopup anchor={anchor} up={false} alignEnd onDismiss={() => setAnchor(null)} testId="gedaan-plek-menu" style={{ minWidth: 200 }}>
-          {Array.from({ length: others.length + 1 }, (_, i) => (
-            <MenuRow key={i} label={label(i)} selected={i === pos} onClick={() => {
-              setAnchor(null); if (i !== pos) { AppStore.dbRaw.setDonePosition(i); AppStore.introAct(); Ui.commit(); Feedback.haptic() }
-            }} />
-          ))}
         </MenuPopup>
       )}
     </>
