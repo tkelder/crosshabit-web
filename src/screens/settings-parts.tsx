@@ -8,7 +8,7 @@ import { Calendar } from '../core/calendar'
 import { today } from '../core/dates'
 
 /** Webversie van de app (er is geen i18n-sleutel voor; het nummer is in elke taal hetzelfde). */
-export const WEB_VERSION = '5.9 (web)'
+export const WEB_VERSION = '5.10 (web)'
 
 export { webText } from '../ui/webtext'
 import { webText } from '../ui/webtext'
