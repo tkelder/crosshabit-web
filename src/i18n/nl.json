@@ -949,6 +949,8 @@
  "time_exists": "{0} staat er al.",
  "to_do_planned_on_0": "To-do gepland op {0}.",
  "today": "vandaag",
+ "todo_planned_for": "Gepland voor {0}",
+ "todo_view": "Bekijk",
  "tomorrow": "Morgen",
  "type_a_to_do_first": "Typ eerst een taak.",
  "type_to_search": "Typ om te zoeken",

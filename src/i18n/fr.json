@@ -949,6 +949,8 @@
  "time_exists": "{0} est déjà là.",
  "to_do_planned_on_0": "Tâche prévue pour {0}.",
  "today": "aujourd'hui",
+ "todo_planned_for": "Prévu pour {0}",
+ "todo_view": "Voir",
  "tomorrow": "Demain",
  "type_a_to_do_first": "Tape d'abord une tâche.",
  "type_to_search": "Tape pour chercher",

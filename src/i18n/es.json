@@ -949,6 +949,8 @@
  "time_exists": "{0} ya está.",
  "to_do_planned_on_0": "Tarea planificada para {0}.",
  "today": "hoy",
+ "todo_planned_for": "Planificado para el {0}",
+ "todo_view": "Ver",
  "tomorrow": "Mañana",
  "type_a_to_do_first": "Primero escribe una tarea.",
  "type_to_search": "Escribe para buscar",

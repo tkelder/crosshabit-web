@@ -949,6 +949,8 @@
  "time_exists": "{0} is already there.",
  "to_do_planned_on_0": "To-do planned for {0}.",
  "today": "today",
+ "todo_planned_for": "Planned for {0}",
+ "todo_view": "View",
  "tomorrow": "Tomorrow",
  "type_a_to_do_first": "Type a to-do first.",
  "type_to_search": "Type to search",

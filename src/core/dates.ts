@@ -119,6 +119,12 @@ function parts(key: string, lang: string, opts: Intl.DateTimeFormatOptions): Rec
 
 /** Datum en dagkeuze (DayPick.kt). */
 export const Days = {
+  /** Briefing 5: "zaterdag 12 december" in de taal van de app (met jaartal als het niet dit jaar is). */
+  longLabel(key: string, todayKey: string, lang: string): string {
+    const o: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }
+    if (key.slice(0, 4) !== todayKey.slice(0, 4)) o.year = 'numeric'
+    return new Intl.DateTimeFormat(I18n.locale(lang), o).format(utcDate(key)).replace(/,/g, '')
+  },
   /** "Vandaag", "Gisteren", "Morgen", anders "wo 2 dec" (met jaartal als het niet dit jaar is). */
   label(key: string, todayKey: string, lang: string): string {
     if (key === todayKey) return trl(lang, 'day_today')

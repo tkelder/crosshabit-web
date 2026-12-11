@@ -99,6 +99,9 @@ function ArchivedRow({ task, now }: { task: Task; now: string }) {
  * Invoer of bewerken op de plek van de taak: tekstveld (met microfoon en, bij bewerken, prullenbak in het veld), Opslaan en Annuleren.
  * Het veld krijgt meteen focus; veld en knoppen blijven boven het toetsenbord in beeld.
  */
+/** Briefing 5: zo lang blijft "Gepland voor …" minstens staan. */
+export const TODO_TOAST_MS = 5000
+
 function TaskEditor({ task, date }: { task: Task | null; date: string }) {
   useTodayCss()
   const db = AppStore.db; const now = today(); const lang = db.lang
@@ -113,7 +116,8 @@ function TaskEditor({ task, date }: { task: Task | null; date: string }) {
     if (task == null) AppStore.dbRaw.addTask(text, day, time)
     else { AppStore.dbRaw.editTask(task.id, text); AppStore.dbRaw.setTaskTime(task.id, time); if (task.active) AppStore.dbRaw.setTaskDay(task.id, day, now) }
     Ui.taskEdit = null; Ui.commit()
-    if (day !== date) Ui.fb = tr('to_do_planned_on_0', Days.label(day, now, lang))
+    // briefing 5: gepland voor een andere dag: melding met de datum en "Bekijk" (zet Dag op die dag); minstens 4 s
+    if (day !== date) void Ui.toast(tr('todo_planned_for', Days.longLabel(day, now, lang)), tr('todo_view'), TODO_TOAST_MS).then(acted => { if (acted) { Ui.day = day; Ui.commit() } })
   }
   const label = task == null ? tr('new_to_do') : tr('edit_to_do')
   return (
