@@ -10,7 +10,7 @@ import type { MonthRow } from '../core/model'
 import { tr, trn } from '../core/i18n'
 import { addMonthsKey, dayLetters, daysInMonth, firstOfMonth, parseKey, today as todayKey, weekday } from '../core/dates'
 import { I18n } from '../core/i18n'
-import { firstDayOfWeek, formatPercent, monthFraction } from '../core/monthstats'
+import { firstDayOfWeek, formatPercent, monthFraction, plannedDays } from '../core/monthstats'
 import { monthMatches } from '../core/search'
 import { FilterButton, FilterChip, Muted, ReorderColumn, SortIcon, SwipeCard, TextField, pastel, usePal, scrollByPx, viewportRect, safeTop, reducedMotion } from '../ui'
 import type { DragHandle } from '../ui'
@@ -112,6 +112,13 @@ export function MonthScreen() {
   const locale = I18n.locale(db.lang); const firstDay = firstDayOfWeek(locale)
   const lead = (weekday(first) - firstDay + 7) % 7
   const heads = weekHeads(db.lang, dayLetters(db.lang), firstDay)
+  // briefing 16: geplande dagen van de hele maand (ook komende) per habit, voor holle en gestippelde cellen
+  const plannedOf = (r: MonthRow): Set<number> => {
+    const days = r.archived ? db.archived(r.habitId)?.habit.days : db.habit(r.habitId)?.days
+    return new Set(plannedDays(days ?? new Set(), first, n))
+  }
+  const folderOf = (r: MonthRow) => { const h = r.archived ? null : db.habit(r.habitId); const f = h ? db.folder(h.folderId) : undefined
+    return { fill: f?.color ? '#' + f.color.replace('#', '') : null, name: f?.color ? f.name(db.lang) : null } }
   const percentOf = (r: MonthRow) => {
     const days = r.archived ? db.archived(r.habitId)?.habit.days : db.habit(r.habitId)?.days
     return formatPercent(monthFraction(r.days, days ?? new Set(), first, upto), locale, tr('month_percent_none'))
@@ -138,7 +145,7 @@ export function MonthScreen() {
       <div data-testid={`archief-${id}`} style={{ paddingBottom: 8 }}>
         <SwipeCard onEdit={() => restoreFromArchive(id)} onDelete={() => purgeWithUndo(id, r.name)}
           editButton={tr('restore')} editLabel={tr('restore_0', r.name)} deleteLabel={tr('delete_0', r.name)}>
-          <MonthCard r={r} tint={null} icon={db.archived(id)?.habit.icon} iconSlot={goneSlot} open={open} upto={upto} n={n} lead={lead} heads={heads}
+          <MonthCard r={r} tint={null} fill={null} folderName={null} planned={plannedOf(r)} icon={db.archived(id)?.habit.icon} iconSlot={goneSlot} open={open} upto={upto} n={n} lead={lead} heads={heads}
             today={todayCell} first={first} percent={percentOf(r)} handle={handle} onToggle={() => toggle(id)} />
         </SwipeCard>
       </div>
@@ -147,7 +154,7 @@ export function MonthScreen() {
     return (
       <div data-testid={`maand-${id}`} style={{ paddingBottom: 8 }}>
         <SwipeCard onEdit={() => { setRenaming(id); setRenameText(r.name) }} onDelete={null}>
-          <MonthCard r={r} tint={h ? pastel(db.habitColor(h), p) : null} icon={h?.icon} iconSlot={liveSlot} open={open} upto={upto} n={n} lead={lead}
+          <MonthCard r={r} tint={h ? pastel(db.habitColor(h), p) : null} fill={folderOf(r).fill} folderName={folderOf(r).name} planned={plannedOf(r)} icon={h?.icon} iconSlot={liveSlot} open={open} upto={upto} n={n} lead={lead}
             heads={heads} today={todayCell} first={first} percent={percentOf(r)} handle={handle} onToggle={() => toggle(id)} />
         </SwipeCard>
       </div>
@@ -158,10 +165,16 @@ export function MonthScreen() {
   return (
     <>
       {top}
-      <Muted text={off === 0 ? tr('month_total_so_far', trn('n_times', total), trn('n_days', upto)) : tr('month_total', trn('n_times', total), trn('n_days', upto))}
-        size={13} style={{ paddingBottom: 2 }} />
-      {/* briefing 10: uitleg in gewone tekst, niet in een title-attribuut */}
-      <div data-testid="maand-uitleg"><Muted text={tr('month_percent_explanation')} size={13} style={{ paddingBottom: 8 }} /></div>
+      {/* briefing 17 (4): samenvatting en uitleg van het percentage op één regel van 12 px (mag bij 360 breed over twee regels) */}
+      <p class="month-summary" data-testid="maand-uitleg">
+        {(off === 0 ? tr('month_total_so_far', trn('n_times', total), trn('n_days', upto)) : tr('month_total', trn('n_times', total), trn('n_days', upto))) + ' ' + tr('month_percent_explanation')}
+      </p>
+      {/* briefing 16: legenda één keer boven de kaarten */}
+      <ul class="month-legend" data-testid="maand-legenda">
+        <li><span class="lg on" aria-hidden="true" />{tr('month_legend_done')}</li>
+        <li><span class="lg missed" aria-hidden="true" />{tr('month_legend_missed')}</li>
+        <li><span class="lg upcoming" aria-hidden="true" />{tr('month_legend_upcoming')}</li>
+      </ul>
       {q === '' && live.length > 0 && visible.length === 0 && <div data-testid="maand-leeg"><Muted text={tr('month_empty_state')} size={15} style={{ padding: '8px 4px' }} /></div>}
       {q !== '' && rows.length === 0 && goneRows.length === 0 && <Muted text={tr('no_habit_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
       {/* 5.5: bij "Handmatig" (en niet zoekend) lang indrukken en slepen om de volgorde te veranderen; die volgorde blijft bewaard */}
