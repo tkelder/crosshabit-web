@@ -45,6 +45,9 @@ export function applyPal(p: Pal): void {
   root.dataset.theme = p.dark ? 'dark' : 'light'
   root.style.colorScheme = p.dark ? 'dark' : 'light'
   document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', p.bg); m.removeAttribute('media') })
+  root.style.backgroundColor = p.bg
+  // briefing 17 (5): onthouden voor de eerste tekening bij de volgende keer openen (index.html)
+  try { localStorage.setItem('crosshabit-theme', p.dark ? 'dark' : 'light') } catch { /* geen opslag */ }
 }
 
 let started = false

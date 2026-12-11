@@ -36,7 +36,12 @@
     --seg-bg: #2C2721; --status-amber: #4A3D1E; --status-amber-ink: #F3E6C4;
   }
 }
-:root[data-theme="dark"] { --seg-bg: #2C2721; --status-amber: #4A3D1E; --status-amber-ink: #F3E6C4; }
+/* briefing 17 (5): ook bij een in de app gekozen donker thema meteen de donkere basiskleuren (theme.ts zet daarna alle waarden) */
+:root[data-theme="dark"] {
+  --bg: #1B1814; --surface: #25211B; --ink: #EFE8DC; --muted: #A99E8D; --line: #3A3329;
+  --tab-text: #D2C8B7; --tab-divider: #4A4237; --date-bg: #2C2721; color-scheme: dark;
+  --seg-bg: #2C2721; --status-amber: #4A3D1E; --status-amber-ink: #F3E6C4;
+}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); overscroll-behavior-y: none; }
@@ -69,7 +74,7 @@ svg { display: block; }
 .frame-end::after { content: ''; display: block; height: var(--safe-bottom); }
 
 /* bovenbalk */
-.datebar { display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 6px; min-height: 54px; touch-action: pan-y; }
+.datebar { background: var(--bg); display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 6px; min-height: 54px; touch-action: pan-y; }
 .datebar-date { display: flex; align-items: center; min-width: 0; flex: 1 1 0; }
 .datebar-gap { flex: 1 1 0; }
 .datebar-trail { display: flex; align-items: center; flex: 0 0 auto; margin-left: auto; }
