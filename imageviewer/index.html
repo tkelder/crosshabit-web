@@ -400,7 +400,7 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     const ratio = it.origW / it.origH, scr = S.w / S.h;
     const cropW = g.tile ? 0 : 1 - g.sw / g.iw, cropH = g.tile ? 0 : 1 - g.sh / g.ih;
     const rows = [
-      ['Origineel', `${it.original}<br>${it.origW} x ${it.origH} px, ${kb(it.origBytes)}, ${gcdRatio(it.origW, it.origH).length < 9 ? gcdRatio(it.origW, it.origH) : r1(it.origW / it.origH * 9) + ':9'}`],
+      ['Origineel', `${it.original}<br>${it.origW} x ${it.origH} px, ${kb(it.origBytes)}, ${gcdRatio(it.origW, it.origH).length < 6 ? gcdRatio(it.origW, it.origH) : r1(it.origW / it.origH * 9) + ':9'}`],
       ['Transparant', it.alpha == null ? 'onbekend (lokaal bestand)' : it.alpha ? 'ja (alfakanaal behouden)' : 'nee'],
       ['Getoonde variant', `${v.tag === 'origineel' ? 'origineel' : v.file.split('/').pop()}<br>${v.w} x ${v.h} px, ${kb(v.bytes)}${it.quality ? ', WebP kwaliteit ' + it.quality : ''}`],
       ['Toestel', `${S.w} x ${S.h} pt, DPR ${S.dpr}<br>${devW} x ${devH} schermpixels, verhouding ${r1(Math.max(S.w, S.h) / Math.min(S.w, S.h) * 9)}:9`],
