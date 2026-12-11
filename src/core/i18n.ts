@@ -15,6 +15,16 @@ const TABLES: Record<string, Table> = { nl, en, de, fr, es }
 export const LANGS: Record<string, string> = { nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' }
 export const LANG_KEYS: string[] = Object.keys(LANGS)
 export const FALLBACK = 'en'
+/** Briefing 1: Nederlands en Engels staan altijd in de taalkiezer; de andere talen alleen als ze compleet zijn. */
+export const ALWAYS_LANGS = ['nl', 'en']
+/** Sleutels die in [lang] ontbreken ten opzichte van het Engels (de standaardtaal). */
+export function missingKeys(lang: string, tables: Record<string, Record<string, string>> = TABLES): string[] {
+  const t = tables[lang] ?? {}; return Object.keys(tables[FALLBACK] ?? {}).filter(k => !Object.prototype.hasOwnProperty.call(t, k) || t[k].trim() === '')
+}
+/** Talen die de taalkiezer toont, in de vaste volgorde. */
+export function pickableLangs(tables: Record<string, Record<string, string>> = TABLES): string[] {
+  return LANG_KEYS.filter(l => ALWAYS_LANGS.includes(l) || missingKeys(l, tables).length === 0)
+}
 
 export const I18n = {
   LANGS,

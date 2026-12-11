@@ -37,3 +37,18 @@ test('standaardinhoud_inElkeTaal', () => {
     const n = s.name.of(lang); expect(n.trim() !== '' && !n.startsWith('c_'), `${lang} ${s.key}`).toBe(true)
   }
 })
+
+/* Briefing 1: Engels als vangnet, de taalkiezer toont alleen complete talen, en een ontbrekende sleutel valt op. */
+import { missingKeys, pickableLangs } from './i18n'
+test('b1_fallbackIsEngels_nooitNederlands', () => {
+  const tables = { nl: { a: 'Nederlands' }, en: { a: 'English', b: 'Only English' }, de: { a: 'Deutsch' }, fr: { a: 'x', b: 'y' }, es: { a: 'x', b: 'y' } }
+  expect(missingKeys('de', tables)).toEqual(['b'])
+  expect(pickableLangs(tables)).toEqual(['nl', 'en', 'fr', 'es'])
+  expect(I18n.get('de', 'zz_bestaat_niet')).toBe('zz_bestaat_niet')
+  const enOnly = Object.keys(I18n.table('en'))[0]
+  expect(I18n.get('xx', enOnly)).toBe(I18n.table('en')[enOnly])
+})
+test('b1_alleTalenCompleet_inTaalkiezer', () => {
+  for (const l of LANG_KEYS) expect(missingKeys(l), l).toEqual([])
+  expect(pickableLangs()).toEqual(LANG_KEYS)
+})

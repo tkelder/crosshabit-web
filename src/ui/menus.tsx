@@ -7,7 +7,7 @@ import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { ALL, SORTS, PASTELS } from '../core/model'
-import { LANGS, tr } from '../core/i18n'
+import { LANGS, pickableLangs, tr } from '../core/i18n'
 import { sortLabel } from '../core/labels'
 import { pastelName } from '../core/colors'
 import { CHECK, CHEVRON_DOWN, FILTER, FOLDER, SEARCH_ICON, SORT } from './icons'
@@ -283,7 +283,7 @@ export function LanguageDropdown({ current, onPick, row = false }: { current: st
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
   const name = LANGS[current] ?? current
-  const openMenu = () => { setFit(fitFor(ref.current, MENU_ROW * Object.keys(LANGS).length)); setOpen(true) }
+  const openMenu = () => { setFit(fitFor(ref.current, MENU_ROW * pickableLangs().length)); setOpen(true) }
   return (
     <span style={{ display: row ? 'block' : 'inline-block' }}>
       {row ? (
@@ -302,7 +302,7 @@ export function LanguageDropdown({ current, onPick, row = false }: { current: st
       {open && fit && (
         <MenuPopup anchor={ref.current} up={fit.up} onDismiss={() => setOpen(false)} testId="taalmenu" style={{ minWidth: 160, maxWidth: 220, maxHeight: fit.height }}>
           <div class="menu-scroll">
-            {Object.entries(LANGS).map(([k, n]) => <MenuRow key={k} label={n} selected={k === current} onClick={() => { setOpen(false); if (k !== current) onPick(k) }} />)}
+            {pickableLangs().map(k => [k, LANGS[k]] as const).map(([k, n]) => <MenuRow key={k} label={n} selected={k === current} onClick={() => { setOpen(false); if (k !== current) onPick(k) }} />)}
           </div>
         </MenuPopup>
       )}
