@@ -1,0 +1,70 @@
+[
+ {
+  "id": "testkaart",
+  "name": "Testkaart (uitsnede)",
+  "original": "testkaart.png",
+  "origW": 1440,
+  "origH": 3200,
+  "origBytes": 91449,
+  "alpha": false,
+  "quality": 80,
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/testkaart-1440.webp",
+    "w": 1440,
+    "h": 3200,
+    "bytes": 62438
+   },
+   {
+    "tag": "m",
+    "file": "img/testkaart-1080.webp",
+    "w": 1080,
+    "h": 2400,
+    "bytes": 49074
+   },
+   {
+    "tag": "s",
+    "file": "img/testkaart-720.webp",
+    "w": 720,
+    "h": 1600,
+    "bytes": 30592
+   }
+  ],
+  "builtin": true
+ },
+ {
+  "id": "transparant",
+  "name": "Testkaart (transparantie)",
+  "original": "transparant.png",
+  "origW": 1440,
+  "origH": 3200,
+  "origBytes": 232367,
+  "alpha": true,
+  "quality": 80,
+  "variants": [
+   {
+    "tag": "l",
+    "file": "img/transparant-1440.webp",
+    "w": 1440,
+    "h": 3200,
+    "bytes": 75342
+   },
+   {
+    "tag": "m",
+    "file": "img/transparant-1080.webp",
+    "w": 1080,
+    "h": 2400,
+    "bytes": 109978
+   },
+   {
+    "tag": "s",
+    "file": "img/transparant-720.webp",
+    "w": 720,
+    "h": 1600,
+    "bytes": 61740
+   }
+  ],
+  "builtin": true
+ }
+]
