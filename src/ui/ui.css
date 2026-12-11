@@ -454,7 +454,6 @@ svg { display: block; }
 .pill.sel { background: var(--acc-btn); color: var(--on-btn); }
 .cat-row { display: flex; align-items: center; min-height: 52px; gap: 4px; border-bottom: 1px solid var(--line); }
 .cat-row .count { color: var(--muted); font-size: 13px; flex: 0 0 auto; padding-left: 8px; }
-.cat-more { flex: 0 0 auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--muted); border-radius: 22px; }
 .cat-add { display: flex; align-items: center; gap: 8px; padding-top: 12px; }
 .cat-add input { flex: 1 1 0; min-width: 0; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; font-size: 16px; color: var(--ink); outline: 0; }
 .cat-add input:focus { border: 2px solid var(--acc); padding: 0 13px; }

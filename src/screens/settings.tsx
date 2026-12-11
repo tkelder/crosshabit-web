@@ -8,8 +8,8 @@ import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
-import { Btn, SwitchLine, SwipeCard, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
-  SUN, MOON, MONITOR, MORE, CHEVRON_DOWN, Feedback } from '../ui'
+import { Btn, SwitchLine, SwipeCard, LanguageDropdown, EmojiButton, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
+  SUN, MOON, MONITOR, CHEVRON_DOWN, Feedback } from '../ui'
 import { WEB_VERSION, webText, lastCalendar, saveCalendar, dayFontScale } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
@@ -125,7 +125,6 @@ function CategoriesCard() {
   const db = AppStore.db
   const [newName, setNewName] = useState('')
   const [editId, setEditId] = useState<string | null>(null); const [delId, setDelId] = useState<string | null>(null)
-  const [menuId, setMenuId] = useState<string | null>(null); const [iconId, setIconId] = useState<string | null>(null)
   const add = () => {
     if (newName.trim() === '') return
     if (AppStore.dbRaw.addCategory(newName) != null) { setNewName(''); Ui.commit() } else Ui.fb = tr('that_category_already_exists')
@@ -137,8 +136,6 @@ function CategoriesCard() {
     Ui.resetFilters(id); Ui.commit()
     void Ui.toast(tr('category_0_deleted_its_habits_now', name), tr('undo')).then(acted => { if (acted) { AppStore.dbRaw.undoDeleteCategory(removed); Ui.commit() } })
   }
-  const menuCat = db.categories.find(c => c.id === menuId)
-  const iconCat = db.categories.find(c => c.id === iconId)
   const editCat = db.categories.find(c => c.id === editId)
   const delCat = db.categories.find(c => c.id === delId)
   return (
@@ -159,8 +156,9 @@ function CategoriesCard() {
                 <span class={'switch' + (paused ? ' on' : '')} aria-hidden="true" />
                 <span class="cat-pause-label" aria-hidden="true">{tr('category_paused_switch')}</span>
               </button>
-              <button type="button" class="cat-more" aria-label={tr('category_options_for_0', name)} aria-haspopup="dialog" data-testid="categorie-opties"
-                onClick={() => setMenuId(c.id)}><SvgPaths paths={MORE} size={24} stroke={3} /></button>
+              {/* briefing 17: geen menu meer; Bewerken en Verwijderen via vegen, en voor de schermlezer via deze knoppen */}
+              <button type="button" class="sr" data-testid="categorie-hernoemen" onClick={() => setEditId(c.id)}>{tr('category_action_edit') + ': ' + name}</button>
+              <button type="button" class="sr" data-testid="categorie-verwijderen" onClick={() => setDelId(c.id)}>{tr('category_action_delete') + ': ' + name}</button>
             </div>
           </SwipeCard>
         )
@@ -171,18 +169,6 @@ function CategoriesCard() {
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add() } }} />
         <Btn text={tr('add')} primary enabled={newName.trim() !== ''} testId="categorie-toevoegen" onClick={add} />
       </div>
-      {menuCat && (
-        <BottomSheet onClose={() => setMenuId(null)} label={tr('category_options_for_0', menuCat.name(db.lang))} testId="categorie-menu">
-          <div class="sheet-head">
-            <div class="name">{menuCat.name(db.lang)}</div>
-            <div style={{ color: 'var(--muted)', fontSize: 14 }}>{trn('n_habits', db.categoryUsage(menuCat.id))}</div>
-          </div>
-          <button type="button" class="sheet-action" data-testid="categorie-hernoemen" onClick={() => { setMenuId(null); setEditId(menuCat.id) }}>{tr('category_action_edit')}</button>
-          <button type="button" class="sheet-action" data-testid="categorie-icoon" onClick={() => { setMenuId(null); setIconId(menuCat.id) }}>{tr('choose_icon')}</button>
-          <button type="button" class="sheet-action danger sep" data-testid="categorie-verwijderen" onClick={() => { const id = menuCat.id; setMenuId(null); setDelId(id) }}>{tr('category_action_delete')}</button>
-          <button type="button" class="btn outline" style={{ marginTop: 12 }} onClick={() => setMenuId(null)}>{tr('cancel_short')}</button>
-        </BottomSheet>
-      )}
       {editCat && <CategoryEditSheet id={editCat.id} onClose={() => setEditId(null)} />}
       {delCat && (
         <BottomSheet onClose={() => setDelId(null)} label={tr('category_delete_title')} testId="categorie-verwijder-vraag">
@@ -194,8 +180,6 @@ function CategoriesCard() {
           </div>
         </BottomSheet>
       )}
-      {iconCat && <EmojiSheet clearable={iconCat.emoji != null && iconCat.emoji !== ''} onDismiss={() => setIconId(null)}
-        onPick={e => { iconCat.emoji = e; setIconId(null); Ui.commit() }} />}
     </SCard>
   )
 }
