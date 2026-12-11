@@ -105,6 +105,8 @@ export const LONG_PRESS_MS = 400
 
 let audio: AudioContext | null = null
 export const Feedback = {
+  /** Briefing 17: afvinken in Dag en Maand: trilling en, bij afvinken (niet bij terugdraaien), hetzelfde geluid met dezelfde schakelaar. */
+  tick(nowDone: boolean): void { Feedback.haptic(); if (nowDone) Feedback.pencil() },
   /** Korte trilling (bevestiging). */
   haptic(): void { try { navigator.vibrate?.(12) } catch { /* niet ondersteund */ } },
   /** Zacht pengeluid bij afvinken (uit te zetten in Instellingen; niet tijdens pauze). Getekend met Web Audio. */

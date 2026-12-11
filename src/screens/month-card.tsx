@@ -112,7 +112,7 @@ export function MonthCard({ r, tint, icon, iconSlot, open, upto, n, lead, heads,
     if (h.times.length > 1) { setTimesFor({ date, anchor }); return }
     keep(r.habitId)
     const nowDone = AppStore.dbRaw.toggleCheck(h.id, date, h.times[0] ?? null); Ui.commit()
-    Feedback.haptic(); if (nowDone) Feedback.pencil()
+    Feedback.tick(nowDone)
   }
   // dagen buiten de maand: alleen een (gedempt) dagnummer van de vorige of volgende maand
   const prevN = new Date(Date.UTC(y, m - 1, 0)).getUTCDate()
@@ -189,7 +189,7 @@ function MonthTimesMenu({ h, date, anchor, onKeep, onDismiss }: { h: Habit; date
         {h.times.map(t => (
           <MenuRow key={t} label={t} selected={db.isChecked(h.id, date, t)} onClick={() => {
             onKeep(); const nowDone = AppStore.dbRaw.toggleCheck(h.id, date, t); Ui.commit()
-            Feedback.haptic(); if (nowDone) Feedback.pencil()
+            Feedback.tick(nowDone)
           }} />
         ))}
       </div>

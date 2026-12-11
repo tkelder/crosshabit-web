@@ -171,8 +171,7 @@ export function CheckCard(pr: CheckCardProps) {
     if (!onToggle) return
     animate.current = true
     const nowDone = onToggle()
-    Feedback.haptic()
-    if (nowDone) Feedback.pencil()
+    Feedback.tick(nowDone)
     onToggled?.(nowDone)
   }
   return (
