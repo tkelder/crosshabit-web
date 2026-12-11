@@ -108,7 +108,7 @@ export const Json = {
         theme: s.theme, sound: s.sound, goalsFromHints: s.goalsFromHints, startDates: s.startDates, todayZones: s.todayZones, looseExpanded: s.looseExpanded,
         tasksOpen: s.tasksOpen, archiveOpen: s.archiveOpen, blocks: [...s.blocks], blocksSeeded: s.blocksSeeded, taskSeq: s.taskSeq,
         timedOpen: s.timedOpen, untimedOpen: s.untimedOpen, rainbow: s.rainbow, quotes: s.quotes,
-        dayView: s.dayView, dayFont: s.dayFont, introOpens: s.introOpens, introActs: s.introActs, monthOrder: [...s.monthOrder], monthOpen: [...s.monthOpen],
+        dayView: s.dayView, dayFont: s.dayFont, introOpens: s.introOpens, introActs: s.introActs, monthOrder: [...s.monthOrder], monthOpen: [...s.monthOpen], pausedCategories: [...s.pausedCategories],
         migrated55: s.migrated55, monthSort: s.monthSort, iconsSeeded: s.iconsSeeded, pickedSeeded: s.pickedSeeded, removedPeople: [...s.removedPeople],
         removedHabits: [...s.removedHabits], monthArchiveOpen: s.monthArchiveOpen,
         // 5.8: alleen als ze gezet zijn, zodat een oudere export ongewijzigd terugkomt
@@ -197,6 +197,7 @@ export const Json = {
       t.introActs = coerceIn(optInt(s, 'introActs'), 0, Db.INTRO_ACTS)
       t.lastExport = Math.max(0, optLong(s, 'lastExport')); t.exportNag = Math.max(0, optLong(s, 'exportNag'))
       for (const x of optArray(s, 'monthOpen') ?? []) { const v = toStr(x); if (ID_RE.test(v)) t.monthOpen.add(v) }
+      for (const x of optArray(s, 'pausedCategories') ?? []) { const v = toStr(x); if (ID_RE.test(v)) t.pausedCategories.add(v) }      // briefing 7
       for (const x of optArray(s, 'monthOrder') ?? []) { const v = toStr(x); if (ID_RE.test(v)) t.monthOrder.push(v) }
       t.monthSort = MONTH_SORTS.includes(optString(s, 'monthSort', 'color')) ? optString(s, 'monthSort', 'color') : 'color'
       t.iconsSeeded = optBoolean(s, 'iconsSeeded'); t.pickedSeeded = optBoolean(s, 'pickedSeeded')

@@ -136,6 +136,7 @@ const s = {
   openSwipe: signal<string | null>(null), bottomBar: signal<Render | null>(null), overlay: signal<Render | null>(null),
   day: signal<string | null>(null), clock: signal(0), taskEdit: signal<string | null>(null),
   toast: signal<ToastState | null>(null),
+  goto: signal<string | null>(null),
 }
 const FB_MS = 3000
 let fbTimer: ReturnType<typeof setTimeout> | null = null
@@ -256,6 +257,9 @@ export const Ui = {
   /** Schermvullende laag boven alles (de Spotlight-zoeker). */
   get overlay(): Render | null { return s.overlay.value },
   set overlay(v: Render | null) { s.overlay.value = v },
+  /** Briefing 7: naar een plek in Instellingen springen (testid van de kaart), bijv. "categorieen". */
+  get goto(): string | null { return s.goto.value },
+  set goto(v: string | null) { s.goto.value = v },
   /** Gekozen dag in Dag; null = vandaag (schuift na middernacht vanzelf mee). */
   get day(): string | null { return s.day.value },
   set day(v: string | null) { s.day.value = v },

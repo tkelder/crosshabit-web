@@ -18,7 +18,7 @@ export const Calendar = {
   reminders(db: Db): Reminder[] {
     const out: Reminder[] = []
     for (const h of db.habits) {
-      if (!h.active || h.days.size === 0) continue
+      if (!h.active || h.days.size === 0 || db.isPausedHabit(h)) continue          // briefing 7: gepauzeerde categorie
       const days = [...h.days].sort((a, b) => a - b)
       for (const t of h.times) out.push({ habit: h, time: t, days })
     }

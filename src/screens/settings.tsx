@@ -8,7 +8,7 @@ import { useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
-import { Btn, SwitchLine, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
+import { Btn, SwitchLine, SwipeCard, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
   SUN, MOON, MONITOR, MORE, CHEVRON_DOWN } from '../ui'
 import { WEB_VERSION, webText, lastCalendar, saveCalendar, downloadText, pickTextFile, dayFontScale } from './settings-parts'
 import { startExport, startImport } from './export-flow'
@@ -94,13 +94,14 @@ function FontCard() {
 /* ---------------- Categorieën ---------------- */
 
 /**
- * Per categorie: icoonknop, naam, aantal habits en ⋯ (onderblad met Hernoemen, Icoon kiezen, Verwijderen). Geen uitlegtekst.
- * Verwijderen: de habits krijgen "Geen categorie" (ongedaan maken kan).
+ * Per categorie: icoonknop, naam met het aantal habits eronder, de schakelaar "Gepauzeerd" (briefing 7) en ⋯ (onderblad met Bewerken,
+ * Icoon kiezen, Verwijderen). Vegen naar rechts of links toont Bewerken of Verwijderen; een veeg alleen doet nooit iets.
+ * Verwijderen vraagt altijd eerst; de habits krijgen "Geen categorie" (ongedaan maken kan daarna nog).
  */
 function CategoriesCard() {
   const db = AppStore.db
   const [newName, setNewName] = useState('')
-  const [editId, setEditId] = useState<string | null>(null); const [editName, setEditName] = useState('')
+  const [editId, setEditId] = useState<string | null>(null); const [delId, setDelId] = useState<string | null>(null)
   const [menuId, setMenuId] = useState<string | null>(null); const [iconId, setIconId] = useState<string | null>(null)
   const add = () => {
     if (newName.trim() === '') return
@@ -115,31 +116,30 @@ function CategoriesCard() {
   }
   const menuCat = db.categories.find(c => c.id === menuId)
   const iconCat = db.categories.find(c => c.id === iconId)
+  const editCat = db.categories.find(c => c.id === editId)
+  const delCat = db.categories.find(c => c.id === delId)
   return (
-    <SCard title={tr('categories')} testId="categorieen">
+    <SCard title={tr('categories')} text={tr('category_pause_explanation')} testId="categorieen">
       {db.categories.slice().map(c => {
-        const name = c.name(db.lang)
-        if (editId === c.id) {
-          const ok = () => { if (db.renameCategory(c.id, editName)) { setEditId(null); Ui.commit() } else Ui.fb = tr('that_name_already_exists_or_is') }
-          return (
-            <div key={c.id} style={{ padding: '6px 0' }} data-testid="categorie-bewerken">
-              <TextField value={editName} onValue={v => setEditName(v.slice(0, 40))} max={40} label={tr('name')} autoFocus radius={12}
-                enterKey="done" onEnter={() => { if (editName.trim() !== '') ok() }} />
-              <div style={{ display: 'flex', gap: 8, paddingTop: 8 }}>
-                <Btn text={tr('confirm')} primary enabled={editName.trim() !== ''} style={{ flex: '1 1 0' }} onClick={ok} />
-                <Btn text={tr('cancel_short')} style={{ flex: '1 1 0' }} onClick={() => setEditId(null)} />
-              </div>
-            </div>
-          )
-        }
+        const name = c.name(db.lang); const paused = db.isCategoryPaused(c.id)
         return (
-          <div key={c.id} class="cat-row" data-testid="categorie">
-            <EmojiButton emoji={c.emoji} fallback="" description={tr('category_icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
-            <span class="grow ellipsis" style={{ fontSize: 16, color: 'var(--ink)' }}>{name}</span>
-            <span class="count">{trn('n_habits', db.categoryUsage(c.id))}</span>
-            <button type="button" class="cat-more" aria-label={tr('category_options_for_0', name)} aria-haspopup="dialog" data-testid="categorie-opties"
-              onClick={() => setMenuId(c.id)}><SvgPaths paths={MORE} size={24} stroke={3} /></button>
-          </div>
+          <SwipeCard key={c.id} onEdit={() => setEditId(c.id)} onDelete={() => setDelId(c.id)} editButton={tr('category_action_edit')}
+            editLabel={tr('category_action_edit') + ': ' + name} deleteLabel={tr('category_action_delete') + ': ' + name} class="cat-swipe">
+            <div class="cat-row" data-testid="categorie">
+              <EmojiButton emoji={c.emoji} fallback="" description={tr('category_icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
+              <span class="grow" style={{ minWidth: 0 }}>
+                <span class="ellipsis" style={{ display: 'block', fontSize: 16, color: 'var(--ink)' }}>{name}</span>
+                <span class="count" style={{ display: 'block' }}>{trn('n_habits', db.categoryUsage(c.id))}</span>
+              </span>
+              <button type="button" role="switch" aria-checked={paused} class="cat-pause" data-testid="categorie-pauze"
+                aria-label={tr('category_paused_switch') + ': ' + name} onClick={() => { AppStore.dbRaw.setCategoryPaused(c.id, !paused); Ui.commit() }}>
+                <span class={'switch' + (paused ? ' on' : '')} aria-hidden="true" />
+                <span class="cat-pause-label" aria-hidden="true">{tr('category_paused_switch')}</span>
+              </button>
+              <button type="button" class="cat-more" aria-label={tr('category_options_for_0', name)} aria-haspopup="dialog" data-testid="categorie-opties"
+                onClick={() => setMenuId(c.id)}><SvgPaths paths={MORE} size={24} stroke={3} /></button>
+            </div>
+          </SwipeCard>
         )
       })}
       <div class="cat-add">
@@ -154,15 +154,48 @@ function CategoriesCard() {
             <div class="name">{menuCat.name(db.lang)}</div>
             <div style={{ color: 'var(--muted)', fontSize: 14 }}>{trn('n_habits', db.categoryUsage(menuCat.id))}</div>
           </div>
-          <button type="button" class="sheet-action" data-testid="categorie-hernoemen" onClick={() => { setMenuId(null); setEditId(menuCat.id); setEditName(menuCat.name(db.lang)) }}>{tr('rename')}</button>
+          <button type="button" class="sheet-action" data-testid="categorie-hernoemen" onClick={() => { setMenuId(null); setEditId(menuCat.id) }}>{tr('category_action_edit')}</button>
           <button type="button" class="sheet-action" data-testid="categorie-icoon" onClick={() => { setMenuId(null); setIconId(menuCat.id) }}>{tr('choose_icon')}</button>
-          <button type="button" class="sheet-action danger sep" data-testid="categorie-verwijderen" onClick={() => { const id = menuCat.id; setMenuId(null); remove(id) }}>{tr('delete')}</button>
+          <button type="button" class="sheet-action danger sep" data-testid="categorie-verwijderen" onClick={() => { const id = menuCat.id; setMenuId(null); setDelId(id) }}>{tr('category_action_delete')}</button>
           <button type="button" class="btn outline" style={{ marginTop: 12 }} onClick={() => setMenuId(null)}>{tr('cancel_short')}</button>
+        </BottomSheet>
+      )}
+      {editCat && <CategoryEditSheet id={editCat.id} onClose={() => setEditId(null)} />}
+      {delCat && (
+        <BottomSheet onClose={() => setDelId(null)} label={tr('category_delete_title')} testId="categorie-verwijder-vraag">
+          <h2 class="sheet-title">{tr('category_delete_title')}</h2>
+          <p class="sheet-sub">{tr('category_delete_message', delCat.name(db.lang), trn('n_habits', db.categoryUsage(delCat.id)))}</p>
+          <div class="sheet-row2">
+            <button type="button" class="btn" onClick={() => setDelId(null)}>{tr('category_delete_cancel')}</button>
+            <button type="button" class="btn danger-fill" data-testid="categorie-verwijder-ja" onClick={() => { const id = delCat.id; setDelId(null); remove(id) }}>{tr('category_delete_confirm')}</button>
+          </div>
         </BottomSheet>
       )}
       {iconCat && <EmojiSheet clearable={iconCat.emoji != null && iconCat.emoji !== ''} onDismiss={() => setIconId(null)}
         onPick={e => { iconCat.emoji = e; setIconId(null); Ui.commit() }} />}
     </SCard>
+  )
+}
+
+/** Briefing 7: naam van een categorie wijzigen; Opslaan kan niet bij een lege of dubbele naam. */
+function CategoryEditSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const db = AppStore.db; const c = db.categories.find(x => x.id === id)
+  const [name, setName] = useState(c?.name(db.lang) ?? '')
+  if (!c) return null
+  const t = name.trim().toLowerCase()
+  const dup = db.categories.some(x => x.id !== id && x.name(db.lang).trim().toLowerCase() === t)
+  const ok = t !== '' && !dup
+  const save = () => { if (ok && db.renameCategory(id, name)) { onClose(); Ui.commit() } }
+  return (
+    <BottomSheet onClose={onClose} label={tr('category_edit_title')} testId="categorie-bewerken">
+      <h2 class="sheet-title">{tr('category_edit_title')}</h2>
+      <TextField value={name} onValue={v => setName(v.slice(0, 40))} max={40} label={tr('name')} autoFocus radius={12} enterKey="done" onEnter={save} testId="categorie-naam" />
+      <p class="sheet-warn" role="status" aria-live="polite">{dup ? tr('that_name_already_exists_or_is') : ''}</p>
+      <div class="sheet-row2">
+        <button type="button" class="btn" onClick={onClose}>{tr('cancel_short')}</button>
+        <button type="button" class="btn primary" disabled={!ok} data-testid="categorie-opslaan" onClick={save}>{tr('save')}</button>
+      </div>
+    </BottomSheet>
   )
 }
 

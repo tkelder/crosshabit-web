@@ -33,6 +33,14 @@ export function App() {
   useEffect(() => { if (reset > 0) { setTab(0); scrollToTop() } }, [reset])
   // laag open: de pagina eronder blijft staan; een melding onderin mag hem niet bedekken
   useEffect(() => { if (!overlay) return; lockScroll(true); Ui.toastDismiss(); return () => lockScroll(false) }, [overlay != null])
+  // briefing 7: de regel "… gepauzeerd" opent Instellingen op de kaart Categorieën
+  const go = Ui.goto
+  useEffect(() => {
+    if (go == null) return
+    setTab(4); Ui.fb = ''; Ui.openSwipe = null
+    const t = setTimeout(() => { document.querySelector(`[data-testid="${go}"]`)?.scrollIntoView({ block: 'start' }); Ui.goto = null }, 30)
+    return () => clearTimeout(t)
+  }, [go])
   const tabs = [tr('day'), tr('habits'), tr('inspiration'), tr('month')]
   const leave = () => { Ui.fb = ''; Ui.openSwipe = null }
   return (

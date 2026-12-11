@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { ALL, TodayParts } from '../core/model'
 import type { Slot, Task } from '../core/model'
-import { tr } from '../core/i18n'
+import { tr, trn } from '../core/i18n'
 import { today, Days } from '../core/dates'
 import { Planner } from '../core/planner'
 import {
@@ -49,8 +49,15 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
     if (nowDone && allDone && date === now) onAllDone()
   }
   const countLabel = date === now ? tr('0_of_1_done_today', done, total) : tr('0_of_1_done', done, total)
+  const pausedInfo = db.pausedToday(date)
   return (
     <div>
+      {/* briefing 7: regel boven de voortgangsbalk als er vandaag habits van een gepauzeerde categorie verborgen zijn */}
+      {pausedInfo && (
+        <button type="button" class="paused-line" data-testid="pauze-regel" onClick={() => { Ui.goto = 'categorieen' }}>
+          {trn('category_paused_banner', pausedInfo.hidden, pausedInfo.names.join(', '))}
+        </button>
+      )}
       {/* één regel: filtertrechter (met chip zolang er een filter actief is), de voortgangsbalk, rechts de voortgang in cijfers */}
       <div class="row" style={{ paddingBottom: past || future ? 6 : 8 }}>
         <FilterButton tabKey="today" />

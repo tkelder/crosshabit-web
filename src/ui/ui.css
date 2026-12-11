@@ -475,3 +475,13 @@ svg { display: block; }
 /* briefing 2: "Alles uit" naast Weekdagen; tijdchip uit zolang er geen dag is gekozen */
 .btn.small { min-height: 48px; padding: 0 12px; font-size: 14px; }
 .smallchip:disabled { opacity: .45; cursor: default; }
+/* briefing 7: regel bovenaan Dag bij een gepauzeerde categorie; tikken opent Instellingen */
+.paused-line { display: block; width: 100%; min-height: 44px; margin: 0 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--chip-bg);
+  color: var(--ink); font-size: 14px; line-height: 20px; text-align: left; }
+.paused-line:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+/* briefing 7: rij in Categorieën met pauzeschakelaar; vegen toont Bewerken of Verwijderen */
+.cat-swipe .swipe-top { background: var(--surface); }
+.cat-row .count { padding-left: 0; font-size: 13px; }
+.cat-pause { flex: 0 0 auto; min-width: 56px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.cat-pause-label { font-size: 11px; line-height: 14px; color: var(--muted); }
+.cat-pause:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }

@@ -311,6 +311,8 @@ export class Settings {
   monthOrder: string[] = []
   /** 5.6: welke kalenders in Maand zijn uitgeklapt. */
   monthOpen: Set<string> = new Set()
+  /** Briefing 7: gepauzeerde categorieën (id's). Hun habits staan niet in Dag en sturen geen meldingen; bewaard blijft alles. */
+  pausedCategories: Set<string> = new Set()
   migrated55 = false
   /** 5.4: "color" of een van SORTS. */
   monthSort = 'color'
@@ -666,7 +668,7 @@ export class Db {
   /** Geplande habits op deze dag in de eigen volgorde. */
   private planned(date: string, filter: string): Habit[] {
     const wd = this.weekday(date)
-    return this.habits.filter(h => (filter === ALL || h.categoryId === filter) &&
+    return this.habits.filter(h => (filter === ALL || h.categoryId === filter) && !this.isPausedHabit(h) &&
       ((h.active && h.days.has(wd) && (h.startDate == null || date >= h.startDate)) || this.hasCheckOn(h.id, date)))
   }
   /** Ook een habit die nu niet (meer) gepland is, blijft zichtbaar op een dag waarop hij is afgevinkt. */
@@ -853,8 +855,36 @@ export class Db {
   }
   categoryUsage(id: string): number { return this.habits.filter(h => h.categoryId === id).length }
   /** Verwijderen: habits naar een andere categorie of alleen de koppeling weg. Momentopnamen blijven ongewijzigd. */
+  /* ---------------- briefing 7: categorie pauzeren ---------------- */
+
+  /** Staat deze categorie op pauze? Habits zonder categorie vallen nooit onder een pauze. */
+  isCategoryPaused(id: string | null | undefined): boolean { return id != null && this.settings.pausedCategories.has(id) }
+  isPausedHabit(h: Habit): boolean { return this.isCategoryPaused(h.categoryId) }
+  setCategoryPaused(id: string, on: boolean): void {
+    if (this.category(id) == null) return
+    if (on) this.settings.pausedCategories.add(id); else this.settings.pausedCategories.delete(id)
+  }
+  /**
+   * Regel bovenaan Dag: namen van de gepauzeerde categorieën die vandaag iets verbergen, en het aantal habits dat vandaag gepland zou
+   * staan maar nu verborgen is (ook als het al is afgevinkt). null = niets verborgen.
+   */
+  pausedToday(date: string): { names: string[]; hidden: number } | null {
+    if (this.settings.pausedCategories.size === 0) return null
+    const wd = this.weekday(date); const ids: string[] = []; let hidden = 0
+    for (const h of this.habits) {
+      if (!this.isPausedHabit(h)) continue
+      const would = (h.active && h.days.has(wd) && (h.startDate == null || date >= h.startDate)) || this.hasCheckOn(h.id, date)
+      if (!would) continue
+      hidden++; if (!ids.includes(h.categoryId!)) ids.push(h.categoryId!)
+    }
+    if (hidden === 0) return null
+    const names = this.categories.filter(c => ids.includes(c.id)).map(c => c.name(this.settings.lang))
+    return { names, hidden }
+  }
+
   deleteCategory(id: string, moveTo: string | null): RemovedCategory | null {
     const i = this.categories.findIndex(c => c.id === id); if (i < 0) return null
+    this.settings.pausedCategories.delete(id)
     const users = this.habits.filter(h => h.categoryId === id).map(h => h.id)
     const target = moveTo != null && moveTo !== id && this.category(moveTo) != null ? moveTo : null
     this.habits.filter(h => h.categoryId === id).forEach(h => { h.categoryId = target })
