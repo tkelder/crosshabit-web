@@ -237,50 +237,64 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
   return { dragId, handle, st }
 }
 
-/* ---------------- 5.8 (19): Gedaan ---------------- */
+/* ---------------- briefing 12: afvinkanimatie ---------------- */
+
+/** Briefing 12: de tijdlijn (ms). De bandduur hangt af van het aantal rijen dat meebeweegt. Alles instelbaar. */
+export const DM = { STOOT: 150, LEAVE: 500, LAND_DELAY: 50, LAND: 300, BAND_BASE: 400, BAND_STEP: 20, BAND_MAX: 600, BAND_FREE: 5, POP: 200, REDUCED: 200 }
+
+/** Duur D van de band: 400 ms bij 1 tot 5 rijen, daarna 20 ms per extra rij, hoogstens 600 ms (bij 15 rijen). */
+export function bandDuration(rows: number): number {
+  return rows <= DM.BAND_FREE ? DM.BAND_BASE : Math.min(DM.BAND_MAX, DM.BAND_BASE + (rows - DM.BAND_FREE) * DM.BAND_STEP)
+}
+/** Totale duur van afvinken tot stilstand: terugtrekken plus band. */
+export function totalDuration(rows: number): number { return DM.LEAVE + bandDuration(rows) }
 
 /**
- * 5.9 (1.1): veerbeweging als reeks posities (massa 1, stijfheid [k], dempingsverhouding [zeta]), van [from] px naar 0.
- * Lichte overshoot bij 0,8; ±60 beelden per seconde. Geeft de posities en de duur in ms terug.
+ * Landing en pop van de habit op zijn nieuwe plek, als keyframes over de bandduur [d] (start = begin van de band). Tot d − 200 ms
+ * staat hij op 0,92 (onzichtbaar tot de fade begint), dan veert hij via 1,05 naar 1,00 en staat stil als de band stilstaat.
+ * [undo]: bij ongedaan maken gaat ook de verschuiving van 4 px terug naar 0.
  */
-export function springFrames(from: number, k: number = 400, zeta: number = 0.8): { xs: number[]; ms: number } {
-  const c = 2 * zeta * Math.sqrt(k); const dt = 1 / 120
-  let x = from, v = 0; const xs = [x]; let t = 0
-  while (t < 1.2) {
-    for (let i = 0; i < 2; i++) { const a = -k * x - c * v; v += a * dt; x += v * dt }
-    t += 2 * dt; xs.push(x)
-    if (Math.abs(x) < 0.3 && Math.abs(v) < 2) break
-  }
-  xs[xs.length - 1] = 0
-  return { xs, ms: Math.round(t * 1000) }
+export function landingFrames(d: number, undo: boolean): Keyframe[] {
+  const y = undo ? 'translateY(4px) ' : ''
+  const hold = Math.max(0, (d - DM.POP) / d), peak = Math.max(hold, (d - DM.POP * 0.45) / d)
+  return [
+    { offset: 0, transform: `${y}scale(0.92)` },
+    { offset: hold, transform: `${y}scale(0.92)`, easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
+    { offset: peak, transform: 'scale(1.05)', easing: 'cubic-bezier(0.4, 0, 0.6, 1)' },
+    { offset: 1, transform: 'none' },
+  ]
 }
 
 /**
- * Overgang naar en uit de groep Gedaan (5.9, briefing 1.1 en 1.2). Afvinken: de regel krijgt op zijn plek een korte schaalpuls
- * (1 → 1,04 → 0,98 → 1) en vervaagt tegelijk in [FADE] ms; de andere regels blijven dan staan. Daarna verdwijnt hij, schuiven de
- * regels eronder met een veer omhoog (FLIP) en verschijnt hij in Gedaan met een fade en schaal 0,96 → 1. Terugzetten: hetzelfde,
- * omgekeerd; de habit verschijnt direct op zijn plek in de lijst. Minder beweging: meteen de eindstand.
+ * Overgang naar en uit Gedaan (briefing 12). Afvinken: 0–150 ms een stoot (1 → 1,04 → 1), 150–500 ms trekt de rij zich terug
+ * (0,92, 4 px omlaag, vervaagt; CSS-klasse row-leave). Dan schuift de band (alle rijen die van plek veranderen, groepskoppen
+ * inbegrepen) als één blok met duur D en ease-in-out (FLIP), en landt de habit: fade 550–850 ms en een pop die eindigt als de band
+ * stilstaat. Ongedaan maken spiegelt dit (row-leave-undo, zonder stoot). De invoer blijft vrij: animaties lopen naast elkaar, een
+ * nieuwe meting gaat uit van wat er op dat moment te zien is. Minder beweging: alleen een fade van 200 ms.
  */
 const DoneMove = {
-  FADE: 260,
   open: true,
-  /** Regels die nog op hun oude plek uitfaden. */
-  pending: new Set<string>(),
-  arrived: new Set<string>(),
-  /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing; daarna veert alles vanaf daar naar zijn nieuwe plek (FLIP). */
+  /** Regels die nog op hun oude plek terugtrekken: sleutel -> soort en timer. */
+  pending: new Map<string, { undo: boolean; timer: number }>(),
+  /** Regels die net op hun nieuwe plek staan en nog moeten landen. */
+  arrived: new Map<string, boolean>(),
+  started: new WeakSet<Element>(),
+  running: new Set<Animation>(),
+  /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing. */
   before: null as Map<string, number> | null,
   box: null as HTMLElement | null,
-  /** Staat de regel (nu) in Gedaan? Tijdens het uitfaden nog in de oude groep. */
+  /** Staat de regel (nu) in Gedaan? Tijdens het terugtrekken nog in de oude groep. */
   inDone(key: string, checked: boolean): boolean { return this.pending.has(key) ? !checked : checked },
-  moved(key: string, _nowDone: boolean) {
-    if (reducedMotion()) { this.pending.delete(key); AppStore.bump(); return }
-    this.pending.add(key); AppStore.bump()
-    setTimeout(() => { if (this.pending.has(key)) this.move(key) }, this.FADE)
+  moved(key: string, nowDone: boolean) {
+    const was = this.pending.get(key)
+    if (was) { clearTimeout(was.timer); this.pending.delete(key); AppStore.bump(); return }      // tweede tik tijdens het terugtrekken: blijft staan
+    if (reducedMotion()) { this.arrived.set(key, !nowDone); AppStore.bump(); return }
+    const timer = window.setTimeout(() => { if (this.pending.has(key)) this.move(key) }, DM.LEAVE)
+    this.pending.set(key, { undo: !nowDone, timer }); AppStore.bump()
   },
   move(key: string) {
     this.before = this.measure()
-    this.pending.delete(key); this.arrived.add(key)
-    setTimeout(() => { this.arrived.delete(key) }, this.FADE + 80)
+    const p = this.pending.get(key); this.pending.delete(key); this.arrived.set(key, p?.undo ?? false)
     AppStore.bump()
   },
   measure(): Map<string, number> {
@@ -289,24 +303,60 @@ const DoneMove = {
     box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => m.set(el.dataset.flip!, el.getBoundingClientRect().top - top))
     return m
   },
-  /** Na het tekenen: elk blok en elke regel die verschoof, veert vanaf zijn oude plek naar de nieuwe. Regels die blijven staan, bewegen niet. */
+  play(el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions): void {
+    if (typeof (el as HTMLElement).animate !== 'function') return
+    const a = (el as HTMLElement).animate(frames, opts); this.running.add(a)
+    a.onfinish = a.oncancel = () => { this.running.delete(a) }
+  },
+  /** Na het tekenen: de band schuift als één blok vanaf zijn oude plek; de nieuwe regel landt. Regels buiten de band staan stil. */
   flip() {
-    const old = this.before; this.before = null; const box = this.box; if (!old || !box) return
+    const box = this.box; if (!box) return
+    const arrivals = [...box.querySelectorAll<HTMLElement>('.row-arrive')].filter(el => !this.started.has(el))
+    if (reducedMotion()) {
+      for (const el of arrivals) { this.started.add(el); this.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: DM.REDUCED, easing: 'ease-out' }) }
+      if (arrivals.length > 0) this.settle(DM.REDUCED)
+      this.before = null; return
+    }
+    const old = this.before; this.before = null
+    if (!old) return
+    // lopende bandbewegingen stoppen en vanaf de huidige (zichtbare) plek verder: geen sprongen bij snel achter elkaar tikken
+    for (const a of [...this.running]) if ((a as Animation & { dmBand?: boolean }).dmBand) a.cancel()
     const now = this.measure()
+    const moves: [HTMLElement, number][] = []
     box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => {
       const k = el.dataset.flip!; const was = old.get(k), is = now.get(k)
-      if (was == null || is == null || Math.abs(was - is) < 1 || el.classList.contains('row-arrive')) return
-      // binnen een blok dat zelf veert, alleen het verschil met dat blok
+      if (was == null || is == null || Math.abs(was - is) < 1) return
+      // binnen een blok dat zelf meeschuift, alleen het verschil met dat blok
       const parent = el.parentElement?.closest<HTMLElement>('[data-flip]')
       const pk = parent?.dataset.flip; const pd = pk != null && old.get(pk) != null && now.get(pk) != null ? old.get(pk)! - now.get(pk)! : 0
-      const d = was - is - pd; if (Math.abs(d) < 1) return
-      const { xs, ms } = springFrames(d)
-      if (typeof el.animate === 'function') el.animate(xs.map(x => ({ transform: `translateY(${x.toFixed(2)}px)` })), { duration: ms, easing: 'linear' })
+      moves.push([el, was - is - pd])
     })
+    const d = bandDuration(moves.length)
+    for (const [el, delta] of moves) {
+      if (Math.abs(delta) < 1) continue
+      if (typeof el.animate !== 'function') continue
+      const a = el.animate([{ transform: `translateY(${delta.toFixed(1)}px)` }, { transform: 'none' }], { duration: d, easing: 'ease-in-out' }) as Animation & { dmBand?: boolean }
+      a.dmBand = true; this.running.add(a); a.onfinish = a.oncancel = () => { this.running.delete(a) }
+    }
+    for (const el of arrivals) {
+      this.started.add(el)
+      const undo = el.classList.contains('row-arrive-undo')
+      this.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: DM.LAND_DELAY, easing: 'ease-out', fill: 'backwards' })
+      this.play(el, landingFrames(d, undo), { duration: d, fill: 'backwards' })
+    }
+    this.settle(d)
+  },
+  /** Na de landing: de regels zijn gewoon weer regels. */
+  settle(ms: number) {
+    const keys = [...this.arrived.keys()]
+    window.setTimeout(() => { keys.forEach(k => this.arrived.delete(k)) }, ms + 50)
   },
   cls(date: string, sl: Slot): string | undefined { return this.clsKey(date + '|' + sl.id) },
   taskCls(date: string, id: string): string | undefined { return this.clsKey(date + '|task:' + id) },
-  clsKey(k: string): string | undefined { return this.pending.has(k) ? 'row-leave' : this.arrived.has(k) ? 'row-arrive' : undefined },
+  clsKey(k: string): string | undefined {
+    const p = this.pending.get(k)
+    return p ? (p.undo ? 'row-leave-undo' : 'row-leave') : this.arrived.has(k) ? (this.arrived.get(k) ? 'row-arrive row-arrive-undo' : 'row-arrive') : undefined
+  },
 }
 
 /* ---------------- de drie blokken ---------------- */
@@ -399,13 +449,13 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
   const taskIds = loose.map(t => 'task:' + t.id)
   const taskRow = (task: Task, _i: number, child: VNode) => {
     const k = 'task:' + task.id
-    if (task.dueTime != null) return <div key={k}>{child}</div>
+    if (task.dueTime != null) return <div key={k} data-flip={k}><div class={DoneMove.taskCls(date, task.id)}>{child}</div></div>
     const i = loose.indexOf(task)
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(taskIds, k),
       drop: to => { if (to !== i) { AppStore.dbRaw.moveTask(task.id, to); Ui.commit(); Feedback.haptic() } } }))
     return (
       <div key={k} ref={reg(rows, k)} data-flip={k} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
-        <div ref={reg(rowIn, k)}>{child}</div>
+        <div ref={reg(rowIn, k)} class={DoneMove.taskCls(date, task.id)}>{child}</div>
       </div>
     )
   }
@@ -459,9 +509,11 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
                 {open && (
                   <div role="group" aria-label={tr('habits_with_a_time')} style={{ position: 'relative', borderRadius: 16, overflow: 'hidden', background: 'var(--surface)' }}>
                     {parts.timed.map((sl, i) => (
-                      <div key={sl.id} data-flip={sl.id} class={DoneMove.cls(date, sl)}>
+                      <div key={sl.id} data-flip={sl.id}>
                         {i > 0 && <div style={{ margin: '0 12px', height: 0.5, background: 'var(--line)' }} />}
-                        <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} />
+                        <div class={DoneMove.cls(date, sl)}>
+                          <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} />
+                        </div>
                       </div>
                     ))}
                     <div aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: 16, border: `1.5px solid ${alphaHex(p.acc, 0.4)}`, pointerEvents: 'none' }} />
