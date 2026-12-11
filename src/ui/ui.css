@@ -15,8 +15,8 @@
   --seg-bg: #F8F3EA; --status-amber: #F6E3B4; --status-amber-ink: #2A241C;
   --bg: #F3EDE2; --surface: #FFFCF6; --ink: #2A241C; --muted: #6B6152; --line: #E2D8C6;
   --acc: #7895AC; --on: #FFFFFF; --add: #2F7D47; --on-add: #FFFFFF; --remove: #B03F37; --on-remove: #FFFFFF;
-  --acc-pressed: #55738A; --disabled-bg: #E2D8C6; --disabled-fg: #5E5446; --chip-bg: rgba(120, 149, 172, 0.15); --chip-text: #7895AC; --date-bg: #E8E0D2;
-  --tab-text: #5E5347; --tab-divider: #D3C6B1; --menu-bg: #FAF7F1; --menu-line: rgba(43, 33, 24, 0.12); --sel-tint: #ECE9E4; --soft-text: #8C8174;
+  --acc-pressed: #55738A; --disabled-bg: #E2D8C6; --disabled-fg: #5E5446; --chip-bg: rgba(120, 149, 172, 0.15); --chip-text: #4F6B80; --date-bg: #E8E0D2;
+  --tab-text: #5E5347; --tab-divider: #D3C6B1; --menu-bg: #FAF7F1; --menu-line: rgba(43, 33, 24, 0.12); --sel-tint: #ECE9E4; --soft-text: #766B5E;
   --today-cell: #D3C6B1; --acc-btn: #55738A; --on-btn: #FFFFFF; --green: #2E7B46; --add-plus: #6A6052;
   /* lettertypen: de rest van de app (zoals Roboto op Android) en het handschrift van de dagplanning */
   --font: Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;

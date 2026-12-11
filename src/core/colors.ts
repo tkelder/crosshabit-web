@@ -17,17 +17,17 @@ export const HINDELOOPEN = '#7895AC'
 export const LightPal: Pal = {
   bg: '#F3EDE2', surface: '#FFFCF6', ink: '#2A241C', muted: '#6B6152', line: '#E2D8C6',
   acc: HINDELOOPEN, on: '#FFFFFF', add: '#2F7D47', onAdd: '#FFFFFF', remove: '#B03F37', onRemove: '#FFFFFF',
-  accPressed: '#55738A', disabledBg: '#E2D8C6', disabledFg: '#5E5446', chipBg: 'rgba(120, 149, 172, 0.15)', chipText: HINDELOOPEN, dateBg: '#E8E0D2',
+  accPressed: '#55738A', disabledBg: '#E2D8C6', disabledFg: '#5E5446', chipBg: 'rgba(120, 149, 172, 0.15)', chipText: '#4F6B80', dateBg: '#E8E0D2',
   confetti: [HINDELOOPEN, '#F2B134', '#E4572E', '#7BC47F', '#6C8CFF'], dark: false,
-  tabText: '#5E5347', tabDivider: '#D3C6B1', menuBg: '#FAF7F1', menuLine: 'rgba(43, 33, 24, 0.12)', selTint: '#ECE9E4', softText: '#8C8174',
+  tabText: '#5E5347', tabDivider: '#D3C6B1', menuBg: '#FAF7F1', menuLine: 'rgba(43, 33, 24, 0.12)', selTint: '#ECE9E4', softText: '#766B5E',
   todayCell: '#D3C6B1', accBtn: '#55738A', onBtn: '#FFFFFF', green: '#2E7B46', addPlus: '#6A6052',
 }
 export const DarkPal: Pal = {
   bg: '#1B1814', surface: '#25211B', ink: '#EFE8DC', muted: '#A99E8D', line: '#3A3329',
   acc: HINDELOOPEN, on: '#1B1814', add: '#5FC07C', onAdd: '#1B1814', remove: '#E07A70', onRemove: '#1B1814',
-  accPressed: '#55738A', disabledBg: '#3A3329', disabledFg: '#C9BFAE', chipBg: 'rgba(120, 149, 172, 0.15)', chipText: HINDELOOPEN, dateBg: '#2C2721',
+  accPressed: '#55738A', disabledBg: '#3A3329', disabledFg: '#C9BFAE', chipBg: 'rgba(120, 149, 172, 0.15)', chipText: '#8FA9BD', dateBg: '#2C2721',
   confetti: [HINDELOOPEN, '#F2B134', '#E4572E', '#7BC47F', '#8CA4FF'], dark: true,
-  tabText: '#D2C8B7', tabDivider: '#4A4237', menuBg: '#2A251F', menuLine: 'rgba(239, 232, 220, 0.12)', selTint: '#3A352E', softText: '#948A7C',
+  tabText: '#D2C8B7', tabDivider: '#4A4237', menuBg: '#2A251F', menuLine: 'rgba(239, 232, 220, 0.12)', selTint: '#3A352E', softText: '#9C9283',
   todayCell: '#4D4539', accBtn: '#55738A', onBtn: '#FFFFFF', green: '#2E7B46', addPlus: '#FFFFFF',
 }
 
