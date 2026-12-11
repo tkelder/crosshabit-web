@@ -20,7 +20,8 @@ describe('H-W4/H-W5: vertalingen', () => {
     const src = readFileSync('src/ui/webtext.ts', 'utf8')
     const keys = [...src.matchAll(/^\s{2}([a-z_0-9]+):\s*\{/gm)].map(m => m[1])
     const calls = [...new Set([...readdirSync('src', { recursive: true }) as string[]].filter(f => /\.tsx?$/.test(f)).flatMap(f => [...readFileSync('src/' + f, 'utf8').matchAll(/webText\('([a-z_0-9]+)'/g)].map(m => m[1])))]
-    const unused = keys.filter(k => !calls.includes(k)); const undef = calls.filter(k => !keys.includes(k))
+    // 5.8: webText leest de gedeelde vertaalbestanden; elke aangeroepen sleutel moet daar in alle talen staan
+    const unused = keys.filter(k => !calls.includes(k)); const undef = calls.filter(k => !keys.includes(k) && !LANGS.every(l => k in web[l]))
     const inShared = keys.filter(k => k in web.nl)
     console.log(`AUDIT webtext: sleutels=${keys.length} gebruikte=${calls.length} ongebruikt=${unused.join(',') || '-'} niet-gedefinieerd=${undef.join(',') || '-'} ook-in-i18n=${inShared.join(',') || '-'}`)
     expect(undef.length).toBe(0)
