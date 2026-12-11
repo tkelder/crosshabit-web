@@ -258,9 +258,9 @@ svg { display: block; }
 /* ---- invoerbalk: groene plus → vinkje (AddPlus) ---- */
 .addplus { position: relative; width: 44px; height: 44px; flex: 0 0 auto; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; }
 .addplus-disc { position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; background: var(--add); display: flex; align-items: center; justify-content: center; transition: width 160ms, height 160ms, opacity 160ms; }
-.addplus-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.addplus-plus { stroke: var(--on-add); stroke-width: 3; stroke-linecap: round; fill: none; transition: opacity 120ms; }
-.addplus-check { stroke: var(--on-add); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: addplus-draw 300ms ease-out forwards; }
+.addplus-disc svg { display: block; flex: 0 0 auto; overflow: visible; }
+.addplus-plus { stroke: var(--on-add); stroke-width: var(--mark-stroke, 2.5px); stroke-linecap: round; fill: none; transition: opacity 120ms; }
+.addplus-check { stroke: var(--on-add); stroke-width: var(--mark-stroke, 2.5px); stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; animation: addplus-draw 300ms ease-out forwards; }
 .addplus.ok .addplus-disc { width: 44px; height: 44px; animation: addplus-pop 420ms cubic-bezier(.3, 1.4, .5, 1); }
 .addplus.ok .addplus-plus { opacity: 0; }
 .addplus-rays { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 0; }
@@ -270,6 +270,17 @@ svg { display: block; }
 .addplus.ok.calm .addplus-disc { animation: none; }
 .addplus.calm .addplus-rays { display: none; }
 @keyframes addplus-draw { to { stroke-dashoffset: 0; } }
+/* 5.9 (1.4): terug naar de plus zoals de heenweg: vinkje wordt uitgeveegd, de plus groeit terug, de cirkel veert en de streepjes
+   gaan weer vanuit het midden naar buiten (eigen keyframes, zodat de animaties opnieuw starten) */
+.addplus.back .addplus-check { stroke-dashoffset: 0; animation: addplus-undraw 200ms ease-in forwards; }
+.addplus.back .addplus-plus { animation: addplus-plus-in 320ms cubic-bezier(.3, 1.4, .5, 1) both; transform-origin: 0 0; }
+.addplus.back .addplus-disc { animation: addplus-pop2 320ms cubic-bezier(.3, 1.4, .5, 1); }
+.addplus.back .addplus-rays i { animation: addplus-ray2 520ms linear forwards; }
+.addplus.back.calm .addplus-disc, .addplus.back.calm .addplus-plus { animation: none; }
+@keyframes addplus-undraw { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }
+@keyframes addplus-plus-in { 0% { opacity: 0; transform: scale(.4); } 50% { opacity: 0; transform: scale(.4); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes addplus-pop2 { 0% { transform: scale(1.1); } 60% { transform: scale(.94); } 100% { transform: scale(1); } }
+@keyframes addplus-ray2 { 0% { opacity: 1; transform: rotate(var(--a)) translateY(var(--r0, 25px)) scaleY(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--r1, 36px)) scaleY(0); } }
 @keyframes addplus-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 @keyframes addplus-ray { 0% { opacity: 1; transform: rotate(var(--a)) translateY(var(--r0, 25px)) scaleY(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(var(--r1, 36px)) scaleY(0); } }
 
@@ -334,10 +345,11 @@ svg { display: block; }
 .btn.btn-danger:active { background: color-mix(in srgb, var(--remove) 14%, transparent); }
 
 /* 5.8 (19): regel die net naar of uit Gedaan is verplaatst */
-.row-arrive { animation: rowArrive 280ms cubic-bezier(.22,1,.36,1) both; }
-.row-leave { animation: rowLeave 280ms ease both; pointer-events: none; }
-@keyframes rowLeave { to { opacity: 0; } }
-@keyframes rowArrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.row-arrive { animation: rowArrive 260ms cubic-bezier(.22,1,.36,1) both; }
+.row-leave { animation: rowLeave 260ms linear both; pointer-events: none; }
+/* 5.9 (1.1): schaalpuls 1 → 1,04 → 0,98 → 1 terwijl de regel op zijn plek vervaagt; aankomen: fade en 0,96 → 1 */
+@keyframes rowLeave { 0% { opacity: 1; transform: scale(1); } 30% { opacity: .85; transform: scale(1.04); } 65% { opacity: .4; transform: scale(.98); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes rowArrive { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .row-arrive, .row-leave { animation-duration: 1ms; } }
 
 /* 5.8 (Deel A): zoekbalk bij een persoon met resultatenpaneel in de layout */
@@ -453,3 +465,10 @@ svg { display: block; }
 .imp-list { margin: 0 0 10px; }
 .imp-list > div:first-child { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; }
 .imp-list ul { margin: 0; padding-left: 20px; max-height: 22vh; overflow-y: auto; color: var(--ink); font-size: 15px; line-height: 22px; }
+
+/* ---------- 5.9 (2.2): zoekrijen blijven bij scrollen op dezelfde hoogte staan, onder de statusbalk/cameragat ---------- */
+.search-sticky { position: sticky; top: calc(var(--safe-top) + var(--search-gap)); z-index: 20; background: var(--bg);
+  box-shadow: 0 calc(-1 * var(--search-gap)) 0 var(--bg); padding-top: 0; }
+:root { --search-gap: 8px; }
+.dropbtn.block { width: 100%; transition: none; }
+.folderchip { color: var(--ink); background: var(--chip-bg); }

@@ -10,7 +10,7 @@ import type { MonthRow } from '../core/model'
 import { tr, trn } from '../core/i18n'
 import { addMonthsKey, dayLetters, daysInMonth, firstOfMonth, parseKey, today as todayKey, weekday } from '../core/dates'
 import { monthMatches } from '../core/search'
-import { FilterButton, FilterChip, Muted, ReorderColumn, SortIcon, SwipeCard, TextField, pastel, usePal, scrollByPx, viewportRect, reducedMotion } from '../ui'
+import { FilterButton, FilterChip, Muted, ReorderColumn, SortIcon, SwipeCard, TextField, pastel, usePal, scrollByPx, viewportRect, safeTop, reducedMotion } from '../ui'
 import type { DragHandle } from '../ui'
 import { ArchiveHeader, FoldAllButton, MonthCard, MonthKeep, MonthPurging, MonthRename, NavBtn, monthTitle } from './month-card'
 
@@ -35,11 +35,12 @@ export function MonthScreen() {
   const now = todayKey(); const first = addMonthsKey(firstOfMonth(now), off)
   const n = daysInMonth(first); const nowDay = parseKey(now)[2]; const upto = off === 0 ? nowDay : n
 
-  // 5.6: tik op het zoekveld of kies een categorie: de pagina schuift vloeiend terug tot de maandnaam bovenaan staat (zoekbalk eronder)
-  const header = useRef<HTMLDivElement>(null)
+  // 5.6: tik op het zoekveld of kies een categorie: de pagina schuift vloeiend omhoog. 5.9 (2.2): de zoekbalk komt op dezelfde
+  // hoogte als in Habits en Inspiratie (onder de veilige zone plus 8 px), nooit onder de statusbalk of het cameragat.
+  const header = useRef<HTMLDivElement>(null); const searchRow = useRef<HTMLDivElement>(null)
   const toTop = () => setTimeout(() => {
-    const el = header.current; if (!el || !el.isConnected) return
-    const delta = el.getBoundingClientRect().top - viewportRect().top
+    const el = searchRow.current; if (!el || !el.isConnected) return
+    const delta = el.getBoundingClientRect().top - viewportRect().top - Math.max(0, safeTop() - viewportRect().top) - 8
     if (Math.abs(delta) > 1) scrollByPx(delta, !reducedMotion())
   }, 60)
 
@@ -73,7 +74,7 @@ export function MonthScreen() {
         <div role="heading" aria-level={2} style={{ flex: '1 1 0', minWidth: 0, textAlign: 'center', color: 'var(--ink)', fontSize: 16, lineHeight: '24px', fontWeight: 700 }}>{monthTitle(first, db.lang)}</div>
         <NavBtn txt="›" label={tr('next_month')} enabled={off < 0} onClick={() => { if (off < 0) setOff(o => o + 1) }} />
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', width: '100%', paddingBottom: 8 }}>
+      <div ref={searchRow} class="search-sticky" style={{ display: 'flex', alignItems: 'center', width: '100%', paddingBottom: 8 }}>
         {/* 5.6: elke tik op het veld (ook als het al actief is) brengt maandnaam en zoekbalk vloeiend bovenaan */}
         <div style={{ flex: '1 1 0', minWidth: 0 }} onPointerUp={() => toTop()}>
           {/* de tekst in het veld (ook de placeholder) eindigt met een beletselteken als hij niet past, zoals op Android */}

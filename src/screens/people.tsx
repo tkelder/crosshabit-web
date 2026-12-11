@@ -19,7 +19,7 @@ import {
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
 import { openEditHabit } from './habits-edit'
-import { FoldAllButton } from './month-card'
+import { Expand, FoldAllButton } from './month-card'
 import { PersonAddBar, justAddedToPerson } from './person-add'
 
 export function PeopleScreen() {
@@ -38,7 +38,7 @@ export function PeopleScreen() {
   const reorder = (from: number, to: number) => { if (AppStore.dbRaw.settings.personSort === 'manual' && q === '') { AppStore.dbRaw.movePerson(from, to); Ui.commit() } }
   return (
     <div data-testid="personen">
-      <div class="row" style={{ width: '100%', paddingBottom: 8 }}>
+      <div class="row search-sticky" style={{ width: '100%', paddingBottom: 8 }}>
         <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
         {/* 5.8 (punt 15): alle personen in- of uitklappen, links van het sorteericoon (zelfde knop als in Maand) */}
         <FoldAllButton anyOpen={shown.some(p => Ui.isPersonOpen(p.id))} enabled={q === ''} testId="personen-alles" onClick={() => {
@@ -169,7 +169,7 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
             </div>
           </SwipeCard>
         )}
-      {isOpen && (
+      <Expand open={isOpen}>{(
         <>
           <div style={{ width: '100%', height: 1, background: 'var(--line)' }} />{/* dun lijntje: alleen de kop is horizontaal veegbaar */}
           <div style={{ padding: '8px 12px 12px' }}>
@@ -189,7 +189,7 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
             <PersonAddBar person={person} />
           </div>
         </>
-      )}
+      )}</Expand>
     </div>
   )
 }

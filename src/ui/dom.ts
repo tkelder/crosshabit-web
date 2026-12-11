@@ -31,10 +31,21 @@ export function scrollToTop(smooth: boolean = false): void { window.scrollTo({ t
 /** Scrol het hoofdscherm [dy] pixels (positief = omlaag). */
 export function scrollByPx(dy: number, smooth: boolean = true): void { window.scrollBy({ top: dy, behavior: smooth ? 'smooth' : 'auto' }) }
 
-/** Zet [el] bovenaan het zichtbare deel (met [margin] ruimte erboven), zoals scrollToTopOnFocus in Ui.kt. */
+/** 5.9: hoogte van de veilige zone bovenin (statusbalk, cameragat), gemeten met een onzichtbaar element. */
+let safeTopPx: number | null = null
+export function safeTop(): number {
+  if (safeTopPx != null) return safeTopPx
+  try {
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:0;left:0;width:0;visibility:hidden;height:env(safe-area-inset-top,0px)'
+    document.body.appendChild(d); safeTopPx = d.getBoundingClientRect().height; d.remove()
+  } catch { safeTopPx = 0 }
+  return safeTopPx
+}
+
+/** Zet [el] bovenaan het zichtbare deel (met [margin] ruimte erboven, onder de veilige zone), zoals scrollToTopOnFocus in Ui.kt. */
 export function scrollElementToTop(el: Element, margin: number = 8): void {
   const top = el.getBoundingClientRect().top; const vp = viewportRect()
-  const delta = top - vp.top - margin
+  const delta = top - vp.top - Math.max(0, safeTop() - vp.top) - margin
   if (Math.abs(delta) > 1) scrollByPx(delta)
 }
 /** Houd [el] plus [below] ruimte eronder in beeld boven het toetsenbord (aboveKeyboard in Ui.kt). */

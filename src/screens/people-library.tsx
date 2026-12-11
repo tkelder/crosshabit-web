@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'preact/hooks'
 import type { Pal } from '../core/colors'
 import { parseHex } from '../core/colors'
-import { reducedMotion, usePal } from '../ui'
+import { MARK, MARK_CHECK, reducedMotion, usePal } from '../ui'
 
 /** Duur van de animatie plus → vinkje bij toevoegen aan Habits. */
 export const LIB_ANIM_MS = 900
@@ -79,16 +79,18 @@ export function drawLibrary(ctx: CanvasRenderingContext2D, size: number, k: numb
     ctx.strokeStyle = css(ink, .35 * (1 - arc)); ctx.lineWidth = .8 * u; ctx.lineCap = 'round'
     ctx.beginPath(); ctx.arc(cx, cy, R, start, start + (300 * ease(arc)) * Math.PI / 180); ctx.stroke()
   }
+  // 5.9 (4.1, 4.2): plus en vinkje uit de gedeelde maat (MARK), even groot en dik als in de groene plusknop, in het midden
+  const ms = MARK.size * pop; const sw = MARK.stroke
   const plus = 1 - seg(0, .3)
   if (plus > 0) {
-    const a = 2.5 * u * pop; const sw = 1.6 * u; const c = css(onBadge, plus)
+    const a = ms / 2; const c = css(onBadge, plus)
     line(c, cx - a, cy, cx + a, cy, sw); line(c, cx, cy - a, cx, cy + a, sw)
   }
   const chk = ease(seg(.2, .55))
   if (chk > 0) {
-    const p0 = [cx - 2.4 * u * pop, cy + .1 * u], p1 = [cx - .7 * u * pop, cy + 1.9 * u * pop], p2 = [cx + 2.6 * u * pop, cy - 1.9 * u * pop]
+    const [p0, p1, p2] = MARK_CHECK.map(([x, y]) => [cx + x * ms, cy + y * ms])
     const first = .35
-    ctx.strokeStyle = css(onBadge); ctx.lineWidth = 1.6 * u; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
+    ctx.strokeStyle = css(onBadge); ctx.lineWidth = sw; ctx.lineCap = 'round'; ctx.lineJoin = 'round'
     ctx.beginPath(); ctx.moveTo(p0[0], p0[1])
     if (chk <= first) { const f = chk / first; ctx.lineTo(p0[0] + (p1[0] - p0[0]) * f, p0[1] + (p1[1] - p0[1]) * f) }
     else { ctx.lineTo(p1[0], p1[1]); const f = (chk - first) / (1 - first); ctx.lineTo(p1[0] + (p2[0] - p1[0]) * f, p1[1] + (p2[1] - p1[1]) * f) }

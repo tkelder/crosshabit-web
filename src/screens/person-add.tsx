@@ -15,7 +15,7 @@ import { HabitLinks } from '../core/links'
 import type { Person } from '../core/model'
 import { capitalizeFirst, doneAction, matchRange, maxResultsFor, norm, search } from '../core/personsearch'
 import type { Candidate } from '../core/personsearch'
-import { CategoryChip, TextField, useBackHandler } from '../ui'
+import { FolderChip, TextField, useBackHandler } from '../ui'
 import { Feedback, scrollByPx, scrollElementToTop, viewportRect } from '../ui/dom'
 import { reducedMotion } from '../ui/theme'
 
@@ -163,7 +163,8 @@ export function PersonAddBar({ person }: { person: Person }) {
                     aria-description={at ? tr('already_at_0_desc', pname) : undefined}>
                     <span class="grow" style={{ minWidth: 0 }}>
                       <span class="suggest-name"><Name name={h.name} query={q} /></span>
-                      {lib?.categoryId != null && <span style={{ display: 'block', paddingTop: 2 }}><CategoryChip categoryId={lib.categoryId} /></span>}
+                      {/* 5.9 (3.1): de map waarin de habit in de bibliotheek staat */}
+                      {lib?.inLibrary && <span style={{ display: 'block', paddingTop: 2 }}><FolderChip folderId={lib.folderId} /></span>}
                     </span>
                     {at
                       ? <span class="suggest-at" key={pulse?.id === h.id ? pulse.n : 0}><span class="suggest-at-name">{tr('already_at_0', pname)}</span><span aria-hidden="true" class="suggest-check">✓</span></span>

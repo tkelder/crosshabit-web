@@ -51,16 +51,22 @@ function Arrow({ open, style }: { open: boolean; style?: JSX.CSSProperties }) {
   )
 }
 
-/** Rustig uitklappen zonder na te veren (expandVertically 220 ms + fadeIn); inklappen iets sneller. Dicht = niet in de DOM. */
-function Expand({ open, children }: { open: boolean; children?: ComponentChildren }) {
+/**
+ * Rustig uitklappen zonder na te veren (expandVertically 220 ms + fadeIn); inklappen iets sneller. Dicht = niet in de DOM.
+ * 5.9 (1.3): ook gebruikt door Personen en de mappen in Habits, zodat in- en uitklappen overal hetzelfde aanvoelt.
+ */
+export function Expand({ open, children }: { open: boolean; children?: ComponentChildren }) {
   const [mounted, setMounted] = useState(open); const [on, setOn] = useState(open)
+  // na het uitklappen niets meer afknippen (slepen, vegen en schaduwen mogen buiten de rand)
+  const [settled, setSettled] = useState(open)
   useEffect(() => {
     if (open) {
       setMounted(true)
       let r2 = 0; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setOn(true)) })
-      return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2) }
+      const t = setTimeout(() => setSettled(true), reducedMotion() ? 0 : 240)
+      return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(t) }
     }
-    setOn(false)
+    setSettled(false); setOn(false)
     const t = setTimeout(() => setMounted(false), reducedMotion() ? 0 : 260)
     return () => clearTimeout(t)
   }, [open])
@@ -68,7 +74,7 @@ function Expand({ open, children }: { open: boolean; children?: ComponentChildre
   return (
     <div style={{ display: 'grid', gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0,
       transition: on ? 'grid-template-rows 220ms cubic-bezier(.4, 0, .2, 1), opacity 220ms' : 'grid-template-rows 200ms cubic-bezier(.2, 0, 0, 1), opacity 150ms' }}>
-      <div style={{ overflow: 'hidden', minHeight: 0 }}>{children}</div>
+      <div style={{ overflow: on && settled ? 'visible' : 'hidden', minHeight: 0 }}>{children}</div>
     </div>
   )
 }

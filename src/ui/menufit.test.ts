@@ -21,3 +21,13 @@ describe('menuFit', () => {
     expect(choiceNeed(30)).toBe(MENU_MAX)
   })
 })
+
+import { fitDots } from './menus'
+describe('5.9 (3.2): inkorten met ".."', () => {
+  const m = (s: string) => s.length * 10
+  it('past: ongewijzigd', () => { expect(fitDots('Werk', 100, m)).toBe('Werk') })
+  it('te lang: eindigt op ".." en past', () => {
+    const r = fitDots('Lange categorienaam', 120, m)
+    expect(r.endsWith('..')).toBe(true); expect(m(r)).toBeLessThanOrEqual(120); expect(r).toBe('Lange cate..')
+  })
+})

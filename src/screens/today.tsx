@@ -224,31 +224,47 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
 /* ---------------- 5.8 (19): Gedaan ---------------- */
 
 /**
- * Overgang naar en uit de groep Gedaan. Na het afvinken blijft de regel nog [STAY] ms op zijn plek (het vinkje is te zien),
- * daarna verdwijnt hij en komt hij met een korte fade in Gedaan. Terugzetten: meteen terug op zijn oude plek, ook met een fade.
- * De plek zelf hoeft niet bewaard te worden: de volgorde van de groepen bepaalt waar de habit terugkomt.
+ * 5.9 (1.1): veerbeweging als reeks posities (massa 1, stijfheid [k], dempingsverhouding [zeta]), van [from] px naar 0.
+ * Lichte overshoot bij 0,8; ±60 beelden per seconde. Geeft de posities en de duur in ms terug.
+ */
+export function springFrames(from: number, k: number = 400, zeta: number = 0.8): { xs: number[]; ms: number } {
+  const c = 2 * zeta * Math.sqrt(k); const dt = 1 / 120
+  let x = from, v = 0; const xs = [x]; let t = 0
+  while (t < 1.2) {
+    for (let i = 0; i < 2; i++) { const a = -k * x - c * v; v += a * dt; x += v * dt }
+    t += 2 * dt; xs.push(x)
+    if (Math.abs(x) < 0.3 && Math.abs(v) < 2) break
+  }
+  xs[xs.length - 1] = 0
+  return { xs, ms: Math.round(t * 1000) }
+}
+
+/**
+ * Overgang naar en uit de groep Gedaan (5.9, briefing 1.1 en 1.2). Afvinken: de regel krijgt op zijn plek een korte schaalpuls
+ * (1 → 1,04 → 0,98 → 1) en vervaagt tegelijk in [FADE] ms; de andere regels blijven dan staan. Daarna verdwijnt hij, schuiven de
+ * regels eronder met een veer omhoog (FLIP) en verschijnt hij in Gedaan met een fade en schaal 0,96 → 1. Terugzetten: hetzelfde,
+ * omgekeerd; de habit verschijnt direct op zijn plek in de lijst. Minder beweging: meteen de eindstand.
  */
 const DoneMove = {
-  STAY: 250, FADE: 280,
+  FADE: 260,
   open: true,
-  /** Regels die nog op hun oude plek staan: eerst even zichtbaar ('stay', alleen bij afvinken), dan uitfaden ('leave'). */
-  pending: new Map<string, 'stay' | 'leave'>(),
+  /** Regels die nog op hun oude plek uitfaden. */
+  pending: new Set<string>(),
   arrived: new Set<string>(),
-  /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing; daarna schuift alles vanaf daar naar zijn nieuwe plek (FLIP). */
+  /** Posities (t.o.v. de lijst) vlak vóór de verplaatsing; daarna veert alles vanaf daar naar zijn nieuwe plek (FLIP). */
   before: null as Map<string, number> | null,
   box: null as HTMLElement | null,
-  /** Staat de regel (nu) in Gedaan? Tijdens de overgang nog in de oude groep. */
+  /** Staat de regel (nu) in Gedaan? Tijdens het uitfaden nog in de oude groep. */
   inDone(key: string, checked: boolean): boolean { return this.pending.has(key) ? !checked : checked },
-  moved(key: string, nowDone: boolean) {
+  moved(key: string, _nowDone: boolean) {
     if (reducedMotion()) { this.pending.delete(key); AppStore.bump(); return }
-    const leave = () => { this.pending.set(key, 'leave'); AppStore.bump(); setTimeout(() => { if (this.pending.get(key) === 'leave') this.move(key) }, this.FADE) }
-    if (nowDone) { this.pending.set(key, 'stay'); setTimeout(() => { if (this.pending.get(key) === 'stay') leave() }, this.STAY) }
-    else leave()
+    this.pending.add(key); AppStore.bump()
+    setTimeout(() => { if (this.pending.has(key)) this.move(key) }, this.FADE)
   },
   move(key: string) {
     this.before = this.measure()
     this.pending.delete(key); this.arrived.add(key)
-    setTimeout(() => { this.arrived.delete(key) }, this.FADE + 60)
+    setTimeout(() => { this.arrived.delete(key) }, this.FADE + 80)
     AppStore.bump()
   },
   measure(): Map<string, number> {
@@ -257,23 +273,24 @@ const DoneMove = {
     box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => m.set(el.dataset.flip!, el.getBoundingClientRect().top - top))
     return m
   },
-  /** Na het tekenen: elk blok en elke regel die verschoof, glijdt vanaf zijn oude plek naar de nieuwe. */
+  /** Na het tekenen: elk blok en elke regel die verschoof, veert vanaf zijn oude plek naar de nieuwe. Regels die blijven staan, bewegen niet. */
   flip() {
     const old = this.before; this.before = null; const box = this.box; if (!old || !box) return
     const now = this.measure()
     box.querySelectorAll<HTMLElement>('[data-flip]').forEach(el => {
       const k = el.dataset.flip!; const was = old.get(k), is = now.get(k)
       if (was == null || is == null || Math.abs(was - is) < 1 || el.classList.contains('row-arrive')) return
-      el.style.transition = 'none'; el.style.transform = `translateY(${was - is}px)`
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        el.style.transition = `transform ${this.FADE}ms cubic-bezier(.22,1,.36,1)`; el.style.transform = ''
-        setTimeout(() => { el.style.transition = '' }, this.FADE + 40)
-      }))
+      // binnen een blok dat zelf veert, alleen het verschil met dat blok
+      const parent = el.parentElement?.closest<HTMLElement>('[data-flip]')
+      const pk = parent?.dataset.flip; const pd = pk != null && old.get(pk) != null && now.get(pk) != null ? old.get(pk)! - now.get(pk)! : 0
+      const d = was - is - pd; if (Math.abs(d) < 1) return
+      const { xs, ms } = springFrames(d)
+      if (typeof el.animate === 'function') el.animate(xs.map(x => ({ transform: `translateY(${x.toFixed(2)}px)` })), { duration: ms, easing: 'linear' })
     })
   },
   cls(date: string, sl: Slot): string | undefined {
     const k = date + '|' + sl.id
-    return this.pending.get(k) === 'leave' ? 'row-leave' : this.arrived.has(k) ? 'row-arrive' : undefined
+    return this.pending.has(k) ? 'row-leave' : this.arrived.has(k) ? 'row-arrive' : undefined
   },
 }
 

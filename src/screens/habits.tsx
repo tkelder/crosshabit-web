@@ -20,7 +20,7 @@ import {
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { PlanToggle, deleteWithUndo, openEditHabit } from './habits-edit'
-import { FoldAllButton } from './month-card'
+import { Expand, FoldAllButton } from './month-card'
 
 export { PlanToggle, LibraryCard, deleteWithUndo, openEditHabit, EditHabitLayer } from './habits-edit'
 
@@ -134,7 +134,7 @@ function InspoToolbar({ query, setQuery, onNewFolder }: { query: string; setQuer
     <>
       {/* een te lange plaatshouder eindigt op "…" (zoals in de app) */}
       <style>{'[data-testid=habits-zoekveld] input { text-overflow: ellipsis; }'}</style>
-      <div class="row" style={{ paddingBottom: 6 }}>
+      <div class="row search-sticky" style={{ paddingBottom: 8 }}>
         {/* filter links, tekst in het midden, microfoon rechts (met ✕ ervoor zolang er een zoekterm staat) */}
         <TextField class="grow" value={query} onValue={setQuery} max={60} placeholder={tr('search_your_habits')} leading={<FilterButton tabKey="insp" />}
           clearable mic={tr('search_your_habits')} enterKey="search" focusMode="top" bg="var(--surface)" capitalize="sentences" testId="habits-zoekveld" />
@@ -221,12 +221,13 @@ function FolderSection({ f, habits, expanded, onToggle, searchLabel, filter, ctx
             const d = AppStore.dbRaw; d.deleteFolder(f.id); Ui.commit()
             Ui.fb = tr('folder_0_deleted_its_habits_are', name)
           }}>{header}</SwipeCard>}
-      {expanded && !renaming && (
+      {/* 5.9 (1.3): zelfde in- en uitklapanimatie als in Maand */}
+      <Expand open={expanded && !renaming}>
         <div style={{ paddingTop: 6, paddingLeft: 10 }}>
           {habits.length === 0 && <Muted text={filter === ALL ? tr('empty_drag_a_habit_here') : tr('no_habits_in_this_category')} size={13} style={{ padding: 6 }} />}
           <HabitList habits={habits} searchLabel={searchLabel} ctx={ctx} />
         </div>
-      )}
+      </Expand>
     </div>
   )
 }

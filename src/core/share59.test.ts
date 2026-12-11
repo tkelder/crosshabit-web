@@ -157,3 +157,13 @@ describe('personen importeren (7b)', () => {
     expect(again[0].habits.find(h => h.name === 'Hardlopen')).toEqual({ name: 'Hardlopen', time: '07:00', days: [1, 3, 5], goal: 'Fit blijven' })
   })
 })
+
+describe('taken met een tijd zijn eenmalig (6)', () => {
+  test('alleen op hun eigen dag, niet op volgende dagen of weken, en na die dag in het archief', () => {
+    const d = Db.seeded('nl'); const t = d.addTask('Tandarts', '2026-12-10', '09:30')!
+    expect(d.tasksOn('2026-12-10').map(x => x.id)).toEqual([t.id])
+    for (const day of ['2026-12-11', '2026-12-17', '2027-01-10']) expect(d.tasksOn(day)).toEqual([])
+    expect(d.archiveTasks('2026-12-11')).toBe(1)
+    expect(d.tasksOn('2026-12-11')).toEqual([]); expect(d.tasks.length).toBe(1)
+  })
+})

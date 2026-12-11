@@ -13,7 +13,7 @@ export * from './habit'
 export * from './spotlight'
 export * from './daypick'
 export {
-  scroller, viewportRect, scrollToTop, scrollByPx, scrollElementToTop, bringIntoView, focusScroll, lockScroll,
+  scroller, viewportRect, safeTop, scrollToTop, scrollByPx, scrollElementToTop, bringIntoView, focusScroll, lockScroll,
   Gesture, swallowNextClick, SLOP, LONG_PRESS_MS, Feedback, DeviceHints, pickTime, pickDate,
 } from './dom'
 export * from './webtext'

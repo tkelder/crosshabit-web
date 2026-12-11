@@ -42,3 +42,17 @@ export const EYE = ['M2.5 12s3.5-6.5 9.5-6.5s9.5 6.5 9.5 6.5s-3.5 6.5-9.5 6.5S2.
 export const EYE_OFF = [...EYE, 'M4 4l16 16']
 /** 5.9: drie puntjes (opties). */
 export const MORE = ['M5.5 12h.01M12 12h.01M18.5 12h.01']
+
+/**
+ * 5.9 (4.1, 4.2): gedeelde maat voor plus en vinkje in een rond knopje (groene plusknop en het bibliotheekicoon), in CSS-px.
+ * Beide tekens zijn [size] breed met lijndikte [stroke] en staan precies in het midden. Vorm van het vinkje: die van het
+ * bibliotheekicoon (punten als fractie van [size], rond (0,0)).
+ */
+export const MARK = { size: 10, stroke: 2.5 } as const
+export const MARK_CHECK: readonly (readonly [number, number])[] = [[-0.5, 0.02], [-0.16, 0.38], [0.5, -0.38]]
+/** SVG-pad van het vinkje of de plus rond (0,0), in px. */
+export function markPath(kind: 'check' | 'plus', size: number = MARK.size): string {
+  if (kind === 'plus') { const a = size / 2; return `M${-a} 0H${a}M0 ${-a}V${a}` }
+  const [p0, p1, p2] = MARK_CHECK.map(([x, y]) => [x * size, y * size])
+  return `M${p0[0]} ${p0[1]}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}`
+}

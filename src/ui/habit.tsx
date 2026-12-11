@@ -100,8 +100,9 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
   const say = (t: string) => { setTimeMsg(t); window.clearTimeout(msgTimer.current); msgTimer.current = window.setTimeout(() => setTimeMsg(''), 3000) }
   useEffect(() => () => window.clearTimeout(msgTimer.current), [])
   const pickers = (
-    <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-start' }}>
-      <CategoryDropdown value={cat} includeAll={false} includeNone label={tr('category_2')} onChange={setCat} />
+    <div style={{ paddingTop: 8, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'stretch' }}>
+      {/* 5.9 (3.2): categorie en map even breed; lange tekst eindigt op "..", zonder inkrimpanimatie */}
+      <CategoryDropdown value={cat} includeAll={false} includeNone label={tr('category_2')} onChange={setCat} block />
       {extra}
     </div>
   )

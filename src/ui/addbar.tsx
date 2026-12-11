@@ -9,32 +9,37 @@
 import type { JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { TextField } from './fields'
+import { MARK, markPath } from './icons'
 import { reducedMotion } from './theme'
 import { Ui } from '../state'
 
-/** Vinkje: dezelfde verhoudingen als op het boekjes-icoon, 26 px breed, rond het midden van een 44-cirkel. */
-const CHECK = 'M-13 0 L-4.1 9.4 L13 -9.4'
+/** 5.9 (4.1): plus en vinkje uit de gedeelde maat (MARK), gelijk aan het bibliotheekicoon en precies in het midden. */
+const CHECK = markPath('check'); const PLUS = markPath('plus')
 /** Hoe lang het vinkje blijft staan (inclusief tekenen) voordat de plus terugkomt. */
 const OK_MS = 1600
+/** Terug van vinkje naar plus (5.9, 1.4). */
+const BACK_MS = 320
 
 /** Groene plus die na [pulse]-verhoging kort een vinkje wordt. */
 export function AddPlus({ label, enabled, pulse, onClick }: { label: string; enabled: boolean; pulse: number; onClick: () => void }) {
-  const [ok, setOk] = useState(false)
+  // 5.9 (1.4): plus → vinkje (ok) → terug naar de plus (back), op dezelfde manier als de heenweg; daarna weer rust
+  const [st, setSt] = useState<'plus' | 'ok' | 'back'>('plus')
   const [calm] = useState(() => reducedMotion())
   useEffect(() => {
     if (pulse === 0) return
-    setOk(false); const r = requestAnimationFrame(() => setOk(true))
-    const t = setTimeout(() => setOk(false), OK_MS)
-    return () => { cancelAnimationFrame(r); clearTimeout(t) }
+    setSt('plus'); const r = requestAnimationFrame(() => setSt('ok'))
+    const t = setTimeout(() => setSt(calm ? 'plus' : 'back'), OK_MS)
+    const t2 = setTimeout(() => setSt('plus'), OK_MS + BACK_MS)
+    return () => { cancelAnimationFrame(r); clearTimeout(t); clearTimeout(t2) }
   }, [pulse])
   return (
-    <button type="button" class={'addplus' + (ok ? ' ok' : '') + (calm ? ' calm' : '')} aria-label={label} title={label} data-testid="invoer-plus"
-      data-state={ok ? 'ok' : 'plus'} data-empty={!enabled} onPointerDown={e => e.preventDefault()} onClick={onClick}>
+    <button type="button" class={'addplus' + (st !== 'plus' ? ' ' + st : '') + (calm ? ' calm' : '')} aria-label={label} title={label} data-testid="invoer-plus"
+      data-state={st === 'ok' ? 'ok' : 'plus'} data-empty={!enabled} onPointerDown={e => e.preventDefault()} onClick={onClick}>
       <span class="addplus-rays" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} style={{ '--a': `${i * 60 + 30}deg` } as JSX.CSSProperties} />)}</span>
       <span class="addplus-disc" aria-hidden="true">
-        <svg width="100%" height="100%" viewBox="-22 -22 44 44">
-          <path class="addplus-plus" d="M-9 0H9M0 -9V9" />
-          {ok && <path class="addplus-check" d={CHECK} pathLength={1} />}
+        <svg width="40" height="40" viewBox="-20 -20 40 40" style={{ '--mark-stroke': `${MARK.stroke}px` } as JSX.CSSProperties}>
+          <path class="addplus-plus" d={PLUS} />
+          {st !== 'plus' && <path class="addplus-check" d={CHECK} pathLength={1} />}
         </svg>
       </span>
     </button>

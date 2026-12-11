@@ -1,6 +1,6 @@
 # CrossHabit Web
 
-CrossHabit als mobiele webapp (PWA): dezelfde app als de Android-versie 5.8, maar dan in de browser.
+CrossHabit als mobiele webapp (PWA): dezelfde app als de Android-versie 5.9, maar dan in de browser.
 Werkt op elke telefoon (Android en iPhone), is te installeren op het beginscherm en werkt daarna ook offline.
 
 ## Gebruiken

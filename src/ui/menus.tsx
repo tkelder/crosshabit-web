@@ -123,6 +123,36 @@ export function ChoicePopup({ anchor, fit, maxW, pinned, items, selected, search
   )
 }
 
+/**
+ * 5.9 (3.2): tekst op één regel die, als hij niet past, eindigt op ".." (zoals "Lange categorienaam.."). Gemeten met het canvas;
+ * zonder animatie: de tekst wordt direct ingekort.
+ */
+let dotsCtx: CanvasRenderingContext2D | null = null
+export function fitDots(text: string, width: number, measure: (s: string) => number): string {
+  if (width <= 0 || measure(text) <= width) return text
+  let lo = 0, hi = text.length
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (measure(text.slice(0, mid).trimEnd() + '..') <= width) lo = mid; else hi = mid - 1 }
+  return text.slice(0, lo).trimEnd() + '..'
+}
+function DotsText({ text, style }: { text: string; style: JSX.CSSProperties }) {
+  const ref = useRef<HTMLSpanElement>(null); const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    setW(el.clientWidth)
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); return () => ro.disconnect()
+  }, [])
+  let shown = text
+  if (w > 0 && ref.current) {
+    try {
+      dotsCtx = dotsCtx ?? document.createElement('canvas').getContext('2d')
+      const cs = getComputedStyle(ref.current)
+      if (dotsCtx) { dotsCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const c = dotsCtx; shown = fitDots(text, w, s => c.measureText(s).width) }
+    } catch { /* geen canvas: hele tekst, de knop knipt af */ }
+  }
+  return <span ref={ref} style={{ flex: '1 1 0', minWidth: 0, overflow: 'hidden', whiteSpace: 'pre', textAlign: 'left', ...style }} title={shown !== text ? text.trim() : undefined}>{shown}</span>
+}
+
 /** Hoogstens zo breed: tot de rechterrand min [margin], tussen [lo] en [hi]. */
 function menuWidth(anchor: Element | null, margin: number, lo: number, hi: number): number {
   const left = anchor?.getBoundingClientRect().left ?? 0
@@ -133,9 +163,9 @@ function menuWidth(anchor: Element | null, margin: number, lo: number, hi: numbe
  * Keuzeknop met menu (map en categorie in "Habit bewerken"): "Label: [icoon] keuze ▾"; het pijltje wijst omhoog zolang het menu open is.
  * Past het menu nergens, dan schuift de pagina de knop eerst omhoog.
  */
-export function ChoiceDropdown({ prefix, icon, current, description, bg, pinned, items, selected, searchPlaceholder, emptyText, tag, onPick }: {
+export function ChoiceDropdown({ prefix, icon, current, description, bg, pinned, items, selected, searchPlaceholder, emptyText, tag, onPick, block = false }: {
   prefix: string; icon?: readonly string[] | null; current: string; description: string; bg?: string | null; pinned: Choice; items: Choice[]
-  selected: string | null; searchPlaceholder: string; emptyText: string; tag: string; onPick: (id: string | null) => void }) {
+  selected: string | null; searchPlaceholder: string; emptyText: string; tag: string; onPick: (id: string | null) => void; block?: boolean }) {
   const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
   const need = choiceNeed(items.length)
@@ -150,13 +180,15 @@ export function ChoiceDropdown({ prefix, icon, current, description, bg, pinned,
     setFit(f); setOpen(true)
   }
   return (
-    <span style={{ display: 'inline-block', maxWidth: '100%' }}>
-      <button ref={ref} type="button" class="dropbtn" aria-haspopup="listbox" aria-expanded={open} aria-label={description}
+    <span style={{ display: block ? 'block' : 'inline-block', maxWidth: '100%' }}>
+      <button ref={ref} type="button" class={'dropbtn' + (block ? ' block' : '')} aria-haspopup="listbox" aria-expanded={open} aria-label={description}
         style={{ background: bg ?? 'var(--surface)' }} onClick={openNow}>
-        <Muted text={prefix} size={13} style={{ whiteSpace: 'pre' }} />
-        {icon && <SvgPaths paths={icon} size={15} color="var(--muted)" />}
-        <span class="ellipsis" style={{ color: 'var(--ink)', fontSize: 13, fontWeight: 600, whiteSpace: 'pre' }}>{icon ? ' ' + current : current}</span>
-        <span style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'pre' }}>{open ? '  ▴' : '  ▾'}</span>
+        <Muted text={prefix} size={13} style={{ whiteSpace: 'pre', flex: '0 0 auto' }} />
+        {icon && <SvgPaths paths={icon} size={15} color="var(--muted)" style={{ flex: '0 0 auto' }} />}
+        {block
+          ? <DotsText text={icon ? ' ' + current : current} style={{ color: 'var(--ink)', fontSize: 13, fontWeight: 600 }} />
+          : <span class="ellipsis" style={{ color: 'var(--ink)', fontSize: 13, fontWeight: 600, whiteSpace: 'pre' }}>{icon ? ' ' + current : current}</span>}
+        <span style={{ color: 'var(--muted)', fontSize: 12, whiteSpace: 'pre', flex: '0 0 auto', marginLeft: block ? 'auto' : undefined }}>{open ? '  ▴' : '  ▾'}</span>
       </button>
       {open && fit && <ChoicePopup anchor={ref.current} fit={fit} maxW={menuWidth(ref.current, 32, 160, 240)} pinned={pinned} items={items} selected={selected}
         searchPlaceholder={searchPlaceholder} emptyText={emptyText} tag={tag} onDismiss={() => setOpen(false)} onPick={onPick} />}
@@ -171,17 +203,28 @@ export function FolderDropdown({ value, onChange }: { value: string | null; onCh
   return <ChoiceDropdown prefix={tr('folder')} icon={FOLDER} current={chosen.name(db.lang)} description={tr('folder_0', chosen.name(db.lang))}
     bg={pastel(db.folder(value)?.color, p)} pinned={{ id: unsorted.id, label: unsorted.name(db.lang) }}
     items={db.userFolders().map(f => ({ id: f.id, label: f.name(db.lang), color: pastel(f.color, p) }))} selected={chosen.id}
-    searchPlaceholder={tr('search_folder')} emptyText={tr('no_folders_found')} tag="mapmenu" onPick={onChange} />
+    searchPlaceholder={tr('search_folder')} emptyText={tr('no_folders_found')} tag="mapmenu" onPick={onChange} block />
+}
+
+/** 5.9 (3.1): map als kleine, niet-tikbare chip met het mapicoon en de mapkleur (zoekresultaten bij een persoon). */
+export function FolderChip({ folderId }: { folderId: string | null }) {
+  const db = AppStore.db; const p = usePal()
+  const f = db.folder(folderId) ?? db.folders.find(x => x.system); if (!f) return null
+  return (
+    <span class="catchip folderchip" data-testid="map-chip" style={{ background: pastel(f.color, p) ?? undefined }}>
+      <SvgPaths paths={FOLDER} size={13} stroke={2} style={{ display: 'inline-block', verticalAlign: '-2px', marginRight: 4 }} />{f.name(db.lang)}
+    </span>
+  )
 }
 
 /** 5.3: categorie kiezen. "Geen categorie" (of "Alles") staat vast bovenaan. */
-export function CategoryDropdown({ value, includeAll, includeNone = false, label, onChange }: { value: string | null; includeAll: boolean; includeNone?: boolean; label?: string; onChange: (id: string | null) => void }) {
+export function CategoryDropdown({ value, includeAll, includeNone = false, label, onChange, block = false }: { value: string | null; includeAll: boolean; includeNone?: boolean; label?: string; onChange: (id: string | null) => void; block?: boolean }) {
   const db = AppStore.db
   const current = value === ALL && includeAll ? tr('all') : value == null ? tr('no_category') : db.categoryName(value) ?? tr('all')
   const pinned: Choice = includeAll ? { id: ALL, label: tr('all') } : { id: null, label: tr('no_category') }
   const items: Choice[] = [...db.categories.map(c => ({ id: c.id, label: c.name(db.lang) })), ...(includeAll && includeNone ? [{ id: null, label: tr('no_category') }] : [])]
   return <ChoiceDropdown prefix={label != null ? label + ' ' : ''} current={current} description={(label ?? tr('category')) + ': ' + current} pinned={pinned}
-    items={items} selected={value} searchPlaceholder={tr('search_category')} emptyText={tr('no_categories_found')} tag="categoriemenu" onPick={onChange} />
+    items={items} selected={value} searchPlaceholder={tr('search_category')} emptyText={tr('no_categories_found')} tag="categoriemenu" onPick={onChange} block={block} />
 }
 
 /** 5.3: filtericoon (48) met het keuzemenu: "Alles" vast bovenaan, daaronder de categorieën. [tabKey] = "today", "insp" of "month". */
