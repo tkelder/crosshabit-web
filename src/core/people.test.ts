@@ -144,7 +144,7 @@ describe('opslag en weergave zonder dagen', () => {
   test('planLabel_zonderDagen_alleenDeTijdOfNiets', () => {
     const h = new Habit('x', { days: new Set(), times: ['05:00'] })
     expect(planLabel(h, 'nl')).toBe('05:00'); h.times = []; expect(planLabel(h, 'nl')).toBe('')
-    h.days = new Set([1]); expect(planLabel(h, 'nl')).toBe('ma')
+    h.days = new Set([1]); expect(planLabel(h, 'nl')).toBe('Ma')
   })
   test('overnemenNaarHabits_alleenIngevuldeDagenEnTijd_doelVolledig', () => {
     const d = Db.seeded(); const p = d.persons.find(x => x.key === 'tesla')!
