@@ -103,8 +103,8 @@ export function Chip({ text, selected, onClick }: { text: string; selected: bool
   return <button type="button" role="radio" aria-checked={selected} class={cx('chip', selected && 'sel')} onClick={onClick}>{text}</button>
 }
 /** Kleine omlijnde chip ("+ Tijd"). */
-export function SmallChip({ text, description, onClick }: { text: string; description: string; onClick: () => void }) {
-  return <button type="button" class="smallchip" aria-label={description} onClick={onClick}>{text}</button>
+export function SmallChip({ text, description, onClick, enabled = true }: { text: string; description: string; onClick: () => void; enabled?: boolean }) {
+  return <button type="button" class="smallchip" aria-label={description} disabled={!enabled} onClick={onClick}>{text}</button>
 }
 /** Toevoegknop: alleen een plusteken (donker beige; wit in donker), tikvlak 48. */
 export function RoundAddButton({ description, onClick, class: c, style }: { description: string; onClick: () => void } & Cls) {

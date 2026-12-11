@@ -472,3 +472,6 @@ svg { display: block; }
 :root { --search-gap: 8px; }
 .dropbtn.block { width: 100%; transition: none; }
 .folderchip { color: var(--ink); background: var(--chip-bg); }
+/* briefing 2: "Alles uit" naast Weekdagen; tijdchip uit zolang er geen dag is gekozen */
+.btn.small { min-height: 48px; padding: 0 12px; font-size: 14px; }
+.smallchip:disabled { opacity: .45; cursor: default; }

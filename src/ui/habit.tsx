@@ -9,7 +9,7 @@ import { AppStore } from '../state'
 import { ALL_DAYS, normTimes, suggestNextTime } from '../core/model'
 import type { Habit } from '../core/model'
 import { tr } from '../core/i18n'
-import { planLabel } from '../core/labels'
+import { planLabel, planSummary } from '../core/labels'
 import { Emoji } from '../core/emoji'
 import { FACE_HIGH } from './icons'
 import { Body, Btn, Layer, LayerHeader, Legend, Muted, SmallChip, SvgPaths, WeekdayPicker } from './basics'
@@ -106,7 +106,9 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
       {extra}
     </div>
   )
-  const ok = name.trim() !== '' && days.size > 0
+  // briefing 2: alleen een lege naam blokkeert Opslaan; zonder dagen is de habit "Niet gepland"
+  const ok = name.trim() !== ''
+  const noDays = days.size === 0
   return (
     <div ref={box} class={c} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, ...style }}>
       <div style={{ flex: '0 1 auto', minHeight: 0, overflowY: fixed ? 'auto' : undefined }}>
@@ -124,11 +126,16 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
                 style={{ width: 36, height: 36, color: 'var(--chip-text)', fontSize: 13 }}>✕</button>
             </span>
           ))}
-          <SmallChip text={'+ ' + tr('time')} description={tr('add_time')} onClick={() => pickTime(suggestNextTime(times), nv => { if (times.includes(nv)) say(webText('time_exists', nv)); else set([...times, nv]) })} />
+          <SmallChip text={'+ ' + tr('time')} description={tr('add_time')} enabled={!noDays} onClick={() => pickTime(suggestNextTime(times), nv => { if (times.includes(nv)) say(webText('time_exists', nv)); else set([...times, nv]) })} />
         </div>
         <div role="status" aria-live="polite" data-testid="tijd-melding" style={{ color: 'var(--muted)', fontSize: 13, paddingTop: timeMsg ? 4 : 0 }}>{timeMsg}</div>
-        <Legend text={tr('weekdays')} />
-        <WeekdayPicker days={days} onChange={setDays} />
+        <div class="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <Legend text={tr('weekdays')} />
+          <button type="button" class="btn small" data-testid="dagen-alles-uit" disabled={noDays} style={{ minHeight: 48 }}
+            onClick={() => { setDays(new Set()); setTimes([]) }}>{tr('habit_days_all_off')}</button>
+        </div>
+        <WeekdayPicker days={days} onChange={d => { setDays(d); if (d.size === 0) setTimes([]) }} />
+        <div role="status" aria-live="polite" data-testid="plan-samenvatting" style={{ color: 'var(--muted)', fontSize: 14, paddingTop: 6 }}>{planSummary(days, times, AppStore.db.lang)}</div>
         {!fixed && pickers}
       </div>
       {fixed && pickers}
@@ -136,7 +143,6 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
         <Btn text={'✓  ' + tr('save')} primary enabled={ok} onClick={() => onSave(name.trim(), times, days, cat, goal.trim() === '' ? null : goal.trim(), icon)} />
         {onCancel && <Btn text={tr('cancel')} onClick={onCancel} />}
       </div>
-      {days.size === 0 && <Muted text={tr('choose_at_least_one_day')} size={12} style={{ paddingTop: 4 }} />}
     </div>
   )
 }

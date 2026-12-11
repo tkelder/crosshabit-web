@@ -141,9 +141,9 @@ describe('opslag en weergave zonder dagen', () => {
     delete oh.days; expect(Json.readV2(old)!.habit(h.id)!.days).toEqual(ALL_DAYS)
     oh.days = [0, 9]; expect(Json.readV2(old)!.habit(h.id)!.days).toEqual(ALL_DAYS)
   })
-  test('planLabel_zonderDagen_alleenDeTijdOfNiets', () => {
+  test('planLabel_zonderDagen_nietGepland', () => {
     const h = new Habit('x', { days: new Set(), times: ['05:00'] })
-    expect(planLabel(h, 'nl')).toBe('05:00'); h.times = []; expect(planLabel(h, 'nl')).toBe('')
+    expect(planLabel(h, 'nl')).toBe('Niet gepland'); h.times = []; expect(planLabel(h, 'nl')).toBe('Niet gepland')
     h.days = new Set([1]); expect(planLabel(h, 'nl')).toBe('Ma')
   })
   test('overnemenNaarHabits_alleenIngevuldeDagenEnTijd_doelVolledig', () => {

@@ -17,8 +17,18 @@ export function planLabel(h: Habit, lang: string): string {
   else if (d.join() === '1,2,3,4,5') days = cap(trl(lang, 'plan_weekdays'), lang)
   else if (d.join() === '6,7') days = cap(trl(lang, 'weekend'), lang)
   else days = d.map(x => dayLetters(lang)[x - 1]).join(' ')
-  // 12-2026: zonder dagen alleen de tijd (of leeg), geen losse " · "
+  // briefing 2: zonder dagen is een habit "Niet gepland" (alleen in de bibliotheek); een eventuele tijd telt dan niet
+  if (d.length === 0) return trl(lang, 'habit_not_scheduled_short')
   return [h.time, days].filter((x): x is string => x != null && x !== '').join(' · ')
+}
+
+/** Briefing 2: samenvatting onder de dagchips in het bewerkscherm ("Niet gepland, alleen in je bibliotheek", "Ma, Wo, Vr om 08:00"). */
+export function planSummary(days: ReadonlySet<number>, times: readonly string[], lang: string): string {
+  const d = [...days].sort((a, b) => a - b)
+  if (d.length === 0) return trl(lang, 'habit_not_scheduled')
+  if (d.length === 7 && times.length === 0) return trl(lang, 'habit_every_day_no_time')
+  const which = d.length === 7 ? cap(trl(lang, 'every_day'), lang) : d.map(x => dayLetters(lang)[x - 1]).join(', ')
+  return times.length === 0 ? trl(lang, 'habit_days_no_time', which) : trl(lang, 'habit_days_at', which, times.join(', '))
 }
 /** Naam van een sorteerkeuze. */
 export function sortLabel(k: string): string {

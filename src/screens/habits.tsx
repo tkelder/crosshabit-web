@@ -9,7 +9,7 @@
 import type { JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
-import { ALL, ALL_DAYS, NEW_FOLDER } from '../core/model'
+import { ALL, NEW_FOLDER } from '../core/model'
 import type { Folder, Habit } from '../core/model'
 import { tr } from '../core/i18n'
 import { planLabel } from '../core/labels'
@@ -117,7 +117,7 @@ export function InspoScreen() {
         onAdd={name => {
           const d = AppStore.dbRaw
           if (d.findByName(name) != null) return tr('0_already_exists', name)
-          d.createInInspiration(name, null, ALL_DAYS, null); Ui.commit(); return true          // bovenaan "Ongesorteerd"
+          d.createInInspiration(name, null, new Set(), null); Ui.commit(); return true          // bovenaan "Ongesorteerd"; briefing 2: zonder dagen (Niet gepland)
         }} />
       <InspoToolbar query={query} setQuery={setQuery} onNewFolder={() => setAddingFolder(true)} />
       {addingFolder && <NewFolderRow onDone={id => { setAddingFolder(false); if (id) setJustAdded(id) }} />}

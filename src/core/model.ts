@@ -869,7 +869,7 @@ export class Db {
   /* ---------------- habits ---------------- */
 
   createHabit(name: string, time: string | null, days: ReadonlySet<number>, categoryId: string | null, source: string = 'own'): Habit {
-    const h = new Habit(newId(), { customName: name.trim(), times: normTimes([time]), days: new Set(days.size ? days : ALL_DAYS), categoryId, active: false, source,
+    const h = new Habit(newId(), { customName: name.trim(), times: normTimes([time]), days: new Set(days), categoryId, active: false, source,
       inLibrary: true, folderId: NEW_FOLDER, created: Date.now() })        // elke nieuwe habit komt in "Ongesorteerd"
     this.habits.push(h); return h                                          // een nieuwe habit komt onderaan
   }
