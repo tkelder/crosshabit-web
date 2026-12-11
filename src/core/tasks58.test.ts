@@ -52,11 +52,11 @@ describe('toekomstige to-do\'s en archiveren', () => {
     expect(d.archiveTasks('2026-12-24')).toBe(0)
     expect(d.tasksOn('2026-12-24').map(t => t.text)).toEqual(['Later'])   // op de dag zelf: zichtbaar bij Vandaag
   })
-  it('terugzetten: datum wordt vandaag, tijd blijft, volgende middernacht weer archief', () => {
+  it('terugzetten: datum wordt vandaag, zonder tijd (briefing 17), volgende middernacht weer archief', () => {
     const d = Db.seeded('nl'); const t = d.addTask('Taak', '2026-12-01', '18:45')!
     d.archiveTasks(T); expect(t.active).toBe(false)
     d.reactivateTask(t.id, T)
-    expect(t).toMatchObject({ day: T, dueTime: '18:45', done: false, status: 'active' })
+    expect(t).toMatchObject({ day: T, dueTime: null, done: false, status: 'active' })
     d.archiveTasks('2026-12-11'); expect(t.active).toBe(false)
   })
   it('dubbel geldt per dag', () => {

@@ -54,7 +54,6 @@ export const SORTS = ['az', 'za', 'new', 'old', 'manual']
 export const MONTH_SORTS = ['color', ...SORTS]
 /** Briefing 11: zo veel dagen volgorde van Gedaan bewaren. */
 export const DONE_ORDER_DAYS = 62
-const HM_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 /** Sleutel van een afgevinkte habit in de volgorde van Gedaan. */
 export function doneKeyHabit(habitId: string, time: string | null): string { return `h:${habitId}|${time ?? ''}` }
 export const BLOCKS = ['timed', 'untimed', 'tasks', 'done']     // 5.8: 'done' = Gedaan, standaard onderaan
@@ -793,16 +792,16 @@ export class Db {
     return rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.task.seq - a.task.seq)).map(({ task, date }) => ({ task, date }))
   }
   /**
-   * Briefing 13: afronding terugzetten naar [date] (vandaag of eerder). Verwijdert niets; de to-do wordt niet weer open.
-   * 'ok', 'already' (al afgerond op die dag), 'future' of 'missing'.
+   * Briefing 17: terugzetten = de to-do staat weer open in de lijst van [today], zonder tijd. Een afronding van vandaag verdwijnt
+   * (ook uit het archief); eerdere afrondingen blijven. Zelfde functie voor "Terugzetten" in het archief en "Terug naar To-do's" in Gedaan.
    */
-  addCompletion(id: string, date: string, today: string = todayKey()): 'ok' | 'already' | 'future' | 'missing' {
-    const t = this.task(id); if (!t) return 'missing'
-    if (!HM_DATE_RE.test(date) || date > today) return 'future'
-    if (t.completions.includes(date)) return 'already'
-    t.completions = [...t.completions, date].sort()
-    this.noteDone(date, 't:' + t.id, true)
-    return 'ok'
+  reopenTask(id: string, today: string = todayKey()): boolean {
+    const t = this.task(id); if (!t) return false
+    t.completions = t.completions.filter(d => d !== today)
+    t.status = 'active'; t.done = false; t.doneOn = null; t.day = today; t.dueTime = null; t.seq = 0
+    removeItem(this.tasks, t); this.tasks.push(t)
+    this.noteDone(today, 't:' + t.id, false)
+    return true
   }
   /** Actieve taak naar plek [to] (index binnen de taken zonder tijd van dezelfde dag). */
   moveTask(id: string, to: number): void {
@@ -821,12 +820,8 @@ export class Db {
     for (let i = old.length - 1; i >= 0; i--) { old[i].status = 'archived'; old[i].seq = ++this.settings.taskSeq }
     return old.length
   }
-  /** Terugzetten: hetzelfde record wordt weer actief, onderaan de lijst van vandaag, niet gedaan. Een tijd blijft staan. */
-  reactivateTask(id: string, today: string): void {
-    const t = this.task(id); if (!t || t.active) return
-    t.status = 'active'; t.done = false; t.doneOn = null; t.day = today; t.seq = 0
-    removeItem(this.tasks, t); this.tasks.push(t)
-  }
+  /** Terugzetten (oude naam): zie [reopenTask]. */
+  reactivateTask(id: string, today: string): void { this.reopenTask(id, today) }
 
   /* ---------------- 5.8: Gegevensbeheer (opschonen) ---------------- */
 
@@ -884,10 +879,11 @@ export class Db {
 
   /* ---------------- briefing 11: volgorde en plek van Gedaan ---------------- */
 
-  /** Afgevinkt ([on]): bovenaan de volgorde van [date]; uitgevinkt: eruit. */
+  /** Afgevinkt ([on]): habit bovenaan, to-do onderaan de volgorde van [date]; uitgevinkt: eruit. */
   noteDone(date: string, key: string, on: boolean): void {
     const list = (this.doneOrder.get(date) ?? []).filter(k => k !== key)
-    if (on) list.unshift(key)
+    // habits: nieuwste bovenaan; to-do's (briefing 17): sluiten onderaan Gedaan aan
+    if (on) { if (key.startsWith('t:')) list.push(key); else list.unshift(key) }
     if (list.length > 0) this.doneOrder.set(date, list); else this.doneOrder.delete(date)
     if (this.doneOrder.size > DONE_ORDER_DAYS) {
       const old = [...this.doneOrder.keys()].sort().slice(0, this.doneOrder.size - DONE_ORDER_DAYS)

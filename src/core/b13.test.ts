@@ -13,34 +13,32 @@ describe('afrondingen en archief (briefing 13)', () => {
     expect(d.completedOn(T).map(x => x.id)).toEqual([t.id])
     expect(d.taskArchive()).toEqual([{ task: t, date: T }])
   })
-  test('2 en 3. terugzetten naar gisteren: tweede regel, origineel blijft', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T)
-    expect(d.addCompletion(t.id, Y, T)).toBe('ok')
-    expect(d.completedOn(Y).map(x => x.id)).toEqual([t.id])
-    expect(d.taskArchive().map(r => r.date)).toEqual([T, Y])        // nieuwste eerst
+  test('B17 1. terugzetten: open in vandaag, zonder tijd, niet in Gedaan; afronding van vandaag weg', () => {
+    const d = db(); const t = d.tasks[0]; d.setTaskTime(t.id, '09:00'); d.toggleTask(t.id, T)
+    expect(d.reopenTask(t.id, T)).toBe(true)
+    expect(t.active).toBe(true); expect(t.done).toBe(false); expect(t.dueTime).toBeNull(); expect(t.day).toBe(T)
+    expect(d.completedOn(T)).toEqual([]); expect(d.taskArchive()).toEqual([])
+    expect(d.tasksOn(T).map(x => x.id)).toEqual([t.id])
   })
-  test('4. geen toekomstige dagen', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T)
-    expect(d.addCompletion(t.id, '2026-12-12', T)).toBe('future')
-    expect(t.completions).toEqual([T])
+  test('B17 2. eerdere afrondingen blijven; gearchiveerde to-do komt terug naar vandaag', () => {
+    const d = db(); const t = d.tasks[0]; t.completions = [Y]; t.done = true; t.doneOn = Y; d.archiveTasks('2026-12-12')
+    expect(t.active).toBe(false)
+    d.reopenTask(t.id, '2026-12-12')
+    expect(t.completions).toEqual([Y]); expect(t.active).toBe(true); expect(t.day).toBe('2026-12-12')
+    expect(d.taskArchive().map(r => r.date)).toEqual([Y])
   })
-  test('5. opnieuw naar dezelfde dag: al gedaan', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T); d.addCompletion(t.id, Y, T)
-    expect(d.addCompletion(t.id, Y, T)).toBe('already')
-    expect(t.completions).toEqual([Y, T])
-  })
-  test('6. teruggezette afronding maakt de to-do niet weer open', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T); d.archiveTasks('2026-12-12')
-    d.addCompletion(t.id, Y, '2026-12-12')
-    expect(d.tasksOn('2026-12-12')).toEqual([]); expect(t.active).toBe(false)
+  test('B17 3. terugzetten van een open to-do verandert niets behalve de tijd', () => {
+    const d = db(); const t = d.tasks[0]
+    d.reopenTask(t.id, T); expect(t.active).toBe(true); expect(t.completions).toEqual([])
+    expect(d.reopenTask('bestaat-niet', T)).toBe(false)
   })
   test('uitvinken haalt alleen de afronding van vandaag weg', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T); d.addCompletion(t.id, Y, T)
+    const d = db(); const t = d.tasks[0]; t.completions = [Y]; d.toggleTask(t.id, T)
     d.toggleTask(t.id, T)
     expect(t.completions).toEqual([Y])
   })
   test('opslaan: afrondingen blijven bewaard; oude taken krijgen er een uit done/doneOn', () => {
-    const d = db(); const t = d.tasks[0]; d.toggleTask(t.id, T); d.addCompletion(t.id, Y, T)
+    const d = db(); const t = d.tasks[0]; t.completions = [Y]; d.toggleTask(t.id, T)
     const back = Json.readV2(JSON.parse(Json.exportText(d)))!
     expect(back.task(t.id)!.completions).toEqual([Y, T])
     const old = JSON.parse(Json.exportText(db())); old.tasks[0].done = true; old.tasks[0].doneOn = Y

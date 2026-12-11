@@ -106,7 +106,7 @@ export interface CheckCardProps {
   name: string; done: boolean; canCheck: boolean; style: CardStyle
   bold?: boolean; state?: string | null; tint?: string | null; icon?: string | null; iconSlot?: boolean
   /** Maakt de naam tikbaar (taak bewerken); [nameLabel] = wat de tik doet. */
-  onNameClick?: () => void; nameLabel?: string
+  onNameClick?: (e?: MouseEvent) => void; nameLabel?: string
   /** null = alleen tonen (Archief). Geeft de nieuwe stand terug. */
   onToggle: (() => boolean) | null; onToggled?: (nowDone: boolean) => void
   middle?: ComponentChildren

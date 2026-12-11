@@ -20,7 +20,7 @@ import type { DragHandle } from '../ui'
 import { installTouchGuard } from '../ui/dom'
 import { reducedMotion } from '../ui/theme'
 import { CheckCard, useTodayCss } from './today-card'
-import { TasksSection } from './tasks'
+import { TasksSection, reopenTaskNow } from './tasks'
 
 export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   useTodayCss()
@@ -552,9 +552,7 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
                       <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={done.some(s => !!s.habit.icon)} onToggled={d => toggled(sl, d)} />
                     ), DoneMove.cls(date, sl)))}
                     {doneTasks.map((t, i) => DoneItem('t', 'done:task:' + t.id, i, doneTasks.length, t.text, (
-                      <CheckCard name={t.text} done={t.completions.includes(date)} canCheck={date === now && t.active} style="task"
-                        onToggle={() => AppStore.dbRaw.toggleTask(t.id, now)} onToggled={d => taskToggled(t, d)}
-                        middle={<span class="type-label" data-testid="todo-label">{tr('todo_type_label')}</span>} />
+                      <DoneTaskCard t={t} date={date} now={now} onToggled={d => taskToggled(t, d)} />
                     ), DoneMove.taskCls(date, t.id)))}
                   </div>
                 )}
@@ -575,6 +573,31 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
       {/* neerzetplek: een lijntje in de accentkleur, nooit binnen het kader */}
       <div ref={line} class="drop-line" aria-hidden="true" />
     </div>
+  )
+}
+
+/**
+ * Briefing 17: een to-do in Gedaan. Tik op de naam: "Terug naar To-do's" (zelfde functie als Terugzetten in het archief): de afronding
+ * van vandaag verdwijnt en de to-do staat weer open bij de to-do's van vandaag.
+ */
+function DoneTaskCard({ t, date, now, onToggled }: { t: Task; date: string; now: string; onToggled: (nowDone: boolean) => void }) {
+  const [anchor, setAnchor] = useState<Element | null>(null)
+  const today = date === now && t.completions.includes(now)
+  return (
+    <>
+      <CheckCard name={t.text} done={t.completions.includes(date)} canCheck={date === now && t.active} style="task"
+        onToggle={() => AppStore.dbRaw.toggleTask(t.id, now)} onToggled={onToggled}
+        onNameClick={today ? (e => setAnchor((e?.currentTarget as Element | undefined) ?? null)) : undefined}
+        nameLabel={today ? `${t.text}: ${tr('todo_undo_done')}` : undefined}
+        middle={<span class="type-label" data-testid="todo-label">{tr('todo_type_label')}</span>} />
+      {anchor && (
+        <MenuPopup anchor={anchor} up={false} onDismiss={() => setAnchor(null)} testId="gedaan-todo-menu" style={{ minWidth: 200 }}>
+          <MenuRow label={tr('todo_undo_done')} selected={false} onClick={() => {
+            setAnchor(null); reopenTaskNow(t, now); DoneMove.moved(now + '|task:' + t.id, false); AppStore.bump()
+          }} />
+        </MenuPopup>
+      )}
+    </>
   )
 }
 
