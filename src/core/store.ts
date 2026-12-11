@@ -339,6 +339,12 @@ export const Json = {
   },
 }
 
+/** Lijst datums ("yyyy-MM-dd"); iets anders wordt overgeslagen. */
+function dateList(o: JObj, k: string): string[] {
+  const v = (o as Record<string, unknown>)[k]
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && KEY_RE.test(x)) : []
+}
+
 function habitJson(h: Habit): JObj {
   const o: JObj = { id: h.id, key: h.key ?? null, name: h.customName ?? null, times: [...h.times] }
   if (h.goal != null) o.goal = h.goal
@@ -348,6 +354,8 @@ function habitJson(h: Habit): JObj {
   if (h.origin != null) o.origin = h.origin
   if (h.icon != null) o.symbol = h.icon
   if (h.libraryHabitId != null) o.libraryId = h.libraryHabitId
+  if (h.onceDates.length > 0) o.once = [...h.onceDates]
+  if (h.skipDates.length > 0) o.skip = [...h.skipDates]
   o.days = [...h.days].sort((a, b) => a - b); o.category = h.categoryId ?? null
   o.active = h.active; o.source = h.source
   o.inLibrary = h.inLibrary
@@ -377,6 +385,7 @@ function readHabit(h: JObj, d: Db): Habit | null {
     goal: str(h, 'goal'), startDate: (() => { const s = str(h, 'start'); return s != null && KEY_RE.test(s) ? s : null })(), below: optBoolean(h, 'below'),
     created: has(h, 'created') ? optLong(h, 'created') : createdFromId(id), origin: str(h, 'origin'),
     icon: str(h, 'symbol'), pickedFrom: str(h, 'picked'), libraryHabitId: str(h, 'libraryId'),
+    onceDates: dateList(h, 'once'), skipDates: dateList(h, 'skip'),
   })
 }
 

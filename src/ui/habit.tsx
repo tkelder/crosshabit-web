@@ -26,15 +26,15 @@ import { webText } from './webtext'
  * Habitrij: naam, Doel (klein eronder) en planning ("08:00 · ma wo vr"). Met [onEdit]/[onDelete]: veeg rechts = bewerken,
  * veeg links = knop "Verwijderen". [handle] = lang indrukken om te slepen (ReorderColumn). [inDay]: "· In dag" als hij in de planning staat.
  */
-export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, subline, deleteLabel, inDay = false, trailing, class: c, style }: {
+export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, subline, deleteLabel, inDay = false, planLine, trailing, class: c, style }: {
   h: Habit; handle?: DragHandle; bg?: string; onEdit?: (() => void) | null; onDelete?: (() => void) | null; showPlan?: boolean; subline?: string | null
-  deleteLabel?: string; inDay?: boolean; trailing?: ComponentChildren; class?: string; style?: JSX.CSSProperties }) {
+  deleteLabel?: string; inDay?: boolean; planLine?: { text: string; onClick: () => void } | null; trailing?: ComponentChildren; class?: string; style?: JSX.CSSProperties }) {
   const db = AppStore.db; const name = h.name(db.lang); const fill = bg ?? habitBg(h)
   const plain = subline ?? (showPlan ? planLabel(h, db.lang) : null)
   // 5.6.2: "· In dag" achter tijd en dagen; afbreken alleen na een middenpunt (harde spaties binnen een onderdeel)
   const dayTag = inDay && h.active ? tr('in_day') : null
   const line = dayTag == null ? plain : [...(plain ? plain.split(' · ') : []), dayTag].map(x => x.replace(/ /g, ' ')).join(' · ')
-  const small = showPlan && h.icon ? h.icon : null
+  const small = (showPlan || planLine !== undefined) && h.icon ? h.icon : null
   const content = (
     <div {...(handle as JSX.HTMLAttributes<HTMLDivElement>)} class="habitrow" style={{ background: fill,
       border: h.active ? '2.5px solid color-mix(in srgb, var(--acc) 70%, transparent)' : '1px solid var(--line)', ...handle?.style }}>
@@ -48,6 +48,11 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
             {line != null && line !== '' && <span data-testid={dayTag != null ? 'habit-infoline' : undefined}
               style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '20px', minWidth: 0, whiteSpace: 'pre-wrap' }}>{line}</span>}
           </div>
+        )}
+        {/* Vandaag-lijst: de dagen-regel (0,75rem); tikken opent het bewerkscherm */}
+        {planLine != null && (
+          <button type="button" class="daysline" data-testid="dagen-regel" onClick={e => { e.stopPropagation(); planLine.onClick() }}
+            onPointerDown={e => e.stopPropagation()} aria-label={`${planLine.text}. ${tr('edit')}: ${name}`}>{planLine.text}</button>
         )}
       </div>
       <span style={{ width: 8, flex: '0 0 auto' }} />

@@ -141,6 +141,7 @@ export interface HabitInit {
   key?: string | null; customName?: string | null; times?: string[]; days?: Set<number>; categoryId?: string | null; active?: boolean
   source?: string; legacyIcon?: string | null; legacyEmoji?: string | null; inLibrary?: boolean; folderId?: string | null; goal?: string | null
   startDate?: string | null; below?: boolean; created?: number; origin?: string | null; icon?: string | null; pickedFrom?: string | null; libraryHabitId?: string | null
+  onceDates?: string[]; skipDates?: string[]
 }
 export class Habit {
   readonly id: string
@@ -178,6 +179,10 @@ export class Habit {
   pickedFrom: string | null
   /** 5.5: habit bij een persoon: verwijst naar deze habit in de bibliotheek (alleen herkennen, nooit synchroniseren) */
   libraryHabitId: string | null
+  /** Vandaag-lijst: eenmalig gepland op deze dagen (plus), los van de vaste weekdagen. */
+  onceDates: string[]
+  /** Vandaag-lijst: op deze dagen overgeslagen (min), terwijl de vaste weekdagen hem plannen. */
+  skipDates: string[]
   constructor(id: string, o: HabitInit = {}) {
     this.id = id
     this.key = o.key ?? null; this.customName = o.customName ?? null; this.times = o.times ?? []; this.days = o.days ?? new Set(ALL_DAYS)
@@ -186,6 +191,7 @@ export class Habit {
     this.folderId = o.folderId ?? null; this.goal = o.goal ?? null; this.startDate = o.startDate ?? null; this.below = o.below ?? false
     this.created = o.created ?? 0; this.origin = o.origin ?? null; this.icon = o.icon ?? null; this.pickedFrom = o.pickedFrom ?? null
     this.libraryHabitId = o.libraryHabitId ?? null
+    this.onceDates = [...new Set(o.onceDates ?? [])].sort(); this.skipDates = [...new Set(o.skipDates ?? [])].sort()
   }
   /** Eerste tijdstip; zetten vervangt alle tijden door deze ene. */
   get time(): string | null { return this.times[0] ?? null }
@@ -196,7 +202,7 @@ export class Habit {
     return new Habit(this.id, { key: this.key, customName: this.customName, times: [...this.times], days: new Set(this.days), categoryId: this.categoryId,
       active: this.active, source: this.source, legacyIcon: this.legacyIcon, legacyEmoji: this.legacyEmoji, inLibrary: this.inLibrary, folderId: this.folderId,
       goal: this.goal, startDate: this.startDate, below: this.below, created: this.created, origin: this.origin, icon: this.icon,
-      pickedFrom: this.pickedFrom, libraryHabitId: this.libraryHabitId })
+      pickedFrom: this.pickedFrom, libraryHabitId: this.libraryHabitId, onceDates: [...this.onceDates], skipDates: [...this.skipDates] })
   }
 }
 
@@ -659,9 +665,8 @@ export class Db {
   }
   /** Regels van Dag (één per tijdstip) in twee habitblokken; de volgorde van de blokken staat in settings.blocks. */
   todayParts(date: string, filter: string = ALL): TodayParts {
-    const wd = this.weekday(date)
     const base = this.planned(date, filter).flatMap(h => {
-      const scheduled = h.active && h.days.has(wd) && (h.startDate == null || date >= h.startDate)
+      const scheduled = this.scheduledOn(h, date)
       let ts: (string | null)[]
       if (scheduled) ts = h.times.length ? [...h.times] : [null]
       else {
@@ -671,18 +676,49 @@ export class Db {
       return ts.map(t => new Slot(h, t))
     }).filter(sl => !nightCarry(sl.time, this.dayTime(date, sl.habit.id, sl.time)))      // 5.6: na middernacht verschoven = morgen
     // 5.6: regels van gisteren die na middernacht zijn verschoven, staan vandaag (afvinken telt voor gisteren)
-    const prev = addDaysKey(date, -1); const pwd = this.weekday(prev)
+    const prev = addDaysKey(date, -1)
     const carried = this.planned(prev, filter).flatMap(h => h.times.map(t => new Slot(h, t, prev)))
-      .filter(s0 => s0.habit.active && s0.habit.days.has(pwd) && (s0.habit.startDate == null || prev >= s0.habit.startDate) && nightCarry(s0.time, this.dayTime(prev, s0.habit.id, s0.time)))
+      .filter(s0 => this.scheduledOn(s0.habit, prev) && nightCarry(s0.time, this.dayTime(prev, s0.habit.id, s0.time)))
     return new TodayParts(base.filter(s => s.time == null),
       sortedBy([...base.filter(s => s.time != null), ...carried], s => this.dayTime(s.dateOn(date), s.habit.id, s.time) ?? ''))
   }
   todaySlots(date: string, filter: string = ALL): Slot[] { return this.todayParts(date, filter).all }
   /** Geplande habits op deze dag in de eigen volgorde. */
   private planned(date: string, filter: string): Habit[] {
-    const wd = this.weekday(date)
     return this.habits.filter(h => (filter === ALL || h.categoryId === filter) && !this.isPausedHabit(h) &&
-      ((h.active && h.days.has(wd) && (h.startDate == null || date >= h.startDate)) || this.hasCheckOn(h.id, date)))
+      (this.scheduledOn(h, date) || this.hasCheckOn(h.id, date)))
+  }
+  /** Vaste weekplanning: actief, met dagen, en op of na de startdag. */
+  weeklyOn(h: Habit, date: string): boolean {
+    return h.active && h.days.has(this.weekday(date)) && (h.startDate == null || date >= h.startDate)
+  }
+  /** Vandaag-lijst: gepland op [date] = vaste weekdag of eenmalig, behalve als die dag is overgeslagen. */
+  scheduledOn(h: Habit, date: string): boolean {
+    if (h.skipDates.includes(date)) return false
+    return h.onceDates.includes(date) || this.weeklyOn(h, date)
+  }
+  /**
+   * Plus: [id] vandaag in de lijst. Een overslag van vandaag gaat weg; anders een eenmalige planning. Weekdagen en tijden blijven.
+   * Min: [id] vandaag uit de lijst. Een eenmalige planning gaat weg; anders een overslag. Geeft de vorige stand terug (voor Ongedaan).
+   */
+  setInToday(id: string, on: boolean, date: string): { once: string[]; skip: string[] } | null {
+    const h = this.habit(id); if (!h) return null
+    const before = { once: [...h.onceDates], skip: [...h.skipDates] }
+    const prune = (xs: string[]) => xs.filter(d => d >= addDaysKey(date, -DONE_ORDER_DAYS))
+    if (on) {
+      h.skipDates = h.skipDates.filter(d => d !== date)
+      if (!this.weeklyOn(h, date) && !h.onceDates.includes(date)) h.onceDates = prune([...h.onceDates, date]).sort()
+      h.inLibrary = true
+    } else {
+      h.onceDates = h.onceDates.filter(d => d !== date)
+      if (this.weeklyOn(h, date) && !h.skipDates.includes(date)) h.skipDates = prune([...h.skipDates, date]).sort()
+    }
+    return before
+  }
+  /** Ongedaan van [setInToday]. */
+  restoreToday(id: string, before: { once: string[]; skip: string[] }): void {
+    const h = this.habit(id); if (!h) return
+    h.onceDates = [...before.once]; h.skipDates = [...before.skip]
   }
   /** Ook een habit die nu niet (meer) gepland is, blijft zichtbaar op een dag waarop hij is afgevinkt. */
   private hasCheckOn(habitId: string, date: string): boolean { for (const c of this.checks.values()) if (c.habitId === habitId && c.date === date) return true; return false }
@@ -945,10 +981,10 @@ export class Db {
    */
   pausedToday(date: string): { names: string[]; hidden: number } | null {
     if (this.settings.pausedCategories.size === 0) return null
-    const wd = this.weekday(date); const ids: string[] = []; let hidden = 0
+    const ids: string[] = []; let hidden = 0
     for (const h of this.habits) {
       if (!this.isPausedHabit(h)) continue
-      const would = (h.active && h.days.has(wd) && (h.startDate == null || date >= h.startDate)) || this.hasCheckOn(h.id, date)
+      const would = this.scheduledOn(h, date) || this.hasCheckOn(h.id, date)
       if (!would) continue
       hidden++; if (!ids.includes(h.categoryId!)) ids.push(h.categoryId!)
     }

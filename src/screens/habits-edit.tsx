@@ -9,7 +9,8 @@ import type { Habit } from '../core/model'
 import { tr } from '../core/i18n'
 import { today } from '../core/dates'
 import { HabitLinks } from '../core/links'
-import { FolderDropdown, HabitForm, HabitRow, useBackHandler, useEscape, useVisualViewport, webText } from '../ui'
+import { Feedback, FolderDropdown, HabitForm, HabitRow, useBackHandler, useEscape, useVisualViewport } from '../ui'
+import { daysLine } from '../core/labels'
 
 /** Verwijderen met een melding onderin en "Ongedaan maken" (herstelt ook koppelingen; nooit een tweede exemplaar). */
 export function deleteWithUndo(id: string): void {
@@ -22,34 +23,47 @@ export function deleteWithUndo(id: string): void {
   })
 }
 
-/** Ronde knop: groen + = op Vandaag zetten, rood − = eraf halen. */
 /**
- * Punt 9: schakelaar op de habitkaart (klein en omlijnd, 32 px, lijn 1,5 px). Niet op de daglijst: groene plus "Op daglijst zetten";
- * wel: rode min "Van daglijst halen" (haalt hem van alle dagen; de habit blijft in Habits en eerder afvinken blijft bewaard).
- * Zonder gekozen dagen opent eerst het bewerkscherm; na opslaan met dagen staat hij op de daglijst.
+ * Vandaag-lijst: ronde knop op de habitkaart (zelfde plek als voorheen). Hij kijkt alleen naar vandaag: staat de habit vandaag in de
+ * lijst, dan een min (eruit voor vandaag), anders een plus (erbij voor vandaag). De vaste weekdagen en tijden veranderen nooit;
+ * die wijzig je in het bewerkscherm. Na elke actie een melding met "Ongedaan" (minstens 4 s). Afgevinkt vandaag (in Gedaan): geen min.
  */
 export function PlanToggle({ h }: { h: Habit }) {
-  const db = AppStore.db
-  const on = h.active
-  const label = webText(on ? 'take_off_daylist' : 'put_on_daylist')
+  const db = AppStore.db; const now = today()
+  const on = db.scheduledOn(h, now)
+  const inDone = h.times.length > 0 ? h.times.some(t => db.isChecked(h.id, now, t)) : db.isChecked(h.id, now, null)
+  const name = h.name(db.lang)
+  const label = tr(on ? 'habit_remove_today_description' : 'habit_add_today_description')
   const tap = () => {
-    if (on) { db.setActive(h.id, false); Ui.commit(); void Ui.toast(webText('taken_off_daylist')); return }
-    if (h.days.size === 0) { Ui.fb = webText('choose_days_first'); openEditHabit(h.id, undefined, true); return }
-    db.setActive(h.id, true, today()); Ui.commit()
-    Ui.circle(0)                      // 5.5: handgetekende groene cirkel om Dag
+    if (on && inDone) return
+    const before = AppStore.dbRaw.setInToday(h.id, !on, now); if (!before) return
+    Ui.commit(); Feedback.haptic()
+    if (!on) Ui.circle(0)                      // 5.5: handgetekende groene cirkel om Dag
+    void Ui.toast(tr(on ? 'habit_removed_today' : 'habit_added_today'), tr('habit_undo'), TODAY_TOAST_MS).then(undo => {
+      if (undo) { AppStore.dbRaw.restoreToday(h.id, before); Ui.commit() }
+    })
   }
   return (
-    <button type="button" class={'planswitch' + (on ? ' on' : '')} aria-label={`${label}: ${h.name(db.lang)}`} title={label} aria-pressed={on} onClick={tap} data-testid="daglijst-knop">
+    <button type="button" class={'planswitch' + (on ? ' on' : '')} aria-label={`${label}: ${name}`} title={label} aria-disabled={on && inDone ? 'true' : undefined}
+      disabled={on && inDone} onClick={tap} data-testid="daglijst-knop">
       <span class="planswitch-ring" aria-hidden="true">
         <svg width="14" height="14" viewBox="0 0 14 14"><path d={on ? 'M1 7H13' : 'M1 7H13M7 1V13'} /></svg>
       </span>
     </button>
   )
 }
+/** Vandaag-lijst: melding na plus of min blijft minstens 4 seconden staan. */
+export const TODAY_TOAST_MS = 5000
+
+/** Vandaag-lijst: de dagen-regel onder de naam; tikken opent het bewerkscherm (daar wijzig je de vaste dagen). */
+export function planLineOf(h: Habit): { text: string; onClick: () => void } | null {
+  const text = daysLine(h, AppStore.db, today(), AppStore.db.lang)
+  return text == null ? null : { text, onClick: () => openEditHabit(h.id) }
+}
 
 /** Habit-kaart zonder gebaren (bijv. in lijsten elders): de gedeelde habitrij met de ronde knop. */
 export function LibraryCard({ h, bg }: { h: Habit; bg?: string }) {
-  return <HabitRow h={h} bg={bg} trailing={<PlanToggle h={h} />} />
+  return <HabitRow h={h} bg={bg} planLine={planLineOf(h)} trailing={<PlanToggle h={h} />} />
 }
 
 /**

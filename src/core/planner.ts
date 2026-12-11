@@ -52,9 +52,9 @@ export const Planner = {
     const out: [string, number][] = []
     const start = dayKey(from, zone)
     for (let d = -1; d < days; d++) {                    // 5.6: gisteren telt mee voor tijden die na middernacht zijn verschoven
-      const date = addDaysKey(start, d); const wd = db.weekday(date)
+      const date = addDaysKey(start, d)
       for (const h of db.habits) {
-        if (!h.active || !h.days.has(wd) || db.isPausedHabit(h)) continue          // briefing 7: gepauzeerde categorie
+        if (!db.scheduledOn(h, date) || db.isPausedHabit(h)) continue          // briefing 7: gepauzeerde categorie
         if (rt.cancelled.has(cancelKey(date, h.id))) continue
         for (const t of h.times) {
           if (db.isChecked(h.id, date, t)) continue
@@ -83,9 +83,8 @@ export const Planner = {
     if (db.settings.paused) { rt.cursor = now; removeAll(rt.snoozes, s => s[1] <= now); return [] }
     const out: Due[] = []
     for (const date of [addDaysKey(today, -1), today]) {
-      const wd = db.weekday(date)
       for (const h of db.habits) {
-        if (!h.active || !h.days.has(wd) || db.isPausedHabit(h) || rt.cancelled.has(cancelKey(date, h.id))) continue
+        if (!db.scheduledOn(h, date) || db.isPausedHabit(h) || rt.cancelled.has(cancelKey(date, h.id))) continue
         for (const t of h.times) {
           if (db.isChecked(h.id, date, t)) continue
           const at = slotEpoch(date, t, db.dayTime(date, h.id, t)!, zone)

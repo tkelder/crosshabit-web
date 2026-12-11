@@ -4,7 +4,7 @@
 import { tr, trl } from './i18n'
 import { dayLetters } from './dates'
 import { TASK_MAX } from './model'
-import type { Habit } from './model'
+import type { Db, Habit } from './model'
 
 /** Briefing 4: een label begint altijd met een hoofdletter ("Elke dag"), in de taal van de app. */
 export function cap(s: string, lang: string): string { return s === '' ? s : s.charAt(0).toLocaleUpperCase(lang) + s.slice(1) }
@@ -20,6 +20,20 @@ export function planLabel(h: Habit, lang: string): string {
   // briefing 2: zonder dagen is een habit "Niet gepland" (alleen in de bibliotheek); een eventuele tijd telt dan niet
   if (d.length === 0) return trl(lang, 'habit_not_scheduled_short')
   return [h.time, days].filter((x): x is string => x != null && x !== '').join(' · ')
+}
+
+/**
+ * Vandaag-lijst: regel onder de habitnaam. Vaste weekdagen "Ma · Wo · Vr" (met een tijd ervoor), "Elke dag", met een eenmalige extra
+ * dag vandaag "Ma · Wo · Vr + vandaag", alleen eenmalig "Alleen vandaag". Niet gepland en niet vandaag: null (geen regel).
+ */
+export function daysLine(h: Habit, db: Db, date: string, lang: string): string | null {
+  const weekly = h.active && h.days.size > 0
+  const extra = h.onceDates.includes(date) && !db.weeklyOn(h, date)
+  if (!weekly) return extra ? trl(lang, 'habit_planned_once') : null
+  const d = [...h.days].sort((a, b) => a - b)
+  const days = d.length === 7 ? trl(lang, 'habit_planned_every_day') : d.map(x => dayLetters(lang)[x - 1]).join(' · ')
+  const line = [h.time, days].filter((x): x is string => x != null && x !== '').join(' · ')
+  return extra && d.length < 7 ? `${line} ${trl(lang, 'habit_planned_extra_today')}` : line
 }
 
 /** Briefing 2: samenvatting onder de dagchips in het bewerkscherm ("Niet gepland, alleen in je bibliotheek", "Ma, Wo, Vr om 08:00"). */

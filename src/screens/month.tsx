@@ -8,9 +8,9 @@ import { AppStore, Ui } from '../state'
 import { MONTH_SORTS } from '../core/model'
 import type { MonthRow } from '../core/model'
 import { tr, trn } from '../core/i18n'
-import { addMonthsKey, dayLetters, daysInMonth, firstOfMonth, parseKey, today as todayKey, weekday } from '../core/dates'
+import { addMonthsKey, dayLetters, daysInMonth, firstOfMonth, keyOf, parseKey, today as todayKey, weekday } from '../core/dates'
 import { I18n } from '../core/i18n'
-import { firstDayOfWeek, formatPercent, monthFraction, plannedDays } from '../core/monthstats'
+import { firstDayOfWeek, formatPercent } from '../core/monthstats'
 import { monthMatches } from '../core/search'
 import { FilterButton, FilterChip, Muted, ReorderColumn, SortIcon, SwipeCard, TextField, pastel, usePal, scrollByPx, viewportRect, safeTop, reducedMotion } from '../ui'
 import type { DragHandle } from '../ui'
@@ -114,14 +114,17 @@ export function MonthScreen() {
   const heads = weekHeads(db.lang, dayLetters(db.lang), firstDay)
   // briefing 16: geplande dagen van de hele maand (ook komende) per habit, voor holle en gestippelde cellen
   const plannedOf = (r: MonthRow): Set<number> => {
-    const days = r.archived ? db.archived(r.habitId)?.habit.days : db.habit(r.habitId)?.days
-    return new Set(plannedDays(days ?? new Set(), first, n))
+    const h = r.archived ? db.archived(r.habitId)?.habit : db.habit(r.habitId); const out = new Set<number>(); if (!h) return out
+    const [y, m] = parseKey(first)
+    for (let d = 1; d <= n; d++) if (r.archived ? h.days.has(weekday(keyOf(y, m, d))) : db.scheduledOn(h, keyOf(y, m, d))) out.add(d)
+    return out
   }
   const folderOf = (r: MonthRow) => { const h = r.archived ? null : db.habit(r.habitId); const f = h ? db.folder(h.folderId) : undefined
     return { fill: f?.color ? '#' + f.color.replace('#', '') : null, name: f?.color ? f.name(db.lang) : null } }
+  // briefing 10: afgevinkte geplande dagen ÷ geplande dagen tot en met vandaag (ook eenmalige, zonder overgeslagen dagen)
   const percentOf = (r: MonthRow) => {
-    const days = r.archived ? db.archived(r.habitId)?.habit.days : db.habit(r.habitId)?.days
-    return formatPercent(monthFraction(r.days, days ?? new Set(), first, upto), locale, tr('month_percent_none'))
+    const plan = [...plannedOf(r)].filter(d => d <= upto)
+    return formatPercent(plan.length === 0 ? null : plan.filter(d => r.days.has(d)).length / plan.length, locale, tr('month_percent_none'))
   }
   // 5.6.2: icoonvak per lijst (actieve habits en Archief apart)
   const liveSlot = rows.some(r => !!db.habit(r.habitId)?.icon)

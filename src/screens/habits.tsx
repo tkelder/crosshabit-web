@@ -12,14 +12,13 @@ import { AppStore, Ui } from '../state'
 import { ALL, NEW_FOLDER } from '../core/model'
 import type { Folder, Habit } from '../core/model'
 import { tr } from '../core/i18n'
-import { planLabel } from '../core/labels'
 import { SpotSearch } from '../core/search'
 import {
   AddBar, Btn, FilterButton, FilterChip, FOLDER, FOLDER_PLUS, HabitRow, Muted, PastelPicker, ReorderColumn, SortIcon, SvgPaths, SwipeCard,
   TextField, DeviceHints, alpha, bringIntoView, pastel, usePal, webText,
 } from '../ui'
 import type { DragHandle } from '../ui'
-import { PlanToggle, deleteWithUndo, openEditHabit } from './habits-edit'
+import { PlanToggle, deleteWithUndo, openEditHabit, planLineOf } from './habits-edit'
 import { Expand, FoldAllButton } from './month-card'
 
 export { PlanToggle, LibraryCard, deleteWithUndo, openEditHabit, EditHabitLayer } from './habits-edit'
@@ -262,7 +261,7 @@ function HabitList({ habits, searchLabel, ctx }: { habits: Habit[]; searchLabel:
       onDragAt={ctx.dragAt} onDropAt={ctx.dropAt}
       render={(h, _d, handle) => (
         <HabitRow h={h} handle={handle} style={{ marginBottom: 6 }} onEdit={() => ctx.onEdit(h.id)} onDelete={() => deleteWithUndo(h.id)}
-          subline={searchLabel != null ? [`📁 ${searchLabel}`, planLabel(h, db.lang)].filter(x => x !== '').join(' · ') : undefined} inDay trailing={<PlanToggle h={h} />} />
+          subline={searchLabel != null ? `📁 ${searchLabel}` : null} showPlan={false} planLine={planLineOf(h)} trailing={<PlanToggle h={h} />} />
       )} />
   )
 }
