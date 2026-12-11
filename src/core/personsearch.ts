@@ -20,10 +20,22 @@ export interface Candidate {
   name: string
   /** Staat (een kopie van) deze habit al bij de persoon? */
   atPerson: boolean
+  /** Briefing 3: standaardhabit (uit de standaardinhoud); eigen habits komen eerst. */
+  std?: boolean
+}
+
+/** Briefing 3: hoogstens zoveel suggesties onder een zoekveld, voor Habits en Personen (één plek). */
+export const SUGGESTION_LIMIT = 3
+
+/** Begint [q] een woord in [k]? (k en q al genormaliseerd). "et" past op "eten", niet op "blanket". */
+export function wordStartAt(k: string, q: string): number | null {
+  if (k.startsWith(q)) return 0
+  const m = new RegExp('(?<![\\p{L}\\p{N}])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u').exec(k)
+  return m ? m.index : null
 }
 
 export interface SearchResult {
-  /** Treffers: eerst die met de tekst beginnen, dan die hem bevatten; hoogstens [max]. */
+  /** Treffers op een woordbegin: eigen habits eerst, en daarbinnen eerst die met de tekst beginnen; hoogstens [max]. */
   hits: Candidate[]
   /** Kandidaat met precies deze naam (genormaliseerd); die bij de persoon gaat voor. */
   exact: Candidate | null
@@ -35,7 +47,7 @@ export interface SearchResult {
  * Treffers voor [query]. Dubbele namen (genormaliseerd) tellen één keer; de versie bij de persoon gaat voor, anders de eerste.
  * Binnen "begint met" en "bevat" blijft de volgorde van [cands] staan.
  */
-export function search(cands: Candidate[], query: string, max = 3): SearchResult {
+export function search(cands: Candidate[], query: string, max = SUGGESTION_LIMIT): SearchResult {
   const q = norm(query)
   if (q === '') return { hits: [], exact: null, showAdd: false }
   const byName = new Map<string, Candidate>()
@@ -43,10 +55,12 @@ export function search(cands: Candidate[], query: string, max = 3): SearchResult
     const k = norm(c.name); const had = byName.get(k)
     if (had == null || (!had.atPerson && c.atPerson)) byName.set(k, c)
   }
-  const starts: Candidate[] = [], contains: Candidate[] = []
-  for (const [k, c] of byName) { if (k.startsWith(q)) starts.push(c); else if (k.includes(q)) contains.push(c) }
+  // briefing 3: alleen op het begin van een woord; eigen habits eerst, daarna standaardhabits; binnen elke groep "begint met" vóór "woordbegin"
+  const found: [Candidate, number][] = []
+  for (const [k, c] of byName) { const at = wordStartAt(k, q); if (at != null) found.push([c, (c.std ? 2 : 0) + (at === 0 ? 0 : 1)]) }
+  found.sort((a, b) => a[1] - b[1])
   const exact = byName.get(q) ?? null
-  return { hits: [...starts, ...contains].slice(0, Math.max(1, max)), exact, showAdd: exact == null }
+  return { hits: found.map(x => x[0]).slice(0, Math.max(1, max)), exact, showAdd: exact == null }
 }
 
 export type DoneAction =

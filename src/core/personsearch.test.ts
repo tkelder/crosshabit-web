@@ -1,6 +1,6 @@
 /* 5.8 (Deel A): matcher van de zoekbalk bij een persoon. */
 import { describe, expect, test } from 'vitest'
-import { capitalizeFirst, doneAction, matchRange, maxResultsFor, norm, search } from './personsearch'
+import { SUGGESTION_LIMIT, capitalizeFirst, doneAction, matchRange, maxResultsFor, norm, search } from './personsearch'
 import type { Candidate } from './personsearch'
 
 const c = (id: string, name: string, atPerson = false): Candidate => ({ id, name, atPerson })
@@ -21,10 +21,10 @@ describe('personsearch', () => {
     expect(search(LIB, '   ')).toEqual({ hits: [], exact: null, showAdd: false })
     expect(doneAction(LIB, '  ')).toEqual({ kind: 'none' })
   })
-  test('eerst "begint met", dan "bevat"; hoogstens 3', () => {
+  test('eerst "begint met", dan woordbegin; hoogstens 3', () => {
     const r = search(LIB, 'wandel')
-    expect(r.hits.map(h => h.id)).toEqual(['a', 'e', 'c'])          // begint: Wandelen, Wandel naar werk; bevat: Elke dag wandelen (Avondwandeling valt af)
-    expect(search(LIB, 'wandel', 5).hits.map(h => h.id)).toEqual(['a', 'e', 'c', 'f'])
+    expect(r.hits.map(h => h.id)).toEqual(['a', 'e', 'c'])          // begint: Wandelen, Wandel naar werk; woordbegin: Elke dag wandelen
+    expect(search(LIB, 'wandel', 5).hits.map(h => h.id)).toEqual(['a', 'e', 'c'])          // briefing 3: Avondwandeling past niet (geen woordbegin)
     expect(r.showAdd).toBe(true)
   })
   test('focusmodus: nooit 0 resultaten als er treffers zijn', () => {
@@ -54,4 +54,14 @@ describe('personsearch', () => {
     expect(matchRange('Elke dag wandelen', 'WANDEL')).toEqual([9, 15])
     expect(matchRange('Wandelen', 'x')).toBeNull()
   })
+})
+
+describe('briefing 3: woordbegin, eigen habits eerst, limiet', () => {
+  const L = [c('s1', 'Blanket vouwen'), { id: 's2', name: 'Eten koken', atPerson: false, std: true }, c('o1', 'Eten'), c('o2', 'Samen eten'), { id: 's3', name: 'Something', atPerson: false, std: true }]
+  test('"et" vindt Eten, niet blanket of something', () => {
+    const ids = search(L, 'et').hits.map(h => h.id)
+    expect(ids[0]).toBe('o1'); expect(ids).not.toContain('s1'); expect(ids).not.toContain('s3')
+  })
+  test('eigen habit vóór standaardhabit', () => { expect(search(L, 'e').hits.map(h => h.id)).toEqual(['o1', 'o2', 's2']) })
+  test('limiet staat op één plek', () => { expect(SUGGESTION_LIMIT).toBe(3); expect(search(L, 'e').hits.length).toBe(3) })
 })

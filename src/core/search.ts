@@ -2,6 +2,7 @@
  * Zoeken (pure delen van Spotlight.kt, ScreenPeople.kt en ScreenMonth.kt): hoofdletter- en accentongevoelig.
  */
 import type { Person } from './model'
+import { SUGGESTION_LIMIT } from './personsearch'
 
 /** Accenten weg en kleine letters (zoals Normalizer NFD + \p{M} weg). */
 export function foldText(s: string): string { return s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase() }
@@ -27,25 +28,23 @@ export const SpotSearch = {
   /** null = geen treffer. clear = duidelijk de bedoelde habit (naam begint met de invoer, of elk woord begint een woord). */
   match(id: string, name: string, query: string): Hit | null {
     const n = SpotSearch.norm(name); const ws = SpotSearch.words(query); if (ws.length === 0) return null
-    let score = 0; const ranges: [number, number][] = []; let allWordStarts = true
+    let score = 0; const ranges: [number, number][] = []; 
     for (const w of ws) {
       const m = new RegExp('(?<![\\p{L}\\p{N}])' + escapeRe(w), 'u').exec(n)
       const wordStart = m ? m.index : null
       let at: number, pts: number
       if (n.startsWith(w)) { at = 0; pts = 3 }
       else if (wordStart != null) { at = wordStart; pts = 2 }
-      else if (n.indexOf(w) >= 0) { at = n.indexOf(w); pts = 1 }
-      else return null
-      if (pts === 1) allWordStarts = false
+      else return null                       // briefing 3: alleen op het begin van een woord
       score += pts; ranges.push([at, at + w.length])
     }
     const qn = ws.join(' ')
     const exact = n.trim() === qn; const prefix = n.startsWith(qn)
     score = score * 10 + (exact ? 100 : 0) + (prefix ? 20 : 0)
-    return new Hit(id, name, score, ranges, prefix || (allWordStarts && ws.length > 1) || exact)
+    return new Hit(id, name, score, ranges, prefix || ws.length > 1 || exact)
   },
   /** Beste eerst; bij gelijke score de kortste naam, daarna de bestaande volgorde. [items] = [id, naam]. */
-  rank(items: [string, string][], query: string, limit: number = 30): Hit[] {
+  rank(items: [string, string][], query: string, limit: number = SUGGESTION_LIMIT): Hit[] {
     const hits: [Hit, number][] = []
     items.forEach(([id, name], i) => { const h = SpotSearch.match(id, name, query); if (h) hits.push([h, i]) })
     hits.sort((a, b) => (b[0].score - a[0].score) || (a[0].name.length - b[0].name.length) || (a[1] - b[1]))

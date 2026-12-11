@@ -33,8 +33,8 @@ function candidates(person: Person): Candidate[] {
   const ownNames = new Set(own.map(h => norm(h!.name(lang))))
   return [
     // de habits van de persoon eerst: bij gelijke naam wint "al bij"
-    ...own.map(h => ({ id: h!.id, name: h!.name(lang), atPerson: true })),
-    ...db.library().map(h => ({ id: h.id, name: h.name(lang), atPerson: HabitLinks.isAtPerson(db, person.id, h.id) || ownNames.has(norm(h.name(lang))) })),
+    ...own.map(h => ({ id: h!.id, name: h!.name(lang), atPerson: true, std: h!.key != null })),
+    ...db.library().map(h => ({ id: h.id, name: h.name(lang), std: h.key != null, atPerson: HabitLinks.isAtPerson(db, person.id, h.id) || ownNames.has(norm(h.name(lang))) })),
   ]
 }
 

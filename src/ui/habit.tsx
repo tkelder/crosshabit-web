@@ -10,6 +10,7 @@ import { ALL_DAYS, normTimes, suggestNextTime } from '../core/model'
 import type { Habit } from '../core/model'
 import { tr } from '../core/i18n'
 import { planLabel, planSummary } from '../core/labels'
+import { SUGGESTION_LIMIT, norm, wordStartAt } from '../core/personsearch'
 import { Emoji } from '../core/emoji'
 import { FACE_HIGH } from './icons'
 import { Body, Btn, Layer, LayerHeader, Legend, Muted, SmallChip, SvgPaths, WeekdayPicker } from './basics'
@@ -60,7 +61,7 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
 /** Invulveld om een bestaande habit uit Habits te kiezen (geen dubbel exemplaar); resultaten onder het veld. */
 export function HabitPicker({ exclude, onPick }: { exclude: readonly string[]; onPick: (h: Habit) => void }) {
   const db = AppStore.db; const [q, setQ] = useState('')
-  const matches = q.trim() === '' ? [] : db.library().filter(h => !exclude.includes(h.id) && h.name(db.lang).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6)
+  const matches = q.trim() === '' ? [] : db.library().filter(h => !exclude.includes(h.id) && wordStartAt(norm(h.name(db.lang)), norm(q)) != null).slice(0, SUGGESTION_LIMIT)
   return (
     <div style={{ width: '100%' }}>
       <TextField value={q} onValue={setQ} max={40} label={tr('choose_an_existing_habit')} placeholder={tr('type_to_search')} mic />

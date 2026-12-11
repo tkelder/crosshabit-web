@@ -566,14 +566,14 @@ describe('3.1–3.9', () => {
   })
   test('spotlight_score_beginNaam_dan_woordbegin_dan_ergens', () => {
     const items: [string, string][] = [['1', 'Opruimen keuken'], ['2', 'Keuken opruimen'], ['3', 'Ontkeukenen'], ['4', 'Wandelen']]
-    expect(SpotSearch.rank(items, 'keuken').map(h => h.id)).toEqual(['2', '1', '3'])
+    expect(SpotSearch.rank(items, 'keuken').map(h => h.id)).toEqual(['2', '1'])          // briefing 3: Ontkeukenen past niet (geen woordbegin)
     expect(new Set(SpotSearch.rank(items, 'OPR keu').map(h => h.id))).toEqual(new Set(['1', '2']))
     const f = SpotSearch.rank(items, 'keuken opr')[0]; expect(f.id === '2' && f.clear).toBe(true)
     expect(SpotSearch.rank(items, 'fiets')).toEqual([])
     const one = SpotSearch.rank([['1', 'Crème brûlée maken']], 'creme'); expect(one.map(h => h.id)).toEqual(['1'])
     const hit = SpotSearch.match('x', 'Water drinken', 'drink')!; expect(hit.ranges).toEqual([[6, 11]])
-    expect(SpotSearch.match('x', 'Ontkeukenen', 'keuken')!.clear).toBe(false)
-    expect(SpotSearch.rank(Array.from({ length: 50 }, (_, i) => [`${i + 1}`, `Habit ${i + 1}`] as [string, string]), 'habit').length).toBe(30)
+    expect(SpotSearch.match('x', 'Ontkeukenen', 'keuken')).toBeNull()
+    expect(SpotSearch.rank(Array.from({ length: 50 }, (_, i) => [`${i + 1}`, `Habit ${i + 1}`] as [string, string]), 'habit').length).toBe(3)
   })
   test('dagritmes_nieuweHabit_alleenBijPersoon_kopieBovenaanOngesorteerd', () => {
     const d = db(); const p = d.addPerson('Oma', [])
