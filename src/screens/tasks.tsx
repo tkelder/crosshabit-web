@@ -19,20 +19,21 @@ import { CheckCard, useTodayCss } from './today-card'
  * Het blok Taken: kop (lang indrukken = heel blok verslepen) met rechts het plusje, de actieve taken, het invoerveld voor een
  * nieuwe taak en onderaan het Archief. [row] wikkelt elke actieve taak in de sleepbare buitenkant/binnenlaag van Dag.
  */
-export function TasksSection({ tasks, date, headerHandle, headerExtra, row }: {
-  tasks: Task[]; date: string; headerHandle?: DragHandle; headerExtra?: ComponentChildren
-  row: (task: Task, i: number, child: VNode) => VNode }) {
+export function TasksSection({ tasks, all, date, headerHandle, headerExtra, row, onToggled }: {
+  tasks: Task[]; all: Task[]; date: string; headerHandle?: DragHandle; headerExtra?: ComponentChildren
+  row: (task: Task, i: number, child: VNode) => VNode; onToggled: (task: Task, nowDone: boolean) => void }) {
   const db = AppStore.db; const now = today()
   const canCheck = date === now        // 5.8: een to-do voor later kun je pas op die dag afvinken
   const open = db.settings.tasksOpen
-  const doneCount = tasks.filter(t => t.done).length
+  // briefing 11: [tasks] zijn de open to-do's (afgeronde staan in Gedaan); de telling in de kop gaat over alle to-do's van de dag
+  const doneCount = all.filter(t => t.done).length
   const edit = Ui.taskEdit
   const move = (t: Task, to: number) => { db.moveTask(t.id, to); Ui.commit() }
   const loose = tasks.filter(t => t.dueTime == null)
   return (
     <>
       {/* 5.6: het plusje staat er ook als Taken is ingeklapt; tikken klapt dan open en begint een nieuwe taak */}
-      <FoldHeader title={tr('tasks_title')} badge={`${doneCount}/${tasks.length}`} badgeDesc={tr('0_of_1_done', doneCount, tasks.length)} open={open} handle={headerHandle}
+      <FoldHeader title={tr('tasks_title')} badge={`${doneCount}/${all.length}`} badgeDesc={tr('0_of_1_done', doneCount, all.length)} open={open} handle={headerHandle}
         onToggle={() => { db.settings.tasksOpen = !open; if (open) Ui.taskEdit = null; Ui.commit() }}
         trailing={<span style={{ paddingRight: 8, flex: '0 0 auto' }}><AddTaskButton onClick={() => { if (!db.settings.tasksOpen) { db.settings.tasksOpen = true; Ui.commit() }; Ui.taskEdit = 'new' }} /></span>} />
       {headerExtra}
@@ -42,7 +43,7 @@ export function TasksSection({ tasks, date, headerHandle, headerExtra, row }: {
           <div style={{ paddingBottom: 6 }}>
             <SwipeCard onEdit={() => { Ui.taskEdit = task.id }} onDelete={() => deleteTask(task)} deleteLabel={tr('delete_to_do_0', task.text)}>
               <CheckCard name={task.text} done={task.done} canCheck={canCheck} style="task" onNameClick={() => { Ui.taskEdit = task.id }} nameLabel={tr('edit')}
-                onToggle={() => db.toggleTask(task.id, now)} onToggled={() => Ui.commit()} middle={<TaskTime task={task} />} />
+                onToggle={() => AppStore.dbRaw.toggleTask(task.id, now)} onToggled={d => onToggled(task, d)} middle={<TaskTime task={task} />} />
             </SwipeCard>
             {task.dueTime == null && loose.indexOf(task) > 0 && <button type="button" class="sr" onClick={() => move(task, loose.indexOf(task) - 1)}>{tr('move_up') + ': ' + task.text}</button>}
             {task.dueTime == null && loose.indexOf(task) < loose.length - 1 && <button type="button" class="sr" onClick={() => move(task, loose.indexOf(task) + 1)}>{tr('move_down') + ': ' + task.text}</button>}

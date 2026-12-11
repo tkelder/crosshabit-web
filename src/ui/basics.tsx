@@ -262,12 +262,12 @@ export function FoldHeader({ title, badge, open, icon, badgeDesc = badge, onTogg
   const t = DayTokens.of(AppStore.db.settings.dayView)
   return (
     <div class={cx('row', c)} style={style}>
-      <button type="button" {...(handle as unknown as JSX.HTMLAttributes<HTMLButtonElement>)} class="foldheader grow" aria-expanded={open} aria-label={`${title}, ${badgeDesc}`}
+      <button type="button" {...(handle as unknown as JSX.HTMLAttributes<HTMLButtonElement>)} class="foldheader grow" aria-expanded={open} aria-label={badgeDesc ? `${title}, ${badgeDesc}` : title}
         onClick={() => { AppStore.introAct(); onToggle() }}>
         <span style={{ width: 22, color: 'var(--muted)', fontSize: 16, flex: '0 0 auto' }} aria-hidden="true">{open ? '▾' : '▸'}</span>
         {icon ? <SvgPaths paths={icon} size={24} color="var(--ink)" stroke={1.9} />
           : <span class="ellipsis" role="heading" aria-level={2} style={{ color: 'var(--ink)', fontSize: t.headSp, fontWeight: 700, minWidth: 0 }}>{title}</span>}
-        <span style={{ color: 'var(--muted)', fontSize: 13, whiteSpace: 'pre', flex: '0 0 auto' }}>{'  ' + badge}</span>
+        {badge !== '' && <span style={{ color: 'var(--muted)', fontSize: 13, whiteSpace: 'pre', flex: '0 0 auto' }}>{'  ' + badge}</span>}
       </button>
       {trailing}
     </div>
