@@ -14,8 +14,9 @@ import { planLabel } from '../core/labels'
 import { DEFAULT_PERSON_ICON } from '../core/content'
 import {
   Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
-  TextField, USER_PLUS, scrollElementToTop, useEscape, webText,
+  TextField, CHECK, scrollElementToTop, useEscape,
 } from '../ui'
+import { playArrive } from './today'
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
 import { openEditHabit } from './habits-edit'
@@ -24,7 +25,6 @@ import { PersonAddBar, justAddedToPerson } from './person-add'
 
 export function PeopleScreen() {
   const db = AppStore.db; void Ui.version.value
-  const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)              // inline: alleen naam en rol
   const [query, setQuery] = useState('')
   // tijdens zoeken staan de treffers uitgeklapt; wat je dan zelf inklapt, onthouden we tot de zoekterm verandert
@@ -38,6 +38,8 @@ export function PeopleScreen() {
   const reorder = (from: number, to: number) => { if (AppStore.dbRaw.settings.personSort === 'manual' && q === '') { AppStore.dbRaw.movePerson(from, to); Ui.commit() } }
   return (
     <div data-testid="personen">
+      {/* briefing 14: altijd zichtbaar bovenaan, boven de zoekregel */}
+      <NewPersonCard />
       <div class="row search-sticky" style={{ width: '100%', paddingBottom: 8 }}>
         <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
         {/* 5.8 (punt 15): alle personen in- of uitklappen, links van het sorteericoon (zelfde knop als in Maand) */}
@@ -45,26 +47,13 @@ export function PeopleScreen() {
           const open = shown.some(p => Ui.isPersonOpen(p.id)); shown.forEach(p => Ui.setPersonOpen(p.id, !open))
         }} />
         <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
-        {/* punt 12: gevulde beige cirkel met persoon-plus; opent alleen het formulier, opslaan pas bij Bevestigen */}
-        <button type="button" class="personplus" aria-label={webText('new_person')} title={webText('new_person')} aria-expanded={adding} data-testid="nieuwe-persoon"
-          onClick={() => { if (adding) (document.querySelector('[data-testid=persoon-naam] input') as HTMLInputElement | null)?.focus(); else setAdding(true) }}>
-          <span><SvgPaths paths={USER_PLUS} size={20} color="var(--person-add-ink)" /></span>
-        </button>
       </div>
-      {/* nieuwe persoon: dezelfde compacte rij als bewerken, direct onder de kopregel; daarna habits in de kaart zelf */}
-      {adding && (
-        <div style={{ paddingBottom: 8 }}>
-          <NameRoleEditor initName="" initRole="" keepOpen onCancel={() => setAdding(false)} onSave={(name, role) => {
-            const d = AppStore.dbRaw; const pr = d.addPerson(name, []); d.setPersonNameAndRole(pr.id, name, role); Ui.commit()
-            Ui.setPersonOpen(pr.id, true); Ui.fb = tr('0_is_at_the_top_add', name)
-          }} />
-        </div>
-      )}
       {db.persons.length === 0
-        ? (!adding && <Muted text={tr('no_people_yet_tap_the_plus')} size={13} style={{ paddingLeft: 4, paddingBottom: 8 }} />)
+        ? null
         : (showHint && <Muted text={tr('tap_a_person_for_the_habits')} size={12} style={{ paddingBottom: 8 }} />)}
       {q !== '' && shown.length === 0 && <Muted text={tr('no_people_found_for_0', q)} size={14} style={{ padding: '8px 4px' }} />}
       <ReorderColumn items={shown} keyOf={p => p.id} onMove={reorder} render={(person, _dragging, handle) => (
+        <div ref={el => { if (el && JustAddedPerson.id === person.id) { JustAddedPerson.id = null; playArrive(el) } }}>
         <PersonCard person={person} isOpen={q !== '' ? !foldedInSearch.has(person.id) : Ui.isPersonOpen(person.id)} isEditing={editing === person.id} handle={q === '' ? handle : undefined}
           onToggle={() => {
             if (q === '') { Ui.togglePerson(person.id); return }
@@ -74,10 +63,57 @@ export function PeopleScreen() {
             const d = AppStore.dbRaw; const name = person.name(d.lang); const removed = d.deletePerson(person.id); if (removed == null) return; Ui.commit()
             void Ui.toast(tr('0_deleted_2', name), tr('undo')).then(undo => { if (undo) { AppStore.dbRaw.undoDeletePerson(removed); Ui.commit() } })
           }} />
+        </div>
       )} />
       {/* 4.9: zolang je zoekt, blijft de zoekbalk bovenaan staan: genoeg ruimte eronder, ook als er weinig treffers zijn */}
       {(q !== '' || searchFocused) && <div data-testid="zoekruimte" style={{ height: Ui.viewport?.height ?? window.innerHeight }} />}
     </div>
+  )
+}
+
+/* ---------------- briefing 14: nieuw rolmodel ---------------- */
+
+/** Briefing 17 (9): de persoon die net is opgeslagen; zijn kaart verschijnt met dezelfde animatie als een habit in Dag. */
+const JustAddedPerson = { id: null as string | null }
+
+/** Naam al in gebruik (zonder hoofdletters en spaties aan de randen)? */
+export function personNameTaken(name: string, lang: string): boolean {
+  const n = name.trim().toLocaleLowerCase(); if (n === '') return false
+  return AppStore.db.persons.some(p => p.name(lang).trim().toLocaleLowerCase() === n)
+}
+
+/**
+ * Kaart "Nieuw rolmodel": rond icoon (36 px, standaard het persoonicoon) in het veld Naam, daaronder Omschrijving (= de rol) met
+ * een groen vinkje. Opslaan met Enter in een van beide velden of het vinkje; naam verplicht en uniek. Daarna leeg, focus terug in Naam.
+ */
+function NewPersonCard() {
+  const db = AppStore.db
+  const [name, setName] = useState(''); const [about, setAbout] = useState(''); const [icon, setIcon] = useState<string | null>(null)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const dup = personNameTaken(name, db.lang)
+  const ok = name.trim() !== '' && !dup
+  const save = () => {
+    if (!ok) { nameRef.current?.focus(); return }
+    const d = AppStore.dbRaw; const n = name.trim()
+    const pr = d.addPerson(n, []); d.setPersonNameAndRole(pr.id, n, about.trim())
+    d.setPersonEmoji(pr.id, icon ?? DEFAULT_PERSON_ICON)
+    JustAddedPerson.id = pr.id; Ui.commit()
+    Ui.fb = tr('0_is_at_the_top_add', n)
+    setName(''); setAbout(''); setIcon(null); nameRef.current?.focus()
+  }
+  return (
+    <section class="newperson" data-testid="nieuw-rolmodel" aria-labelledby="nieuw-rolmodel-titel">
+      <h2 id="nieuw-rolmodel-titel" class="newperson-title">{tr('person_new_title')}</h2>
+      <TextField value={name} onValue={v => setName(v.slice(0, 60))} max={60} label={tr('person_name_label')} inputRef={nameRef} capitalize="words"
+        enterKey="done" onEnter={save} testId="nieuw-rolmodel-naam" class="newperson-name"
+        inputAttrs={{ 'aria-invalid': dup ? 'true' : undefined, 'aria-describedby': dup ? 'nieuw-rolmodel-dubbel' : undefined } as JSX.HTMLAttributes<HTMLInputElement>}
+        leading={<EmojiButton emoji={icon ?? DEFAULT_PERSON_ICON} fallback={DEFAULT_PERSON_ICON} description={tr('person_icon_pick_description')} size={36} onPick={e => setIcon(e)} />} />
+      <div id="nieuw-rolmodel-dubbel" class="newperson-err" role="status" aria-live="polite">{dup ? tr('person_name_duplicate') : ''}</div>
+      <TextField value={about} onValue={v => setAbout(v.slice(0, 80))} max={80} label={tr('person_description_label')} enterKey="done" onEnter={save}
+        testId="nieuw-rolmodel-omschrijving"
+        trailing={<button type="button" class="newperson-save" aria-label={tr('person_save_description')} disabled={!ok} data-testid="nieuw-rolmodel-opslaan"
+          onClick={save}><SvgPaths paths={CHECK} size={26} stroke={2.6} color={ok ? 'var(--green)' : 'var(--disabled-fg)'} /></button>} />
+    </section>
   )
 }
 

@@ -266,6 +266,18 @@ export function landingFrames(d: number, undo: boolean): Keyframe[] {
 }
 
 /**
+ * Briefing 17 (9): dezelfde verschijning als een habit die in Dag landt (fade en pop), ook voor andere lijsten (nieuwe persoon).
+ * Minder beweging: alleen een korte fade.
+ */
+export function playArrive(el: HTMLElement): void {
+  if (typeof el.animate !== 'function') return
+  if (reducedMotion()) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DM.REDUCED, easing: 'ease-out' }); return }
+  const d = bandDuration(1)
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: DM.LAND_DELAY, easing: 'ease-out', fill: 'backwards' })
+  el.animate(landingFrames(d, false), { duration: d, fill: 'backwards' })
+}
+
+/**
  * Overgang naar en uit Gedaan (briefing 12). Afvinken: 0–150 ms een stoot (1 → 1,04 → 1), 150–500 ms trekt de rij zich terug
  * (0,92, 4 px omlaag, vervaagt; CSS-klasse row-leave). Dan schuift de band (alle rijen die van plek veranderen, groepskoppen
  * inbegrepen) als één blok met duur D en ease-in-out (FLIP), en landt de habit: fade 550–850 ms en een pop die eindigt als de band
