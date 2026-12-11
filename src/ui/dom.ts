@@ -108,8 +108,9 @@ export const Feedback = {
   /** Korte trilling (bevestiging). */
   haptic(): void { try { navigator.vibrate?.(12) } catch { /* niet ondersteund */ } },
   /** Zacht pengeluid bij afvinken (uit te zetten in Instellingen; niet tijdens pauze). Getekend met Web Audio. */
-  pencil(): void {
-    const s = AppStore.dbRaw.settings; if (!s.sound || s.paused) return
+  /** [test]: de knop "Test geluid" speelt ook tijdens Pauze. */
+  pencil(test: boolean = false): void {
+    const s = AppStore.dbRaw.settings; if (!s.sound || (s.paused && !test)) return
     try {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (!Ctx) return

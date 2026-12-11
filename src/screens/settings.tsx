@@ -9,7 +9,7 @@ import { AppStore, Ui } from '../state'
 import { Planner } from '../core/planner'
 import { tr, trn } from '../core/i18n'
 import { Btn, SwitchLine, SwipeCard, LanguageDropdown, EmojiButton, EmojiSheet, TextField, BottomSheet, PillGroup, SvgPaths, DayTokens, dayFontFamily,
-  SUN, MOON, MONITOR, MORE, CHEVRON_DOWN } from '../ui'
+  SUN, MOON, MONITOR, MORE, CHEVRON_DOWN, Feedback } from '../ui'
 import { WEB_VERSION, webText, lastCalendar, saveCalendar, downloadText, pickTextFile, dayFontScale } from './settings-parts'
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
@@ -19,33 +19,54 @@ import { applyImport, exportPersonsText, ownCounts, parsePersonsFile, planImport
 import type { ComponentChildren } from 'preact'
 
 export function SettingsScreen() {
+  // briefing 8: vaste volgorde in groepen; elke groepskop is een kop (h2), de kaarten eronder h3
   return (
     <>
       <h1 class="settings-title">{tr('settings')}</h1>
-      <CategoriesCard />
-      <AppearanceCard />
-      <DayPlannerCard />
-      <FontCard />
-      <SCard title={tr('language')}>
-        <LanguageDropdown row current={AppStore.db.lang} onPick={l => { AppStore.db.setLang(l); Ui.commit() }} />
-      </SCard>
-      <CalendarCard />
-      <SoundCard />
-      <DataCard />
-      <PersonsCard />
-      <DefaultContentCard />
-      <CleanupCard />
-      <StartOverCard />
+      <Group title={tr('settings_group_language')} testId="groep-taal">
+        <SCard>
+          <LanguageDropdown row current={AppStore.db.lang} onPick={l => { AppStore.db.setLang(l); Ui.commit() }} />
+        </SCard>
+      </Group>
+      <Group title={tr('settings_group_appearance')} testId="groep-weergave"><AppearanceCard /></Group>
+      <Group title={tr('settings_group_day')} testId="groep-dag">
+        <DayPlannerCard />
+        <FontCard />
+        <SoundCard />
+      </Group>
+      <Group title={tr('settings_group_habits')} testId="groep-habits"><CategoriesCard /></Group>
+      <Group title={tr('settings_group_notifications')} testId="groep-meldingen">
+        <PauseCard />
+        <CalendarCard />
+      </Group>
+      <Group title={tr('settings_group_data')} testId="groep-gegevens">
+        <DataCard />
+        <PersonsCard />
+        <CleanupCard />
+      </Group>
+      <Group title={tr('settings_group_reset')} danger testId="groep-herstellen">
+        <DefaultContentCard />
+        <StartOverCard />
+      </Group>
       <div class="muted" style={{ textAlign: 'center', padding: '8px 0 16px', color: 'var(--muted)', fontSize: 12 }}>{'CrossHabit ' + WEB_VERSION}</div>
     </>
   )
 }
 
-/** Kaart in de stijl van 5.9: titel (rood bij [danger]), optionele uitleg, inhoud. */
-function SCard({ title, text, danger = false, testId, children }: { title: string; text?: string; danger?: boolean; testId?: string; children?: ComponentChildren }) {
+function Group({ title, danger = false, testId, children }: { title: string; danger?: boolean; testId: string; children?: ComponentChildren }) {
+  return (
+    <section class={'sgroup' + (danger ? ' danger' : '')} data-testid={testId} aria-label={title}>
+      <h2 class="sgroup-title">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+/** Kaart: titel (rood bij [danger]) als die iets toevoegt aan de groepskop, optionele uitleg (één zin), inhoud. */
+function SCard({ title, text, danger = false, testId, children }: { title?: string; text?: string; danger?: boolean; testId?: string; children?: ComponentChildren }) {
   return (
     <section class="scard" data-testid={testId}>
-      <h2 class={'scard-title' + (danger ? ' danger' : '')}>{title}</h2>
+      {title != null && <h3 class={'scard-title' + (danger ? ' danger' : '')}>{title}</h3>}
       {text != null && <p class="scard-text">{text}</p>}
       {children}
     </section>
@@ -57,10 +78,12 @@ function SCard({ title, text, danger = false, testId, children }: { title: strin
 function AppearanceCard() {
   const s = AppStore.db.settings
   return (
-    <SCard title={tr('appearance')} text={tr('theme_follows')}>
+    <SCard>
       <PillGroup label={tr('appearance')} testId="weergave" value={s.theme === 'light' || s.theme === 'dark' ? s.theme : 'auto'}
         options={[{ value: 'light', text: tr('light'), icon: SUN }, { value: 'dark', text: tr('dark'), icon: MOON }, { value: 'auto', text: tr('auto'), icon: MONITOR }]}
         onPick={v => { s.theme = v; Ui.commit() }} />
+      {/* briefing 6: alleen bij Auto de korte uitleg */}
+      {s.theme !== 'light' && s.theme !== 'dark' && <p class="scard-text" style={{ margin: '10px 0 0' }}>{tr('theme_follows')}</p>}
     </SCard>
   )
 }
@@ -229,18 +252,27 @@ function CalendarCard() {
   )
 }
 
-/** Op het web alleen het afvinkgeluid (geen meldingen). Pauze alleen als die aan staat (bijv. na een import van de telefoon). */
+/** Geluid bij doorstrepen (briefing 8: onder Dag) met een testknop. */
 function SoundCard() {
+  const s = AppStore.db.settings
+  return (
+    <section class="scard" style={{ padding: '6px 16px 12px' }}>
+      <SwitchLine title={tr('sound_when_ticking_off')} desc={tr('a_short_soft_strike_through_sound')} checked={s.sound} onChange={on => { s.sound = on; Ui.commit() }} />
+      <Btn text={tr('test_sound')} testId="test-geluid" enabled={s.sound} onClick={() => Feedback.pencil(true)} />
+    </section>
+  )
+}
+
+/** Meldingen: op het web bestaan geen meldingen; de pauze staat hier alleen als die aan staat (bijv. na een import van de telefoon). */
+function PauseCard() {
   const db = AppStore.db; const s = db.settings
+  if (!s.paused) return null
   return (
     <section class="scard" style={{ padding: '6px 16px' }}>
-      {s.paused && (
-        <SwitchLine title={tr('pause')} desc={tr('a_moment_of_rest_no_notifications')} checked={s.paused} onChange={on => {
-          Planner.setPaused(db, AppStore.rt, on, Date.now()); Ui.commit()
-          Ui.fb = on ? tr('pause_is_on') : tr('reminders_follow_your_plan_again')
-        }} />
-      )}
-      <SwitchLine title={tr('sound_when_ticking_off')} desc={tr('a_short_soft_strike_through_sound')} checked={s.sound} onChange={on => { s.sound = on; Ui.commit() }} />
+      <SwitchLine title={tr('pause')} desc={tr('a_moment_of_rest_no_notifications')} checked={s.paused} onChange={on => {
+        Planner.setPaused(db, AppStore.rt, on, Date.now()); Ui.commit()
+        Ui.fb = on ? tr('pause_is_on') : tr('reminders_follow_your_plan_again')
+      }} />
     </section>
   )
 }
@@ -254,14 +286,13 @@ function DataCard() {
   const when = last > 0 ? new Date(last).toLocaleDateString(db.lang, { day: 'numeric', month: 'long', year: 'numeric' }) : null
   return (
     <SCard title={tr('export_import')} text={tr('includes_habits_categories_people_daily_rhythms')}>
-      <p class="scard-text" style={{ color: 'var(--ink)', fontWeight: 600 }}>{tr('no_auto_backup')}</p>
       <div class="flow">
         <Btn text={tr('export')} testId="exporteren" onClick={() => startExport('download')} />
         <Btn text={tr('import')} testId="importeren" onClick={startImport} />
         <Btn text={webText('share')} testId="delen" onClick={() => startExport('share')} />
       </div>
       <p class="scard-text" data-testid="laatste-export" style={{ margin: '10px 0 0' }}>{when != null ? tr('last_export_0', when) : tr('last_export_never')}</p>
-      <p class="scard-text" style={{ margin: '6px 0 0' }}>{tr('your_data_stays_on_this_device')} {tr('web_address_note')}</p>
+      <p class="scard-text" style={{ margin: '6px 0 0' }}>{tr('web_data_note')}</p>
     </SCard>
   )
 }

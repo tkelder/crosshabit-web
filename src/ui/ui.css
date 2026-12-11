@@ -485,3 +485,9 @@ svg { display: block; }
 .cat-pause { flex: 0 0 auto; min-width: 56px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .cat-pause-label { font-size: 11px; line-height: 14px; color: var(--muted); }
 .cat-pause:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+/* briefing 8: groepen in Instellingen; Herstellen staat los (24px ruimte) met een rode kop */
+.sgroup { margin: 0; }
+.sgroup-title { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--muted); margin: 18px 4px 8px; letter-spacing: 0; text-transform: none; }
+.sgroup.danger { margin-top: 24px; }
+.sgroup.danger .sgroup-title { color: var(--remove); }
+.scard + .scard { margin-top: 0; }
