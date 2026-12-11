@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Achtergrond-viewer</title>
+<meta name="robots" content="noindex">
+<style>
+:root {
+  --bg: #F3EDE2; --surface: #FFFCF6; --ink: #2A241C; --muted: #6B6152; --line: #E2D8C6;
+  --green: #2E7B46; --acc: #55738A; --warn: #9A3B12;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1B1814; --surface: #25211B; --ink: #EFE8DC; --muted: #A99E8D; --line: #3A3329;
+    --green: #5FB37A; --acc: #8FB0C8; --warn: #F0A07A; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1B1814; --surface: #25211B; --ink: #EFE8DC; --muted: #A99E8D; --line: #3A3329;
+  --green: #5FB37A; --acc: #8FB0C8; --warn: #F0A07A; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+header a { color: var(--acc); }
+main { display: grid; grid-template-columns: 320px minmax(0, 1fr) 340px; gap: 16px; padding: 16px; align-items: start; }
+@media (max-width: 1100px) { main { grid-template-columns: 300px minmax(0, 1fr); } #values { grid-column: 1 / -1; } }
+@media (max-width: 720px) { main { grid-template-columns: minmax(0, 1fr); } #stage { order: -1; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.panel h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 8px; }
+.panel h2:first-child { margin-top: 0; }
+label { display: block; font-size: 0.85rem; margin: 8px 0 2px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; min-width: 0; }
+input[type=range] { width: 100%; accent-color: var(--green); }
+select, input[type=number] { width: 100%; }
+select, input[type=number], button { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 36px; }
+button { cursor: pointer; }
+button.on { background: var(--green); color: #fff; border-color: var(--green); }
+.check { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.9rem; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.thumb { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; aspect-ratio: 9 / 16; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; min-height: 0; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb.sel { border-color: var(--green); }
+.thumbname { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+#stage { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+#scaleNote { font-size: 0.8rem; color: var(--muted); }
+#frameWrap { max-width: 100%; overflow: hidden; }
+#frame { position: relative; overflow: hidden; border-radius: 28px; outline: 8px solid #111; outline-offset: 0; margin: 8px; transform-origin: top left; background: var(--pbg); }
+#frame .img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; }
+#frame .tile { position: absolute; inset: 0; }
+#overlay { position: absolute; inset: 0; pointer-events: none; }
+.guide { position: absolute; left: 0; right: 0; background: rgba(176, 0, 32, .22); border: 1px dashed #b00020; pointer-events: none; font-size: 10px; color: #fff; text-shadow: 0 0 2px #000; padding: 2px 6px; }
+.guide.side { top: 0; bottom: 0; left: auto; right: auto; width: 10%; border: none; background: rgba(176, 0, 32, .10); }
+#app { position: absolute; inset: 0; padding: 54px 14px 40px; display: flex; flex-direction: column; gap: 10px; color: var(--pink); font-size: 15px; }
+#app .date { display: flex; justify-content: space-between; font-weight: 600; }
+#app h3 { margin: 6px 2px 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--pmuted); }
+#app .card { background: var(--psurface); border: 1px solid var(--pline); border-radius: 14px; padding: 12px 14px; }
+#app .card b { display: block; }
+#app .card span { color: var(--pmuted); font-size: 13px; }
+#app .quote { margin-top: auto; font-style: italic; text-align: center; color: var(--pink); }
+#mini { position: relative; width: 100%; max-width: 220px; margin: 0 auto; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border-radius: 8px; overflow: hidden; }
+#mini img { width: 100%; display: block; }
+#miniRect { position: absolute; border: 2px solid #b00020; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 0.85rem; }
+dt { color: var(--muted); }
+dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bad { color: var(--warn); font-weight: 600; }
+.ok { color: var(--green); font-weight: 600; }
+pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+.hint { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+@media (prefers-reduced-motion: no-preference) { #frame .img { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Achtergrond-viewer</h1>
+  <a href="../">Terug naar CrossHabit</a>
+  <button id="themeBtn" type="button">Pagina: systeem</button>
+</header>
+<main>
+  <section class="panel" id="controls" aria-label="Instellingen">
+    <h2>Afbeelding</h2>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="thumbname" id="thumbName"></div>
+    <label for="file">Eigen bestand testen (blijft op dit toestel)</label>
+    <input id="file" type="file" accept="image/*">
+    <label for="variant">Variant</label>
+    <select id="variant"></select>
+
+    <h2>Toestel</h2>
+    <select id="device" aria-label="Toestel"></select>
+    <div class="row">
+      <div><label for="dw">Breedte (pt)</label><input id="dw" type="number" min="200" max="1400"></div>
+      <div><label for="dh">Hoogte (pt)</label><input id="dh" type="number" min="200" max="1600"></div>
+      <div><label for="dpr">DPR</label><input id="dpr" type="number" min="1" max="4" step="0.25"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="rotate" type="button">Draaien</button><button id="fitScreen" type="button" class="on">Passend tonen</button></div>
+
+    <h2>Uitsnede</h2>
+    <label for="fit">Weergave</label>
+    <select id="fit">
+      <option value="cover">Vullen (cover): bijsnijden</option>
+      <option value="contain">Passen (contain): randen zichtbaar</option>
+      <option value="tile">Tegelen (herhalen)</option>
+    </select>
+    <label for="fx">Focuspunt horizontaal: <span id="fxv"></span></label><input id="fx" type="range" min="0" max="100">
+    <label for="fy">Focuspunt verticaal: <span id="fyv"></span></label><input id="fy" type="range" min="0" max="100">
+    <label for="zoom">Zoom: <span id="zoomv"></span></label><input id="zoom" type="range" min="100" max="300">
+    <label for="tile">Tegelbreedte: <span id="tilev"></span></label><input id="tile" type="range" min="64" max="800" step="8">
+    <p class="hint">Je kunt het focuspunt ook kiezen door op het voorbeeld te tikken.</p>
+
+    <h2>Transparantie</h2>
+    <label for="op">Dekking afbeelding: <span id="opv"></span></label><input id="op" type="range" min="0" max="100">
+    <label for="ov">Laag in achtergrondkleur: <span id="ovv"></span></label><input id="ov" type="range" min="0" max="100">
+    <label for="blur">Vervagen: <span id="blurv"></span></label><input id="blur" type="range" min="0" max="20">
+    <label for="ptheme">Thema in voorbeeld</label>
+    <select id="ptheme"><option value="light">Licht</option><option value="dark">Donker</option></select>
+
+    <h2>Tonen</h2>
+    <label class="check"><input type="checkbox" id="showApp"> Voorbeeld van de app</label>
+    <label class="check"><input type="checkbox" id="showGuides"> Veilige zones (statusbalk, randen 10%)</label>
+    <button id="reset" type="button" style="margin-top:8px">Standaardwaarden</button>
+  </section>
+
+  <section id="stage" aria-label="Voorbeeld">
+    <div id="scaleNote"></div>
+    <div id="frameWrap">
+      <div id="frame">
+        <div id="imgHost"></div>
+        <div id="overlay"></div>
+        <div id="guides"></div>
+        <div id="app" aria-hidden="true">
+          <div class="date"><span>←</span><span>Vandaag</span><span>→</span></div>
+          <h3>Ongepland</h3>
+          <div class="card"><b>Begin met je belangrijkste taak</b><span>Je beste energie gaat naar wat echt telt.</span></div>
+          <div class="card"><b>Neem elk uur even pauze</b><span>Ma · Wo + vandaag</span></div>
+          <h3>Gedaan · 1</h3>
+          <div class="card"><b>Ruim je inbox op</b><span>Alleen vandaag</span></div>
+          <div class="quote">“Kleine stappen, elke dag.”</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="values" aria-label="Waarden">
+    <h2>Zichtbaar deel van het origineel</h2>
+    <div id="mini"><img id="miniImg" alt=""><div id="miniRect"></div></div>
+    <h2>Waarden</h2>
+    <dl id="dl"></dl>
+    <h2>CSS</h2>
+    <pre id="css"></pre>
+    <div class="row" style="margin-top:8px"><button id="copyCss" type="button">CSS kopiëren</button><button id="copyLink" type="button">Link met deze instellingen</button></div>
+    <p class="hint" id="copied" role="status"></p>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const THEMES = {
+    light: { bg: '#F3EDE2', surface: '#FFFCF6', ink: '#2A241C', muted: '#6B6152', line: '#E2D8C6' },
+    dark: { bg: '#1B1814', surface: '#25211B', ink: '#EFE8DC', muted: '#A99E8D', line: '#3A3329' },
+  };
+  const DEVICES = [
+    ['Kleine Android (360 x 780, DPR 3)', 360, 780, 3],
+    ['iPhone SE (375 x 667, DPR 2)', 375, 667, 2],
+    ['iPhone 15 (393 x 852, DPR 3)', 393, 852, 3],
+    ['Pixel 8 (412 x 915, DPR 2.625)', 412, 915, 2.625],
+    ['iPhone 15 Pro Max (430 x 932, DPR 3)', 430, 932, 3],
+    ['Galaxy S24 Ultra (384 x 832, DPR 3.75)', 384, 832, 3.75],
+    ['Vouwtelefoon open (673 x 841, DPR 2.625)', 673, 841, 2.625],
+    ['iPad (820 x 1180, DPR 2)', 820, 1180, 2],
+  ];
+  const DEF = { img: '', v: 'auto', d: 2, w: 393, h: 852, dpr: 3, fit: 'cover', fx: 50, fy: 50, zoom: 100, tile: 256, op: 100, ov: 0, blur: 0, pt: 'light', app: 1, guides: 0, scr: 1 };
+  let S = { ...DEF };
+  let items = [], local = null, natural = {};
+
+  // ---- status in de URL, zodat je een instelling kunt delen ----
+  function readHash() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    for (const k of Object.keys(DEF)) if (p.has(k)) S[k] = typeof DEF[k] === 'number' ? Number(p.get(k)) : p.get(k);
+  }
+  function writeHash() {
+    const p = new URLSearchParams();
+    for (const k of Object.keys(DEF)) if (S[k] !== DEF[k]) p.set(k, S[k]);
+    history.replaceState(null, '', '#' + p.toString());
+  }
+
+  // ---- pagina-thema ----
+  let pageTheme = (() => { try { return localStorage.getItem('iv-theme') || 'system'; } catch { return 'system'; } })();
+  function applyPageTheme() {
+    if (pageTheme === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', pageTheme);
+    $('themeBtn').textContent = 'Pagina: ' + { system: 'systeem', light: 'licht', dark: 'donker' }[pageTheme];
+  }
+  $('themeBtn').onclick = () => {
+    pageTheme = { system: 'light', light: 'dark', dark: 'system' }[pageTheme];
+    try { localStorage.setItem('iv-theme', pageTheme); } catch {}
+    applyPageTheme();
+  };
+  applyPageTheme();
+
+  // ---- hulpfuncties ----
+  const kb = b => b == null ? 'onbekend' : b >= 1048576 ? (b / 1048576).toFixed(2) + ' MB' : Math.round(b / 1024) + ' KB';
+  const r1 = n => Math.round(n * 10) / 10;
+  const pct = n => Math.round(n * 100) + '%';
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  function gcdRatio(w, h) { const g = (a, b) => b ? g(b, a % b) : a; const d = g(w, h); return (w / d) + ':' + (h / d); }
+
+  function current() { return local || items.find(i => i.id === S.img) || items[0]; }
+  function pickVariant(it) {
+    if (!it.variants) return { file: it.url, w: it.origW, h: it.origH, bytes: it.origBytes, tag: 'origineel' };
+    if (S.v !== 'auto') return it.variants.find(v => v.tag === S.v) || it.variants[0];
+    // kleinste variant die zonder vergroten scherp genoeg is (schermpixels per bronpixel <= 1)
+    const sorted = [...it.variants].sort((a, b) => a.w - b.w);
+    return sorted.find(v => scaleFor(v) * S.dpr <= 1.001) || sorted[sorted.length - 1];
+  }
+  function scaleFor(v) {
+    if (S.fit === 'tile') return S.tile / v.w;
+    const base = S.fit === 'cover' ? Math.max(S.w / v.w, S.h / v.h) : Math.min(S.w / v.w, S.h / v.h);
+    return base * S.zoom / 100;
+  }
+
+  // ---- opbouw ----
+  function buildControls() {
+    const dev = $('device');
+    dev.innerHTML = DEVICES.map((d, i) => `<option value="${i}">${d[0]}</option>`).join('') + '<option value="-1">Eigen maat</option>';
+    dev.onchange = () => { const i = +dev.value; S.d = i; if (i >= 0) { [, S.w, S.h, S.dpr] = DEVICES[i]; } render(); };
+    const num = (id, key) => { $(id).oninput = () => { const v = parseFloat($(id).value); if (v > 0) { S[key] = v; S.d = -1; render(); } }; };
+    num('dw', 'w'); num('dh', 'h'); num('dpr', 'dpr');
+    $('rotate').onclick = () => { [S.w, S.h] = [S.h, S.w]; S.d = -1; render(); };
+    $('fitScreen').onclick = () => { S.scr = S.scr ? 0 : 1; render(); };
+    for (const k of ['fx', 'fy', 'zoom', 'tile', 'op', 'ov', 'blur']) $(k).oninput = () => { S[k] = +$(k).value; render(); };
+    $('fit').onchange = () => { S.fit = $('fit').value; render(); };
+    $('ptheme').onchange = () => { S.pt = $('ptheme').value; render(); };
+    $('variant').onchange = () => { S.v = $('variant').value; render(); };
+    $('showApp').onchange = () => { S.app = $('showApp').checked ? 1 : 0; render(); };
+    $('showGuides').onchange = () => { S.guides = $('showGuides').checked ? 1 : 0; render(); };
+    $('reset').onclick = () => { const img = S.img; S = { ...DEF, img }; render(); };
+    $('file').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = URL.createObjectURL(f);
+      const im = new Image();
+      im.onload = () => {
+        local = { id: 'lokaal', name: f.name + ' (lokaal, niet omgezet)', url, origW: im.naturalWidth, origH: im.naturalHeight, origBytes: f.size, alpha: null, original: f.name };
+        S.v = 'auto'; renderThumbs(); render();
+      };
+      im.src = url;
+    };
+    $('frame').addEventListener('click', e => {
+      if (S.fit === 'tile') return;
+      const r = $('frame').getBoundingClientRect();
+      const g = geom();
+      const k = r.width / S.w;
+      const px = (e.clientX - r.left) / k, py = (e.clientY - r.top) / k;
+      // punt in het beeld dat aangeklikt is, in verhouding 0..1
+      const ux = (px - g.ox) / g.dw, uy = (py - g.oy) / g.dh;
+      S.fx = Math.round(Math.min(1, Math.max(0, ux)) * 100);
+      S.fy = Math.round(Math.min(1, Math.max(0, uy)) * 100);
+      render();
+    });
+    $('copyCss').onclick = () => copy($('css').textContent, 'CSS gekopieerd.');
+    $('copyLink').onclick = () => copy(location.href, 'Link gekopieerd.');
+    window.addEventListener('resize', render);
+  }
+  function copy(t, msg) {
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copied').textContent = msg; }, () => { $('copied').textContent = 'Kopiëren lukt niet in deze browser.'; });
+  }
+  function renderThumbs() {
+    const all = local ? [...items, local] : items;
+    $('thumbs').innerHTML = '';
+    for (const it of all) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'thumb' + (it === current() ? ' sel' : '');
+      b.setAttribute('aria-label', it.name);
+      b.title = it.name;
+      const smallest = it.variants ? [...it.variants].sort((a, c) => a.w - c.w)[0].file : it.url;
+      b.innerHTML = `<img alt="" loading="lazy" src="${smallest}">`;
+      b.onclick = () => { if (it === local) { S.img = 'lokaal'; } else { local = null; S.img = it.id; } S.v = 'auto'; renderThumbs(); render(); };
+      $('thumbs').appendChild(b);
+    }
+    $('thumbName').textContent = current() ? current().name : 'Nog geen afbeeldingen.';
+  }
+
+  // ---- geometrie: hoe het beeld in het scherm valt ----
+  function geom() {
+    const it = current(), v = pickVariant(it);
+    const W = S.w, H = S.h, iw = v.w, ih = v.h;
+    if (S.fit === 'tile') {
+      const tw = S.tile, th = tw * ih / iw;
+      return { tile: true, W, H, iw, ih, s: tw / iw, dw: tw, dh: th, ox: 0, oy: 0, sx: 0, sy: 0, sw: iw, sh: ih };
+    }
+    const s = scaleFor(v);
+    const dw = iw * s, dh = ih * s;
+    const ox = (W - dw) * S.fx / 100, oy = (H - dh) * S.fy / 100;
+    const sx = Math.max(0, -ox / s), sy = Math.max(0, -oy / s);
+    const ex = Math.min(iw, (W - ox) / s), ey = Math.min(ih, (H - oy) / s);
+    return { W, H, iw, ih, s, dw, dh, ox, oy, sx, sy, sw: ex - sx, sh: ey - sy };
+  }
+
+  // ---- contrast: tekst direct op de achtergrond (datum, kopjes, quote) ----
+  const cv = document.createElement('canvas');
+  function sampleContrast(imgEl, g, th) {
+    try {
+      const n = 48, m = Math.max(8, Math.round(n * g.H / g.W));
+      cv.width = n; cv.height = m;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      c.fillStyle = th.bg; c.fillRect(0, 0, n, m);
+      c.globalAlpha = S.op / 100;
+      const k = n / g.W;
+      if (g.tile) {
+        for (let y = 0; y < g.H; y += g.dh) for (let x = 0; x < g.W; x += g.dw) c.drawImage(imgEl, x * k, y * k, g.dw * k, g.dh * k);
+      } else c.drawImage(imgEl, g.ox * k, g.oy * k, g.dw * k, g.dh * k);
+      c.globalAlpha = S.ov / 100; c.fillStyle = th.bg; c.fillRect(0, 0, n, m);
+      const d = c.getImageData(0, 0, n, m).data;
+      const ink = hexRgb(th.ink), muted = hexRgb(th.muted);
+      let minInk = 99, minMuted = 99, sum = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) {
+        const px = [d[i], d[i + 1], d[i + 2]];
+        sum[0] += px[0]; sum[1] += px[1]; sum[2] += px[2];
+        minInk = Math.min(minInk, contrast(ink, px)); minMuted = Math.min(minMuted, contrast(muted, px));
+      }
+      const cnt = d.length / 4, avg = sum.map(x => Math.round(x / cnt));
+      return { minInk, minMuted, avg, avgInk: contrast(ink, avg), avgMuted: contrast(muted, avg) };
+    } catch { return null; }
+  }
+
+  // ---- tekenen ----
+  function render() {
+    const it = current();
+    if (!it) { $('dl').innerHTML = '<dt>Status</dt><dd>Nog geen afbeeldingen in manifest.json.</dd>'; return; }
+    const th = THEMES[S.pt];
+    // knoppen bijwerken
+    $('device').value = String(S.d);
+    $('dw').value = S.w; $('dh').value = S.h; $('dpr').value = S.dpr;
+    $('fitScreen').classList.toggle('on', !!S.scr);
+    $('fit').value = S.fit; $('ptheme').value = S.pt;
+    for (const k of ['fx', 'fy', 'zoom', 'tile', 'op', 'ov', 'blur']) $(k).value = S[k];
+    $('fxv').textContent = S.fx + '%'; $('fyv').textContent = S.fy + '%'; $('zoomv').textContent = S.zoom + '%';
+    $('tilev').textContent = S.tile + ' pt'; $('opv').textContent = S.op + '%'; $('ovv').textContent = S.ov + '%'; $('blurv').textContent = S.blur + ' px';
+    $('tile').disabled = S.fit !== 'tile';
+    for (const k of ['fx', 'fy', 'zoom']) $(k).disabled = S.fit === 'tile';
+    $('showApp').checked = !!S.app; $('showGuides').checked = !!S.guides;
+    const vs = $('variant');
+    vs.innerHTML = '<option value="auto">Automatisch (past bij toestel)</option>' +
+      (it.variants || []).map(v => `<option value="${v.tag}">${v.w} x ${v.h} px, ${kb(v.bytes)}</option>`).join('');
+    vs.value = it.variants ? S.v : 'auto'; vs.disabled = !it.variants;
+
+    const v = pickVariant(it), g = geom();
+    const frame = $('frame');
+    frame.style.setProperty('--pbg', th.bg); frame.style.setProperty('--psurface', th.surface);
+    frame.style.setProperty('--pink', th.ink); frame.style.setProperty('--pmuted', th.muted); frame.style.setProperty('--pline', th.line);
+    frame.style.width = S.w + 'px'; frame.style.height = S.h + 'px';
+    // passend tonen: schaal het hele toestel in het beschikbare vak
+    const avail = Math.max(200, $('stage').clientWidth - 24);
+    const availH = Math.max(320, window.innerHeight - 120);
+    const k = S.scr ? Math.min(1, avail / S.w, availH / S.h) : Math.min(1, avail / S.w);
+    frame.style.transform = `scale(${k})`;
+    $('frameWrap').style.width = (S.w * k + 16) + 'px'; $('frameWrap').style.height = (S.h * k + 16) + 'px';
+    $('scaleNote').textContent = k < 1 ? `Getoond op ${Math.round(k * 100)}% van de echte grootte` : 'Getoond op ware grootte (in punten)';
+
+    const host = $('imgHost');
+    const filter = S.blur ? `blur(${S.blur}px)` : 'none';
+    let imgEl = host.querySelector('img.img');
+    if (g.tile) {
+      host.innerHTML = `<div class="tile" style="background:url('${v.file}') 0 0 / ${g.dw}px ${g.dh}px repeat;opacity:${S.op / 100};filter:${filter}"></div><img class="img" style="display:none" src="${v.file}" alt="">`;
+      imgEl = host.querySelector('img');
+    } else {
+      if (!imgEl || host.querySelector('.tile')) { host.innerHTML = '<img class="img" alt="">'; imgEl = host.querySelector('img'); }
+      if (imgEl.getAttribute('src') !== v.file) imgEl.src = v.file;
+      Object.assign(imgEl.style, { display: 'block', left: g.ox + 'px', top: g.oy + 'px', width: g.dw + 'px', height: g.dh + 'px', opacity: S.op / 100, filter });
+    }
+    const [r, gg, b] = hexRgb(th.bg);
+    $('overlay').style.background = `rgba(${r}, ${gg}, ${b}, ${S.ov / 100})`;
+    $('app').style.display = S.app ? 'flex' : 'none';
+    $('guides').innerHTML = S.guides ? `
+      <div class="guide" style="top:0;height:${S.h * 0.1}px">boven 10%</div>
+      <div class="guide" style="bottom:0;height:${S.h * 0.1}px">onder 10%</div>
+      <div class="guide side" style="left:0"></div><div class="guide side" style="right:0"></div>
+      <div class="guide" style="top:0;height:47px;background:rgba(0,0,0,.25)">statusbalk</div>` : '';
+
+    // minikaart
+    const mini = $('miniImg');
+    if (mini.getAttribute('src') !== v.file) mini.src = v.file;
+    const mr = $('miniRect');
+    if (g.tile) mr.style.display = 'none';
+    else Object.assign(mr.style, { display: 'block', left: pct(g.sx / g.iw), top: pct(g.sy / g.ih), width: (g.sw / g.iw * 100) + '%', height: (g.sh / g.ih * 100) + '%' });
+
+    // waarden
+    const devW = Math.round(S.w * S.dpr), devH = Math.round(S.h * S.dpr);
+    const devPerSrc = g.s * S.dpr; // >1 = vergroot, dus minder scherp
+    const scaleTxt = devPerSrc > 1.05
+      ? `<span class="bad">${r1(devPerSrc)}x vergroot: minder scherp</span>`
+      : `<span class="ok">${r1(1 / devPerSrc)} bronpixels per schermpixel: scherp</span>`;
+    const ratio = it.origW / it.origH, scr = S.w / S.h;
+    const cropW = g.tile ? 0 : 1 - g.sw / g.iw, cropH = g.tile ? 0 : 1 - g.sh / g.ih;
+    const rows = [
+      ['Origineel', `${it.original}<br>${it.origW} x ${it.origH} px, ${kb(it.origBytes)}, ${gcdRatio(it.origW, it.origH).length < 9 ? gcdRatio(it.origW, it.origH) : r1(it.origW / it.origH * 9) + ':9'}`],
+      ['Transparant', it.alpha == null ? 'onbekend (lokaal bestand)' : it.alpha ? 'ja (alfakanaal behouden)' : 'nee'],
+      ['Getoonde variant', `${v.tag === 'origineel' ? 'origineel' : v.file.split('/').pop()}<br>${v.w} x ${v.h} px, ${kb(v.bytes)}${it.quality ? ', WebP kwaliteit ' + it.quality : ''}`],
+      ['Toestel', `${S.w} x ${S.h} pt, DPR ${S.dpr}<br>${devW} x ${devH} schermpixels, verhouding ${r1(Math.max(S.w, S.h) / Math.min(S.w, S.h) * 9)}:9`],
+      ['Weergave', { cover: 'vullen (cover)', contain: 'passen (contain)', tile: 'tegelen' }[S.fit] + (g.tile ? `, tegel ${Math.round(g.dw)} x ${Math.round(g.dh)} pt` : `, zoom ${S.zoom}%`)],
+      ['Focuspunt', g.tile ? 'n.v.t.' : `${S.fx}% ${S.fy}%`],
+      ['Schaal', `${r1(g.s * 1000) / 1000} pt per bronpixel<br>${scaleTxt}`],
+      ['Zichtbaar deel', g.tile ? 'hele tegel, herhaald' : `x ${Math.round(g.sx)}, y ${Math.round(g.sy)}, ${Math.round(g.sw)} x ${Math.round(g.sh)} px van ${g.iw} x ${g.ih}`],
+      ['Bijgesneden', g.tile ? 'n.v.t.' : `breedte ${pct(cropW)}, hoogte ${pct(cropH)}`],
+      ['Lege randen', !g.tile && S.fit === 'contain' && Math.abs(ratio - scr) > 0.01 ? `${Math.round(Math.max(0, S.w - g.dw))} pt breed, ${Math.round(Math.max(0, S.h - g.dh))} pt hoog` : 'geen'],
+      ['Dekking', `afbeelding ${S.op}%, laag ${S.ov}% in ${th.bg}${S.blur ? ', vervaging ' + S.blur + ' px' : ''}`],
+    ];
+    const done = () => {
+      const c = sampleContrast(imgEl, g, th);
+      const cr = (x, need) => `<span class="${x >= need ? 'ok' : 'bad'}">${r1(x)}</span>`;
+      const extra = c ? [
+        ['Gem. achtergrond', `rgb(${c.avg.join(', ')})`],
+        ['Contrast tekst', `slechtste plek ${cr(c.minInk, 4.5)}, gemiddeld ${cr(c.avgInk, 4.5)} (nodig 4,5)`],
+        ['Contrast grijze tekst', `slechtste plek ${cr(c.minMuted, 4.5)}, gemiddeld ${cr(c.avgMuted, 4.5)}`],
+      ] : [['Contrast', 'kan niet gemeten worden']];
+      $('dl').innerHTML = [...rows, ...extra].map(([a, bb]) => `<dt>${a}</dt><dd>${bb}</dd>`).join('');
+    };
+    if (imgEl.complete && imgEl.naturalWidth) done(); else { $('dl').innerHTML = rows.map(([a, bb]) => `<dt>${a}</dt><dd>${bb}</dd>`).join(''); imgEl.onload = done; }
+
+    const set = it.variants ? [...it.variants].sort((a, c) => a.w - c.w).map(x => `${x.file} ${x.w}w`).join(',\n        ') : '';
+    $('css').textContent = g.tile
+      ? `background: url("${v.file}") 0 0 / ${Math.round(g.dw)}px auto repeat;\nopacity: ${S.op / 100};` + (S.blur ? `\nfilter: blur(${S.blur}px);` : '') +
+        (S.ov ? `\n/* laag erover */\nbackground-color: rgba(${r}, ${gg}, ${b}, ${S.ov / 100});` : '')
+      : `<img class="achtergrond" alt=""\n  src="${v.file}"` + (set ? `\n  srcset="${set}"\n  sizes="100vw"` : '') + `>\n\n.achtergrond {\n  position: fixed; inset: 0; width: 100%; height: 100%;\n  object-fit: ${S.fit};\n  object-position: ${S.fx}% ${S.fy}%;` +
+        (S.zoom !== 100 ? `\n  transform: scale(${S.zoom / 100}); transform-origin: ${S.fx}% ${S.fy}%;` : '') +
+        `\n  opacity: ${S.op / 100};` + (S.blur ? `\n  filter: blur(${S.blur}px);` : '') + `\n}` +
+        (S.ov ? `\n.achtergrond-laag {\n  position: fixed; inset: 0;\n  background: rgba(${r}, ${gg}, ${b}, ${S.ov / 100});\n}` : '');
+    writeHash();
+  }
+
+  readHash();
+  buildControls();
+  fetch('manifest.json', { cache: 'no-cache' }).then(r => r.json()).then(m => {
+    items = m.filter(i => !i.builtin).concat(m.filter(i => i.builtin));
+    if (!items.some(i => i.id === S.img)) S.img = items[0] ? items[0].id : '';
+    renderThumbs(); render();
+  }).catch(() => { $('dl').innerHTML = '<dt>Fout</dt><dd>manifest.json kon niet geladen worden.</dd>'; });
+})();
+</script>
+</body>
+</html>
