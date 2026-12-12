@@ -163,9 +163,10 @@ function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false
       <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} bg="var(--surface)" style={{ marginTop: 6 }}
         inputRef={roleRef} enterKey="done" onEnter={save} onFocusChange={onFocus} testId="persoon-rol" />
       <div class="row" style={{ paddingTop: 6, gap: 8 }}>
+        {/* U9 (11 dec): Annuleren links, Bevestigen rechts */}
+        <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
         <button type="button" class={'btn grow confirm-person' + (focused ? ' focused' : '')} data-testid="persoon-bevestigen" aria-disabled={name.trim() === ''}
           onPointerDown={e => e.preventDefault()} onClick={save}>{'✓  ' + tr('confirm')}</button>
-        <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
       </div>
     </div>
   )

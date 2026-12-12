@@ -169,8 +169,8 @@ function NewFolderRow({ onDone }: { onDone: (id: string | null) => void }) {
       <PastelPicker value={color} onChange={setColor} />{/* 5.4: kleur links van de mapnaam, ook bij een nieuwe map */}
       <TextField class="grow" value={name} onValue={setName} max={40} placeholder={tr('folder_name')} mic={tr('folder_name')} autoFocus radius={10}
         enterKey="done" onEnter={save} focusMargin={8} />
-      <Btn text="✓" primary enabled={name.trim() !== ''} onClick={save} style={{ marginLeft: 6 }} />
       <Btn text={tr('cancel')} onClick={() => onDone(null)} style={{ marginLeft: 6 }} />
+      <Btn text="✓" primary enabled={name.trim() !== ''} onClick={save} style={{ marginLeft: 6 }} />
     </div>
   )
 }
@@ -248,8 +248,8 @@ function RenameRow({ f, onDone }: { f: Folder; onDone: () => void }) {
       <PastelPicker value={color} onChange={setColor} />
       <TextField class="grow" value={name} onValue={setName} max={40} label={tr('folder_name')} mic={tr('folder_name')} radius={10} autoFocus
         enterKey="done" onEnter={save} focusMargin={8} />
-      <Btn text="✓" primary enabled={name.trim() !== ''} onClick={save} style={{ marginLeft: 2 }} />
-      <Btn text={tr('cancel')} onClick={onDone} style={{ marginLeft: 6 }} />
+      <Btn text={tr('cancel')} onClick={onDone} style={{ marginLeft: 2 }} />
+      <Btn text="✓" primary enabled={name.trim() !== ''} onClick={save} style={{ marginLeft: 6 }} />
     </div>
   )
 }

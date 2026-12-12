@@ -147,9 +147,10 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
         {!fixed && pickers}
       </div>
       {fixed && pickers}
-      <div class="flow" style={{ paddingTop: 10 }}>
-        <Btn text={'✓  ' + tr('save')} primary enabled={ok} onClick={() => onSave(name.trim(), times, days, cat, goal.trim() === '' ? null : goal.trim(), icon)} />
+      {/* U9 (11 dec): Annuleren links van Opslaan, beide rechts uitgelijnd */}
+      <div class="flow" style={{ paddingTop: 10, justifyContent: 'flex-end' }}>
         {onCancel && <Btn text={tr('cancel')} onClick={onCancel} />}
+        <Btn text={'✓  ' + tr('save')} primary enabled={ok} onClick={() => onSave(name.trim(), times, days, cat, goal.trim() === '' ? null : goal.trim(), icon)} />
       </div>
     </div>
   )

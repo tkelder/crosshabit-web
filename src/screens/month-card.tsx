@@ -266,8 +266,8 @@ export function MonthRename({ text, onText, onSave, onCancel }: { text: string; 
       <TextField value={text} onValue={v => onText(v.slice(0, 60))} max={60} label={tr('name')} testId="maand-naam" bg="var(--surface)" radius={10}
         enterKey="done" onEnter={() => { if (text.trim() !== '') onSave() }} />
       <div style={{ display: 'flex', gap: 8, paddingTop: 6 }}>
-        <Btn text={tr('save')} primary enabled={text.trim() !== ''} onClick={onSave} style={{ flex: '1 1 0' }} />
         <Btn text={tr('cancel')} onClick={onCancel} style={{ flex: '1 1 0' }} />
+        <Btn text={tr('save')} primary enabled={text.trim() !== ''} onClick={onSave} style={{ flex: '1 1 0' }} />
       </div>
     </div>
   )
