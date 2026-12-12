@@ -4,9 +4,9 @@
  * Elke nieuwe dag gaan de taken van eerdere dagen naar het Archief (Db.archiveTasks); daar kun je ze terugzetten.
  */
 import type { ComponentChildren, VNode } from 'preact'
-import { useState } from 'preact/hooks'
+import { useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
-import { Feedback } from '../ui/dom'
+import { Feedback, bringIntoView } from '../ui/dom'
 import { TASK_MAX, DayFonts } from '../core/model'
 import type { Task } from '../core/model'
 import { tr } from '../core/i18n'
@@ -155,6 +155,8 @@ function TaskEditor({ task, date }: { task: Task | null; date: string }) {
   const [time, setTime] = useState<string | null>(task?.dueTime ?? null)
   const [day, setDay] = useState<string>(task?.day ?? (date >= now ? date : now))
   const d = DayTokens.of(db.settings.dayView)
+  const btns = useRef<HTMLDivElement>(null)
+  const showBtns = () => setTimeout(() => { if (btns.current?.isConnected) bringIntoView(btns.current, 16) }, 80)
   const save = () => {
     const problem = AppStore.dbRaw.taskProblem(text, task?.id ?? null, day)
     if (problem != null) { setError(taskProblemText(problem)); return }
@@ -177,18 +179,19 @@ function TaskEditor({ task, date }: { task: Task | null; date: string }) {
         )} />
       {error != null && <div role="alert" style={{ color: 'var(--remove)', fontSize: 13, lineHeight: '18px', padding: '2px 0 0 4px' }}>{error}</div>}
       <div class="row taskedit-when" style={{ paddingTop: 6, gap: 12, flexWrap: 'wrap' }} data-testid="taak-wanneer">
-        <TimeField label={tr('time')} value={time} clearable onPick={setTime} />
+        <TimeField label={tr('time')} value={time} clearable onPick={v => { setTime(v); showBtns() }} />
         {(task == null || task.active) && (
           <div class="row">
             <span style={{ fontSize: 14, paddingRight: 6 }}>{tr('task_day')}</span>
             <button type="button" class="timefield" data-testid="taak-dag" aria-label={tr('task_day') + ' ' + Days.spoken(day, lang) + tr('choose_date_2')}
-              onClick={e => pickDate(day, k => { if (k < now) Ui.fb = tr('task_day_past'); else setDay(k) }, e.currentTarget as Element)}>{Days.label(day, now, lang)}</button>
+              onClick={e => pickDate(day, k => { if (k < now) Ui.fb = tr('task_day_past'); else { setDay(k); showBtns() } }, e.currentTarget as Element)}>{Days.label(day, now, lang)}</button>
           </div>
         )}
       </div>
-      <div class="row" style={{ paddingTop: 6, gap: 8 }}>
-        <Btn text={'✓  ' + tr('save')} primary enabled={text.trim() !== ''} onClick={save} />
+      {/* U9: Annuleren links, Opslaan rechts; B8: na het kiezen van tijd of dag schuift deze rij in beeld */}
+      <div ref={btns} class="row" style={{ paddingTop: 6, gap: 8 }} data-testid="taak-knoppen">
         <Btn text={tr('cancel')} onClick={() => { Ui.taskEdit = null }} />
+        <Btn text={'✓  ' + tr('save')} primary enabled={text.trim() !== ''} onClick={save} />
       </div>
     </div>
   )
