@@ -42,17 +42,18 @@ export function HabitRow({ h, handle, bg, onEdit, onDelete, showPlan = true, sub
         <Body text={name} size={16} weight={600} style={{ overflowWrap: 'anywhere' }} />
         {/* punt F: naam en doel altijd volledig (geen afkappen); lange teksten lopen door op meer regels */}
         {h.goal != null && h.goal.trim() !== '' && <div data-testid="habit-doel" style={{ color: 'var(--muted)', fontSize: 13, lineHeight: '18px', padding: '3px 0', overflowWrap: 'anywhere' }}>{h.goal}</div>}
-        {((line != null && line !== '') || small != null) && (
-          <div class="row" style={{ paddingTop: 2 }}>
-            {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 16, lineHeight: '20px', paddingRight: 6, whiteSpace: 'nowrap' }}>{Emoji.show(small, '')}</span>}
+        {/* U1 (11 dec): het icoontje staat links onderin, op dezelfde regel als de dagen en tijden */}
+        {((line != null && line !== '') || small != null || planLine != null) && (
+          <div class="row" style={{ paddingTop: 2, alignItems: 'center' }}>
+            {small != null && <span aria-hidden="true" data-testid="habit-icoontje" style={{ fontSize: 16, lineHeight: '20px', paddingRight: 6, whiteSpace: 'nowrap', flex: '0 0 auto' }}>{Emoji.show(small, '')}</span>}
             {line != null && line !== '' && <span data-testid={dayTag != null ? 'habit-infoline' : undefined}
               style={{ color: 'var(--muted)', fontSize: 12, lineHeight: '20px', minWidth: 0, whiteSpace: 'pre-wrap' }}>{line}</span>}
+            {/* Vandaag-lijst: de dagen-regel (0,75rem); tikken opent het bewerkscherm */}
+            {planLine != null && (
+              <button type="button" class="daysline" data-testid="dagen-regel" onClick={e => { e.stopPropagation(); planLine.onClick() }}
+                onPointerDown={e => e.stopPropagation()} aria-label={`${planLine.text}. ${tr('edit')}: ${name}`}>{planLine.text}</button>
+            )}
           </div>
-        )}
-        {/* Vandaag-lijst: de dagen-regel (0,75rem); tikken opent het bewerkscherm */}
-        {planLine != null && (
-          <button type="button" class="daysline" data-testid="dagen-regel" onClick={e => { e.stopPropagation(); planLine.onClick() }}
-            onPointerDown={e => e.stopPropagation()} aria-label={`${planLine.text}. ${tr('edit')}: ${name}`}>{planLine.text}</button>
         )}
       </div>
       <span style={{ width: 8, flex: '0 0 auto' }} />

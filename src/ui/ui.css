@@ -549,6 +549,6 @@ button.mcell:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
 .newperson-save:disabled { cursor: default; }
 .newperson-save:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* Vandaag-lijst: de dagen-regel onder de habitnaam (0,75rem, gedempte tekst), tikken opent het bewerkscherm */
-.daysline { display: block; padding: 2px 0; margin: 0; font: inherit; font-size: .75rem; line-height: 16px; color: var(--muted); text-align: left; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
+.daysline { display: block; min-width: 0; flex: 1 1 auto; padding: 2px 0; margin: 0; font: inherit; font-size: .75rem; line-height: 16px; color: var(--muted); text-align: left; background: none; border: 0; cursor: pointer; overflow-wrap: anywhere; }
 .daysline:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
 .planswitch:disabled { opacity: .45; cursor: default; }
