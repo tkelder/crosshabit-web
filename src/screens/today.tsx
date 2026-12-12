@@ -70,7 +70,8 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
       {/* één regel: filtertrechter (met chip zolang er een filter actief is), de voortgangsbalk, rechts de voortgang in cijfers */}
       <div class="row" style={{ paddingBottom: past || future ? 6 : 8 }}>
         <FilterButton tabKey="today" />
-        <FilterChip tabKey="today" />
+        {/* U6 (11 dec): chip op dezelfde hoogte als de trechter en de voortgangsbalk */}
+        <FilterChip tabKey="today" style={{ marginBottom: 0 }} />
         <div class="grow" style={{ padding: '0 6px' }}><ProgressBar done={done} total={total} /></div>
         {db.settings.paused && <Muted text={tr('paused_no_reminders')} size={12} style={{ paddingRight: 8 }} />}
         {total > 0 && (
