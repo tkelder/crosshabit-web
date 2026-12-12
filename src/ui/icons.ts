@@ -56,3 +56,6 @@ export function markPath(kind: 'check' | 'plus', size: number = MARK.size): stri
   const [p0, p1, p2] = MARK_CHECK.map(([x, y]) => [x * size, y * size])
   return `M${p0[0]} ${p0[1]}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}`
 }
+
+/** Slotje (vaste achtergrond). */
+export const LOCK = ['M7 11V8a5 5 0 0 1 10 0v3', 'M5.5 11h13a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z']

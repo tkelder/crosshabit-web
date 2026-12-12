@@ -7,6 +7,7 @@
  * - `month(first)` krijgt een datumsleutel ("yyyy-MM-dd") in plaats van een LocalDate.
  * - De geneste klassen van Db (TodayParts, Removed, RemovedTask, RemovedCategory, RemovedPerson, MonthRow) staan los op het hoogste niveau.
  */
+import { BG_DEFAULTS } from './backgrounds'
 import { I18n, LANG_KEYS, trl } from './i18n'
 import { OLD_GOALS, OLD_PEOPLE_1226 } from './oldgoals'
 import { ALL_DAYS, HM_RE, addDaysKey, toMin, hmFromMin, validHm, weekday as weekdayOf, zonedEpoch, localZone, today as todayKey } from './dates'
@@ -349,6 +350,9 @@ export class Settings {
   removedHabits: Set<string> = new Set()
   /** 5.6.1: groep "Archief" onderaan Maand uitgeklapt. */
   monthArchiveOpen = false
+  /** 11 dec: transparantie van kaarten en balkjes (0-60 %) en zichtbaarheid van de achtergrondafbeelding (0-100 %). */
+  bgCards: number = BG_DEFAULTS.cards
+  bgImage: number = BG_DEFAULTS.image
   /** 12-2026: de inspiratiebibliotheek is eenmalig bijgewerkt (zie Db.migratePeople1226). */
   people1226 = false
 }

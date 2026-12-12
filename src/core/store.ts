@@ -4,6 +4,7 @@
  * Lezen is tolerant (zoals org.json: ontbrekende of verkeerde velden krijgen hun standaardwaarde; oude versies worden omgezet).
  * Opslaan gaat via een kleine sleutel-waarde-opslag (localStorage in de browser, anders in het geheugen).
  */
+import { BG_CARDS_MAX, BG_DEFAULTS, clampPct } from './backgrounds'
 import { HM_RE, KEY_RE, validHm } from './dates'
 import { LANGS } from './i18n'
 import { STD_FOLDERS, stdHabit, stdPerson } from './content'
@@ -117,6 +118,8 @@ export const Json = {
         ...(s.lastExport > 0 ? { lastExport: s.lastExport } : {}), ...(s.exportNag > 0 ? { exportNag: s.exportNag } : {}),
         // 12-2026: alleen als hij aan staat (zoals emoji bij personen), zodat een Android-export ongewijzigd terugkomt; Android negeert onbekende sleutels
         ...(s.people1226 ? { people1226: true } : {}),
+        // 11 dec: alleen als ze afwijken van de standaard
+        ...(s.bgCards !== BG_DEFAULTS.cards ? { bgCards: s.bgCards } : {}), ...(s.bgImage !== BG_DEFAULTS.image ? { bgImage: s.bgImage } : {}),
       },
       // 4.1: tijd op één dag (de standaardtijd van de habit blijft ongewijzigd)
       dayTimes: Object.fromEntries(d.dayTimes),
@@ -212,6 +215,7 @@ export const Json = {
       t.iconsSeeded = optBoolean(s, 'iconsSeeded'); t.pickedSeeded = optBoolean(s, 'pickedSeeded')
       for (const x of optArray(s, 'removedHabits') ?? []) { const v = toStr(x); if (stdHabit(v)) t.removedHabits.add(v) }
       t.monthArchiveOpen = optBoolean(s, 'monthArchiveOpen'); t.people1226 = optBoolean(s, 'people1226')
+      t.bgCards = clampPct(optInt(s, 'bgCards', BG_DEFAULTS.cards), 0, BG_CARDS_MAX); t.bgImage = clampPct(optInt(s, 'bgImage', BG_DEFAULTS.image), 0, 100)
       for (const x of optArray(s, 'removedPeople') ?? []) { const v = toStr(x); if (stdPerson(v)) t.removedPeople.add(v) }
       const b = optArray(s, 'blocks'); if (b) d.setBlocks(b.map(x => toStr(x)))
     }

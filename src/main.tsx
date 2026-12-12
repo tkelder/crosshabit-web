@@ -2,6 +2,7 @@
  * Start: staat laden uit localStorage, thema en scrollgebied klaarzetten, de app tekenen, dagwissels volgen en (alleen in de
  * productiebuild) de service worker registreren voor offline gebruik.
  */
+import { Photos } from './core/photos'
 import { render } from 'preact'
 import { effect } from '@preact/signals'
 import './ui/ui.css'
@@ -12,6 +13,7 @@ import { startViewport, installTouchGuard } from './ui/dom'
 import { App } from './app'
 
 AppStore.init()
+void Photos.load()
 startTheme()
 startViewport()
 installTouchGuard()

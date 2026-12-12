@@ -4,6 +4,7 @@
  * de vaste balk onderaan (Ui.bottomBar), de laag boven alles (Ui.overlay), de melding onderin (Ui.toast) en de confetti.
  * De pagina zelf scrolt (Ui.scroll = document.scrollingElement).
  */
+import { BgLayer, cardVars, useBgSource } from './ui/bglayer'
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from './state'
 import { tr } from './core/i18n'
@@ -61,9 +62,13 @@ export function App() {
   }, [go])
   const tabs = [tr('day'), tr('habits'), tr('inspiration'), tr('month')]
   const leave = () => { Ui.fb = ''; Ui.openSwipe = null }
+  // 11 dec: achtergrond van de persoon die je vandaag uitprobeert; kaarten en balkjes krijgen dan de ingestelde doorzichtigheid
+  const bgSrc = useBgSource(); const pal = usePal()
+  const frameStyle = bgSrc != null ? cardVars(pal, AppStore.db.settings.bgCards) : undefined
   return (
     <>
-      <div class="frame" inert={overlay != null} aria-hidden={overlay != null ? 'true' : undefined}>
+      <BgLayer src={bgSrc} />
+      <div class="frame" style={frameStyle} inert={overlay != null} aria-hidden={overlay != null ? 'true' : undefined}>
         <Header settingsOpen={tab === 4} onSettings={() => { setTab(4); leave() }} onDateChange={() => { if (tab !== 0) { setTab(0); Ui.openSwipe = null } }} />
         <QuoteBox />
         <TabRow tabs={tabs} sel={tab} onSel={t => { setTab(t); leave() }} />

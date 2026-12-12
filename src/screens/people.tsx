@@ -3,7 +3,7 @@
  * 5.1: één compacte kopregel: zoekbalk, sorteericoon en de plusknop. 5.6: meerdere personen tegelijk open; blijft open bij
  * wisselen van tabblad (Ui.openPersons). 4.9: het dagschema blijft bewaard maar wordt niet getoond; alleen de habits.
  */
-import type { JSX } from 'preact'
+import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import type { Habit, Person } from '../core/model'
@@ -14,8 +14,10 @@ import { planLabel } from '../core/labels'
 import { DEFAULT_PERSON_ICON } from '../core/content'
 import {
   Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
-  TextField, CHECK, TheaterIcon, scrollElementToTop, useEscape,
+  TextField, CHECK, LOCK, TheaterIcon, Dialog, TextBtn, scrollElementToTop, useEscape,
 } from '../ui'
+import { Photos, preparePhoto } from '../core/photos'
+import { PHOTO_H, PHOTO_MAX_MB, PHOTO_QUALITY, PHOTO_W, famousImages } from '../core/backgrounds'
 import { today } from '../core/dates'
 import { playArrive } from './today'
 import type { DragHandle } from '../ui'
@@ -62,7 +64,10 @@ export function PeopleScreen() {
           }} onEdit={() => setEditing(person.id)} onEditDone={() => setEditing(null)}
           onDelete={() => {
             const d = AppStore.dbRaw; const name = person.name(d.lang); const removed = d.deletePerson(person.id); if (removed == null) return; Ui.commit()
-            void Ui.toast(tr('0_deleted_2', name), tr('undo')).then(undo => { if (undo) { AppStore.dbRaw.undoDeletePerson(removed); Ui.commit() } })
+            // H: de eigen achtergrondfoto gaat mee, maar pas als Ongedaan maken voorbij is
+            void Ui.toast(tr('0_deleted_2', name), tr('undo')).then(undo => {
+              if (undo) { AppStore.dbRaw.undoDeletePerson(removed); Ui.commit() } else if (AppStore.dbRaw.person(person.id) == null) void Photos.remove(person.id)
+            })
           }} />
         </div>
       )} />
@@ -146,8 +151,8 @@ function PeopleSearch({ query, onQuery, onFocus }: { query: string; onQuery: (v:
  * zijn de velden leeg en staat de cursor weer in naam). Enter in naam → naar rol; Enter in rol = Bevestigen. Zonder naam gebeurt
  * er niets. Bevestigen is #7895AC zolang naam of rol geselecteerd is, anders donker beige (punt 10).
  */
-function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false }: {
-  initName: string; initRole: string; onCancel: () => void; onSave: (name: string, role: string) => void; keepOpen?: boolean }) {
+function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false, extra }: {
+  initName: string; initRole: string; onCancel: () => void; onSave: (name: string, role: string) => void; keepOpen?: boolean; extra?: ComponentChildren }) {
   const [name, setName] = useState(initName); const [role, setRole] = useState(initRole); const [focused, setFocused] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null); const roleRef = useRef<HTMLInputElement>(null)
   useEscape(onCancel)
@@ -161,8 +166,9 @@ function NameRoleEditor({ initName, initRole, onCancel, onSave, keepOpen = false
     <div style={{ width: '100%' }} data-testid={keepOpen ? 'persoon-invoer' : undefined}>
       <TextField value={name} onValue={setName} max={60} label={tr('name')} mic={tr('name')} capitalize="words" radius={10} bg="var(--surface)" inputRef={nameRef} autoFocus={keepOpen}
         enterKey="next" onEnter={() => { if (name.trim() !== '') roleRef.current?.focus() }} onFocusChange={onFocus} testId="persoon-naam" />
-      <TextField value={role} onValue={setRole} max={60} label={tr('role')} placeholder={tr('for_example_composer')} mic={tr('role')} capitalize="sentences" radius={10} bg="var(--surface)" style={{ marginTop: 6 }}
+      <TextField value={role} onValue={setRole} max={60} label={tr('person_description_label')} placeholder={tr('for_example_composer')} mic={tr('person_description_label')} capitalize="sentences" radius={10} bg="var(--surface)" style={{ marginTop: 6 }}
         inputRef={roleRef} enterKey="done" onEnter={save} onFocusChange={onFocus} testId="persoon-rol" />
+      {extra}
       <div class="row" style={{ paddingTop: 6, gap: 8 }}>
         {/* U9 (11 dec): Annuleren links, Bevestigen rechts */}
         <Btn text={tr('cancel')} class="grow" onClick={onCancel} />
@@ -181,12 +187,23 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
   const habits = person.habitIds.map(id => db.habit(id)).filter((h): h is Habit => h != null)
   // D (11 dec): deze persoon wordt vandaag uitgeprobeerd (altijd de echte vandaag)
   const trying = db.overridePerson(today())?.id === person.id
+  // H (11 dec): eigen achtergrondfoto (alleen eigen personen); pas bij Bevestigen opgeslagen. null = ongewijzigd, blob null = verwijderen
+  const [bg, setBg] = useState<{ blob: Blob | null; url: string | null } | null>(null)
+  const dropBg = () => { if (bg?.url) URL.revokeObjectURL(bg.url); setBg(null) }
+  useEffect(() => { if (!isEditing) dropBg() }, [isEditing])
+  const own = person.key == null
   return (
     <div data-testid="persoon-kaart" style={{ width: '100%', marginBottom: 10, borderRadius: 14, background: 'var(--surface)', border: '1px solid var(--line)', overflow: 'hidden' }}>
       {isEditing
         ? (
           <div style={{ padding: 12 }}>
-            <NameRoleEditor initName={name} initRole={about} onCancel={onEditDone} onSave={(n, r) => { db.setPersonNameAndRole(person.id, n, r); Ui.commit(); onEditDone() }} />
+            <NameRoleEditor initName={name} initRole={about} onCancel={() => { dropBg(); onEditDone() }}
+              extra={own ? <BgRow person={person} pending={bg} setPending={v => { if (bg?.url) URL.revokeObjectURL(bg.url); setBg(v) }} /> : undefined}
+              onSave={(n, r) => {
+                db.setPersonNameAndRole(person.id, n, r); Ui.commit()
+                if (bg != null) { if (bg.blob) void Photos.put(person.id, bg.blob); else void Photos.remove(person.id) }
+                onEditDone()
+              }} />
           </div>
         )
         // veeg op de kop (naam + rol): → alleen naam en rol bewerken, ← knop "Verwijderen"
@@ -216,6 +233,7 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
         <>
           <div style={{ width: '100%', height: 1, background: 'var(--line)' }} />{/* dun lijntje: alleen de kop is horizontaal veegbaar */}
           <div style={{ padding: '8px 12px 12px' }}>
+            {trying && !own && <LockedBg person={person} />}
             {/* D: de pil staat rechts op de regel "Habits" (de kaart wordt er niet hoger van) */}
             <div class="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <Legend text={tr('habits')} />
@@ -237,6 +255,64 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
           </div>
         </>
       )}</Expand>
+    </div>
+  )
+}
+
+/**
+ * H (11 dec): rij "Achtergrond" bij het bewerken van een eigen persoon: miniatuur 40 x 88 (9:20), status, aanbeveling en knoppen.
+ * Tik op de miniatuur = kiezen. Verwijderen vraagt om bevestiging. Niets wordt bewaard tot Bevestigen.
+ */
+function BgRow({ person, pending, setPending }: { person: Person; pending: { blob: Blob | null; url: string | null } | null; setPending: (v: { blob: Blob | null; url: string | null }) => void }) {
+  const name = person.name(AppStore.db.lang)
+  const url = pending != null ? pending.url : Photos.url(person.id)
+  const file = useRef<HTMLInputElement>(null); const [ask, setAsk] = useState(false); const [busy, setBusy] = useState(false)
+  const pick = () => file.current?.click()
+  const chosen = async (f: File | undefined) => {
+    if (!f) return
+    if (f.size > PHOTO_MAX_MB * 1024 * 1024) { void Ui.toast(tr('person_background_too_big_0', String(PHOTO_MAX_MB))); return }
+    setBusy(true); const blob = await preparePhoto(f, PHOTO_W, PHOTO_H, PHOTO_QUALITY); setBusy(false)
+    if (!blob) { void Ui.toast(tr('person_background_unreadable')); return }
+    setPending({ blob, url: URL.createObjectURL(blob) })
+  }
+  return (
+    <div class="bgrow" data-testid="achtergrond-rij">
+      <div class="bgrow-label">{tr('person_background_row')}</div>
+      <div class="row" style={{ alignItems: 'flex-start', gap: 12 }}>
+        <button type="button" class="bgthumb" aria-label={tr('person_background_thumb_description_0', name)} onClick={pick} data-testid="achtergrond-miniatuur">
+          {url != null ? <img src={url} alt="" /> : <span class="bgthumb-none">{tr('person_background_status_none')}</span>}
+        </button>
+        <div class="grow" style={{ minWidth: 0 }}>
+          <div class="bgrow-status" data-testid="achtergrond-status">{busy ? '…' : url != null ? tr('person_background_status_own') : tr('person_background_status_none')}</div>
+          <div class="bgrow-hint">{tr('person_background_hint')}</div>
+          <div class="row" style={{ gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+            <Btn text={url != null ? tr('person_background_change') : tr('person_background_pick')} onClick={pick} testId="achtergrond-kies" />
+            {url != null && <Btn text={tr('person_background_delete')} onClick={() => setAsk(true)} testId="achtergrond-verwijder" />}
+          </div>
+        </div>
+      </div>
+      <input ref={file} type="file" accept="image/*" hidden data-testid="achtergrond-bestand"
+        onChange={e => { const el = e.currentTarget as HTMLInputElement; void chosen(el.files?.[0]); el.value = '' }} />
+      {ask && (
+        <Dialog onDismiss={() => setAsk(false)} testId="achtergrond-vraag"
+          buttons={<><TextBtn text={tr('cancel')} onClick={() => setAsk(false)} /><TextBtn text={tr('person_background_delete')} onClick={() => { setAsk(false); setPending({ blob: null, url: null }) }} /></>}>
+          {tr('person_background_removed_confirm')}
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
+/** 11 dec: bekende persoon in de probeer-modus: de vier vaste beelden (2 x 2) met een slotje; tikken verandert niets. */
+function LockedBg({ person }: { person: Person }) {
+  const imgs = famousImages(person.key); if (imgs == null) return null
+  return (
+    <div class="row lockedbg" data-testid="vaste-achtergrond">
+      <span class="lockedbg-grid" role="img" aria-label={tr('person_background_thumb_description_0', person.name(AppStore.db.lang))}>
+        {imgs.map((im, i) => <img key={i} src={im?.p ?? im?.t ?? ''} alt="" />)}
+      </span>
+      <SvgPaths paths={LOCK} size={16} color="var(--muted)" />
+      <span class="lockedbg-text">{tr('person_background_locked')}</span>
     </div>
   )
 }

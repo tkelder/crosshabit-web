@@ -74,7 +74,7 @@ svg { display: block; }
 .frame-end::after { content: ''; display: block; height: var(--safe-bottom); }
 
 /* bovenbalk */
-.datebar { background: var(--bg); display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 6px; min-height: 54px; touch-action: pan-y; }
+.datebar { background: var(--bar-bg, var(--bg)); display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 6px; min-height: 54px; touch-action: pan-y; }
 .datebar-date { display: flex; align-items: center; min-width: 0; flex: 1 1 0; }
 .datebar-gap { flex: 1 1 0; }
 .datebar-trail { display: flex; align-items: center; flex: 0 0 auto; margin-left: auto; }
@@ -477,7 +477,7 @@ svg { display: block; }
 /* U10 (11 dec): alleen vastgepind na een tik in de zoekbalk, tot je zelf scrolt (html.search-pinned, zie app.tsx) */
 .search-sticky { position: relative; }
 html.search-pinned .search-sticky { position: sticky; }
-.search-sticky { top: calc(var(--safe-top) + var(--search-gap)); z-index: 20; background: var(--bg);
+.search-sticky { top: calc(var(--safe-top) + var(--search-gap)); z-index: 20; background: var(--bar-bg, var(--bg));
   box-shadow: 0 calc(-1 * var(--search-gap)) 0 var(--bg); padding-top: 0; }
 :root { --search-gap: 8px; }
 .dropbtn.block { width: 100%; transition: none; }
@@ -586,3 +586,35 @@ button.mcell:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
 @keyframes ovIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ov-in { animation: ovFade 200ms linear both; } }
 @keyframes ovFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* 11 dec: achtergrondafbeelding achter de app (alleen de laag wordt doorzichtig, nooit de inhoud) */
+html.has-bg body { background: transparent; }
+.app-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.app-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 2500ms ease-in-out; }
+.app-bg img.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .app-bg img { transition: none; } }
+
+/* 11 dec: kaart Transparantie & achtergrond */
+.pct input[type=range] { width: 100%; accent-color: var(--acc-btn); height: 32px; margin: 0; }
+.bgprev { position: relative; height: 150px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.bgprev > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bgprev-in { position: relative; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.bgprev-bar { align-self: center; background: var(--bar-bg); border-radius: 999px; padding: 2px 6px; }
+.bgprev-bar > span { display: block; background: var(--date-bg); border-radius: 999px; padding: 2px 14px; font-weight: 700; font-size: 14px; color: var(--ink); }
+.bgprev-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px;
+  font-size: 14px; font-weight: 600; color: var(--ink); }
+.bgprev-dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); flex: 0 0 auto; }
+.bgprev-time { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 13px; }
+
+/* H (11 dec): rij Achtergrond bij het bewerken van een eigen persoon */
+.bgrow { margin-top: 10px; }
+.bgrow-label { color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.bgthumb { flex: 0 0 auto; width: 40px; height: 88px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); display: flex; align-items: center; justify-content: center; }
+.bgthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bgthumb-none { font-size: 9px; line-height: 11px; color: var(--muted); text-align: center; padding: 2px; }
+.bgrow-status { font-size: 15px; font-weight: 600; color: var(--ink); }
+.bgrow-hint { font-size: 12px; line-height: 16px; color: var(--muted); margin-top: 2px; }
+.lockedbg { gap: 8px; padding: 6px 0 2px; }
+.lockedbg-grid { display: grid; grid-template-columns: 20px 20px; grid-template-rows: 22px 22px; gap: 2px; border-radius: 6px; overflow: hidden; flex: 0 0 auto; }
+.lockedbg-grid img { width: 20px; height: 22px; object-fit: cover; display: block; }
+.lockedbg-text { font-size: 13px; color: var(--muted); }
