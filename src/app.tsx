@@ -33,6 +33,24 @@ export function App() {
   useEffect(() => { if (reset > 0) { setTab(0); scrollToTop() } }, [reset])
   // laag open: de pagina eronder blijft staan; een melding onderin mag hem niet bedekken
   useEffect(() => { if (!overlay) return; lockScroll(true); Ui.toastDismiss(); return () => lockScroll(false) }, [overlay != null])
+  // U10 (11 dec): na een tik in een zoekbalk blijft die bovenaan vastgepind; zodra je zelf scrolt (vinger, muiswiel, toetsen) laat hij los
+  useEffect(() => {
+    const root = document.documentElement
+    const pin = (e: Event) => { const t = e.target as Element | null; if (t?.matches?.('input, textarea') && t.closest('.search-sticky')) root.classList.add('search-pinned') }
+    const loose = (e: Event) => {
+      if (!root.classList.contains('search-pinned')) return
+      if (e.type === 'keydown' && !['PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home', ' '].includes((e as KeyboardEvent).key)) return
+      if (e.type === 'keydown' && (e.target as Element | null)?.closest?.('input, textarea')) return
+      root.classList.remove('search-pinned')
+    }
+    document.addEventListener('focusin', pin)
+    window.addEventListener('wheel', loose, { passive: true }); window.addEventListener('touchmove', loose, { passive: true }); window.addEventListener('keydown', loose)
+    return () => {
+      document.removeEventListener('focusin', pin)
+      window.removeEventListener('wheel', loose); window.removeEventListener('touchmove', loose); window.removeEventListener('keydown', loose)
+    }
+  }, [])
+  useEffect(() => { document.documentElement.classList.remove('search-pinned') }, [tab])
   // briefing 7: de regel "… gepauzeerd" opent Instellingen op de kaart Categorieën
   const go = Ui.goto
   useEffect(() => {

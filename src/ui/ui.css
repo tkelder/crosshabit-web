@@ -475,7 +475,10 @@ svg { display: block; }
 .imp-list ul { margin: 0; padding-left: 20px; max-height: 22vh; overflow-y: auto; color: var(--ink); font-size: 15px; line-height: 22px; }
 
 /* ---------- 5.9 (2.2): zoekrijen blijven bij scrollen op dezelfde hoogte staan, onder de statusbalk/cameragat ---------- */
-.search-sticky { position: sticky; top: calc(var(--safe-top) + var(--search-gap)); z-index: 20; background: var(--bg);
+/* U10 (11 dec): alleen vastgepind na een tik in de zoekbalk, tot je zelf scrolt (html.search-pinned, zie app.tsx) */
+.search-sticky { position: relative; }
+html.search-pinned .search-sticky { position: sticky; }
+.search-sticky { top: calc(var(--safe-top) + var(--search-gap)); z-index: 20; background: var(--bg);
   box-shadow: 0 calc(-1 * var(--search-gap)) 0 var(--bg); padding-top: 0; }
 :root { --search-gap: 8px; }
 .dropbtn.block { width: 100%; transition: none; }
