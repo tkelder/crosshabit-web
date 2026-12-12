@@ -4,7 +4,7 @@
  * Een tik op de datum opent de datumkiezer; vegen over de balk wisselt van dag (naar links = volgende dag).
  */
 import type { ComponentChildren } from 'preact'
-import { useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { AppStore, Ui } from '../state'
 import { Days, addDaysKey, today } from '../core/dates'
 import { tr } from '../core/i18n'
@@ -36,17 +36,22 @@ export function DateBar({ onChange, trailing }: { onChange: () => void; trailing
   const bar = useRef<HTMLDivElement>(null); const trail = useRef<HTMLDivElement>(null)
   const [oneRow, setOneRow] = useState(true)
   const label = Days.label(sel, now, lang)
+  // B6/U5 (11 dec): vaste minimale breedte voor Gisteren, Vandaag, Morgen en "zo 13 dec", zodat het pijltje rechts niet verspringt
+  const pillMin = useMemo(() => {
+    const keys = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].map(d => addDaysKey(now, d))
+    return Math.ceil(Math.max(...keys.map(k => textWidth(Days.label(k, now, lang), 20, 700)))) + 28
+  }, [now, lang])
   useLayoutEffect(() => {
     const measure = () => {
       const w = bar.current?.clientWidth ?? 0; const tw = trail.current?.offsetWidth ?? 0
-      const dateFull = 88 + 28 + textWidth(label, 20, 700)
+      const dateFull = 88 + Math.max(pillMin, 28 + textWidth(label, 20, 700))
       setOneRow(isToday || dateFull + 48 + tw <= w)
     }
     measure()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
     if (bar.current) ro?.observe(bar.current)
     return () => ro?.disconnect()
-  }, [label, isToday])
+  }, [label, isToday, pillMin])
 
   // vegen over de datumbalk: naar links = volgende dag, naar rechts = vorige dag
   const drag = useRef({ id: -1, x: 0, y: 0, on: false })
@@ -66,7 +71,7 @@ export function DateBar({ onChange, trailing }: { onChange: () => void; trailing
         {/* 5.0: ‹ [Vandaag] › — enkele aanhalingshoeken als echte tekens, licht en zonder tikanimatie */}
         <button type="button" class="dayarrow" aria-label={tr('previous_day')} onClick={() => go(addDaysKey(sel, -1))}><Chevron left /></button>
         <button type="button" class="datepill" aria-label={Days.spoken(sel, lang) + tr('choose_date_2')} onClick={e => pickDate(sel, go, e.currentTarget as Element)}>
-          <FitText text={label} maxSp={20} minSp={13} weight={700} style={{ borderRadius: 999, background: 'var(--date-bg)', padding: '4px 14px', lineHeight: '24px' }} />
+          <FitText text={label} maxSp={20} minSp={13} weight={700} style={{ borderRadius: 999, background: 'var(--date-bg)', padding: '4px 14px', lineHeight: '24px', minWidth: pillMin, textAlign: 'center', boxSizing: 'border-box' }} />
         </button>
         <button type="button" class="dayarrow" aria-label={tr('next_day')} onClick={() => go(addDaysKey(sel, 1))}><Chevron /></button>
         {/* 5.8 (punt 20): ↻ direct rechts van het pijltje "volgende dag" */}
