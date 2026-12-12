@@ -32,7 +32,7 @@ export function daysLine(h: Habit, db: Db, date: string, lang: string): string |
   if (!weekly) return extra ? trl(lang, 'habit_planned_once') : null
   const d = [...h.days].sort((a, b) => a - b)
   const days = d.length === 7 ? trl(lang, 'habit_planned_every_day') : d.map(x => dayLetters(lang)[x - 1]).join(' · ')
-  const line = [h.time, days].filter((x): x is string => x != null && x !== '').join(' · ')
+  const line = [h.times.join(', '), days].filter((x): x is string => x != null && x !== '').join(' · ')
   return extra && d.length < 7 ? `${line} ${trl(lang, 'habit_planned_extra_today')}` : line
 }
 

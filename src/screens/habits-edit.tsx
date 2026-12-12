@@ -103,15 +103,17 @@ export function EditHabitLayer({ id, onClose, planOnSave = false }: { id: string
       <div role="dialog" aria-modal="true" aria-label={tr('edit_habit')}
         style={{ width: '100%', maxWidth: 520, maxHeight: '100%', borderRadius: 16, background: 'var(--bg)', padding: 16, display: 'flex', flexDirection: 'column', minHeight: 0, boxSizing: 'border-box' }}>
         <style>{'.edit-habit-form > div:first-child { padding-top: 8px; margin-top: -8px; }'}</style>
-        <HabitForm class="edit-habit-form" initName={h.name(db.lang)} initTimes={h.times} initDays={h.days} initCat={h.categoryId} initGoal={h.goal} initIcon={h.icon} onCancel={onClose}
+        <HabitForm class="edit-habit-form" initName={h.name(db.lang)} initTimes={h.times} initDays={h.inLibrary || planOnSave ? db.planDays(h) : h.days} initCat={h.categoryId} initGoal={h.goal} initIcon={h.icon} onCancel={onClose}
           extra={<FolderDropdown value={folder} onChange={setFolder} />} style={{ flex: '0 1 auto', maxHeight: '100%' }}
           onSave={(name, times, days, cat, goal, icon) => {
             // 5.2: alleen een nieuwe naam wordt gecontroleerd; het bijwerken gebeurt altijd op het id van deze habit
             const renamed = name.trim().toLowerCase() !== h.name(db.lang).trim().toLowerCase()
             if (renamed && db.nameTakenFor(h, name)) { setError(tr('a_habit_with_that_name_already')); return }
+            const wasActive = h.active
             db.editHabit(h.id, name, times, days, cat, goal); db.setHabitIcon(h.id, icon); db.setHabitFolder(h.id, folder)
-            const plan = planOnSave && !h.active && days.size > 0
-            if (plan) db.setActive(h.id, true, today())
+            // B1-B3: dagen gekozen = gepland op die dagen (ook morgen); geen dagen = niet gepland. Eén bron: h.days + h.active.
+            if (h.inLibrary || planOnSave) db.setPlanDays(h.id, days, today())
+            const plan = !wasActive && h.active
             Ui.commit(); onClose()
             if (plan) Ui.circle(0)
           }} />

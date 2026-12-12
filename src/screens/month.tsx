@@ -102,16 +102,6 @@ export function MonthScreen() {
   const searchRoom = q !== '' || focused ? <div aria-hidden="true" style={{ height: Ui.viewport?.height ?? viewportRect().height }} /> : null
   if (all.length === 0) return <>{top}<Muted text={tr('nothing_to_count_yet')} size={15} style={{ padding: 16 }} />{searchRoom}</>
 
-  const total = all.reduce((s, r) => s + r.days.size, 0)
-  // briefing 10: zonder afvinking (ook geen deel) verborgen, behalve tijdens zoeken, na "Tonen" of als je hem hier net uitvinkte
-  const kept = MonthKeep.value
-  const empty = live.filter(r => r.days.size === 0 && r.partial.size === 0 && !kept.includes(r.habitId))
-  const visible = showEmpty ? live : live.filter(r => !empty.includes(r))
-  const rows = q === '' ? visible : live.filter(r => monthMatches(r.name, q))
-  const goneRows = q === '' ? gone : gone.filter(r => monthMatches(r.name, q))
-  const locale = I18n.locale(db.lang); const firstDay = firstDayOfWeek(locale)
-  const lead = (weekday(first) - firstDay + 7) % 7
-  const heads = weekHeads(db.lang, dayLetters(db.lang), firstDay)
   // briefing 16: geplande dagen van de hele maand (ook komende) per habit, voor holle en gestippelde cellen
   const plannedOf = (r: MonthRow): Set<number> => {
     const h = r.archived ? db.archived(r.habitId)?.habit : db.habit(r.habitId); const out = new Set<number>(); if (!h) return out
@@ -119,6 +109,17 @@ export function MonthScreen() {
     for (let d = 1; d <= n; d++) if (r.archived ? h.days.has(weekday(keyOf(y, m, d))) : db.scheduledOn(h, keyOf(y, m, d))) out.add(d)
     return out
   }
+  const total = all.reduce((s, r) => s + r.days.size, 0)
+  // briefing 10: zonder afvinking (ook geen deel) verborgen, behalve tijdens zoeken, na "Tonen" of als je hem hier net uitvinkte
+  const kept = MonthKeep.value
+  // B4 (11 dec): een habit met geplande dagen deze maand (ook komende) blijft zichtbaar, zodat Komend de planning toont
+  const empty = live.filter(r => r.days.size === 0 && r.partial.size === 0 && !kept.includes(r.habitId) && plannedOf(r).size === 0)
+  const visible = showEmpty ? live : live.filter(r => !empty.includes(r))
+  const rows = q === '' ? visible : live.filter(r => monthMatches(r.name, q))
+  const goneRows = q === '' ? gone : gone.filter(r => monthMatches(r.name, q))
+  const locale = I18n.locale(db.lang); const firstDay = firstDayOfWeek(locale)
+  const lead = (weekday(first) - firstDay + 7) % 7
+  const heads = weekHeads(db.lang, dayLetters(db.lang), firstDay)
   const folderOf = (r: MonthRow) => { const h = r.archived ? null : db.habit(r.habitId); const f = h ? db.folder(h.folderId) : undefined
     return { fill: f?.color ? '#' + f.color.replace('#', '') : null, name: f?.color ? f.name(db.lang) : null } }
   // briefing 10: afgevinkte geplande dagen ÷ geplande dagen tot en met vandaag (ook eenmalige, zonder overgeslagen dagen)

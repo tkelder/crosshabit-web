@@ -1033,6 +1033,19 @@ export class Db {
     h.days = new Set(days.size ? days : ALL_DAYS)
     h.categoryId = categoryId != null && this.category(categoryId) != null ? categoryId : null
   }
+  /**
+   * Briefing 11 dec (B1-B3): de weekdagen uit het bewerkscherm zijn de enige bron voor de planning. Dagen gekozen = vast gepland op die
+   * dagen (vanaf [from] als de habit nog niet gepland was); geen dagen = niet gepland. Eenmalige plus/min-keuzes blijven staan.
+   */
+  setPlanDays(id: string, days: ReadonlySet<number>, from: string): void {
+    const h = this.habit(id); if (!h) return
+    if (days.size === 0) { h.active = false; return }
+    h.days = new Set(days)
+    if (!h.active) { h.startDate = h.startDate != null && h.startDate <= from ? h.startDate : from; h.active = true }
+    h.inLibrary = true
+  }
+  /** Dagen zoals het bewerkscherm ze toont: alleen bij een geplande habit (een niet-geplande habit heeft geen dagen). */
+  planDays(h: Habit): ReadonlySet<number> { return h.active ? h.days : new Set<number>() }
   /** 5.4: icoon van een habit (één emoji) of null = geen icoon. */
   setHabitIcon(id: string, icon: string | null): void { const h = this.habit(id); if (h) h.icon = icon != null && icon.trim() !== '' ? icon : null }
   /** Aan/uit in de planning. [from] = de dag van aanzetten: de habit verschijnt in Dag vanaf die dag. */
