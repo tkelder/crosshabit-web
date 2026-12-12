@@ -43,8 +43,8 @@ export function PeopleScreen() {
       <div class="row search-sticky" style={{ width: '100%', paddingBottom: 8 }}>
         <PeopleSearch query={query} onQuery={onQuery} onFocus={setSearchFocused} />
         {/* 5.8 (punt 15): alle personen in- of uitklappen, links van het sorteericoon (zelfde knop als in Maand) */}
-        <FoldAllButton anyOpen={shown.some(p => Ui.isPersonOpen(p.id))} enabled={q === ''} testId="personen-alles" onClick={() => {
-          const open = shown.some(p => Ui.isPersonOpen(p.id)); shown.forEach(p => Ui.setPersonOpen(p.id, !open))
+        <FoldAllButton anyOpen={shown.length > 0 && shown.every(p => Ui.isPersonOpen(p.id))} enabled={q === ''} testId="personen-alles" onClick={() => {
+          const open = shown.length > 0 && shown.every(p => Ui.isPersonOpen(p.id)); shown.forEach(p => Ui.setPersonOpen(p.id, !open))
         }} />
         <SortIcon current={db.settings.personSort} onPick={k => db.setPersonSort(k)} />
       </div>

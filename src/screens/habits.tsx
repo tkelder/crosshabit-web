@@ -140,8 +140,9 @@ function InspoToolbar({ query, setQuery, onNewFolder }: { query: string; setQuer
         {/* 5.1: sorteericoon tussen zoekbalk en "Nieuwe map" (zelfde lijnstijl, grootte en kleur) */}
         {/* alleen het icoon; op de computer een tooltip */}
         {/* 5.8 (punt 15): alle mappen in- of uitklappen, links van het sorteericoon (zelfde knop als in Maand) */}
-        <FoldAllButton anyOpen={db.folders.some(f => f.expanded)} enabled={query.trim() === ''} testId="habits-alles" onClick={() => {
-          const open = AppStore.dbRaw.folders.some(f => f.expanded); AppStore.dbRaw.folders.forEach(f => { f.expanded = !open }); Ui.commit()
+        <FoldAllButton anyOpen={db.folders.every(f => f.expanded)} enabled={query.trim() === ''} testId="habits-alles" onClick={() => {
+          // B5 (11 dec): staat er één map dicht, dan klapt één klik alles uit; pas als alles open is klapt hij alles in
+          const open = AppStore.dbRaw.folders.every(f => f.expanded); AppStore.dbRaw.folders.forEach(f => { f.expanded = !open }); Ui.commit()
         }} />
         <SortIcon current={db.settings.sort} iconSize={24} onPick={k => db.setHabitSort(k)} caption={webText('sort_caption')} />
         <button type="button" class="iconcol" aria-label={tr('new_folder')} title={webText('new_folder_short')} onClick={onNewFolder} data-testid="nieuwe-map">

@@ -53,7 +53,6 @@ export function MonthScreen() {
   const purging = MonthPurging.value
   const all = db.sortMonth(db.month(first, filter, MonthKeep.value)).filter(r => !purging.includes(r.habitId))
   const live = all.filter(r => !r.archived); const gone = all.filter(r => r.archived)
-  const shownIds = live.map(r => r.habitId)
   // 5.6: tijdens zoeken klappen de gevonden habits tijdelijk uit; hier dichtgetikt = alleen voor deze zoekopdracht
   const [searchClosed, setSearchClosed] = useState<string[]>([])
   useEffect(() => { if (q === '') setSearchClosed([]) }, [q === ''])
@@ -69,7 +68,22 @@ export function MonthScreen() {
   // briefing 10: habits zonder afvinkingen zijn verborgen; "Tonen" geldt tot je de tab verlaat (alleen componentstaat)
   const [showEmpty, setShowEmpty] = useState(false)
 
-  const anyOpen = shownIds.some(id => db.settings.monthOpen.has(id))
+  // briefing 16: geplande dagen van de hele maand (ook komende) per habit, voor holle en gestippelde cellen
+  const plannedOf = (r: MonthRow): Set<number> => {
+    const h = r.archived ? db.archived(r.habitId)?.habit : db.habit(r.habitId); const out = new Set<number>(); if (!h) return out
+    const [y, m] = parseKey(first)
+    for (let d = 1; d <= n; d++) if (r.archived ? h.days.has(weekday(keyOf(y, m, d))) : db.scheduledOn(h, keyOf(y, m, d))) out.add(d)
+    return out
+  }
+  const total = all.reduce((s, r) => s + r.days.size, 0)
+  // briefing 10: zonder afvinking (ook geen deel) verborgen, behalve tijdens zoeken, na "Tonen" of als je hem hier net uitvinkte
+  const kept = MonthKeep.value
+  // B4 (11 dec): een habit met geplande dagen deze maand (ook komende) blijft zichtbaar, zodat Komend de planning toont
+  const empty = live.filter(r => r.days.size === 0 && r.partial.size === 0 && !kept.includes(r.habitId) && plannedOf(r).size === 0)
+  const visible = showEmpty ? live : live.filter(r => !empty.includes(r))
+  // B5 (11 dec): alleen zichtbare habits tellen; staat er één dicht, dan klapt één klik alles uit
+  const foldIds = visible.map(r => r.habitId)
+  const anyOpen = foldIds.length > 0 && foldIds.every(id => db.settings.monthOpen.has(id))
   const label = tr('search_your_habits')
   const top = (
     <>
@@ -89,7 +103,7 @@ export function MonthScreen() {
         </div>
         <FoldAllButton anyOpen={anyOpen} enabled={q === ''} onClick={() => {
           const o = AppStore.dbRaw.settings.monthOpen
-          if (anyOpen) shownIds.forEach(id => o.delete(id)); else shownIds.forEach(id => o.add(id))
+          if (anyOpen) foldIds.forEach(id => o.delete(id)); else foldIds.forEach(id => o.add(id))
           Ui.commit()
         }} />
         <SortIcon current={db.settings.monthSort} iconSize={26} options={MONTH_SORTS} def="color" onPick={k => AppStore.dbRaw.setMonthSort(k)} />
@@ -102,19 +116,6 @@ export function MonthScreen() {
   const searchRoom = q !== '' || focused ? <div aria-hidden="true" style={{ height: Ui.viewport?.height ?? viewportRect().height }} /> : null
   if (all.length === 0) return <>{top}<Muted text={tr('nothing_to_count_yet')} size={15} style={{ padding: 16 }} />{searchRoom}</>
 
-  // briefing 16: geplande dagen van de hele maand (ook komende) per habit, voor holle en gestippelde cellen
-  const plannedOf = (r: MonthRow): Set<number> => {
-    const h = r.archived ? db.archived(r.habitId)?.habit : db.habit(r.habitId); const out = new Set<number>(); if (!h) return out
-    const [y, m] = parseKey(first)
-    for (let d = 1; d <= n; d++) if (r.archived ? h.days.has(weekday(keyOf(y, m, d))) : db.scheduledOn(h, keyOf(y, m, d))) out.add(d)
-    return out
-  }
-  const total = all.reduce((s, r) => s + r.days.size, 0)
-  // briefing 10: zonder afvinking (ook geen deel) verborgen, behalve tijdens zoeken, na "Tonen" of als je hem hier net uitvinkte
-  const kept = MonthKeep.value
-  // B4 (11 dec): een habit met geplande dagen deze maand (ook komende) blijft zichtbaar, zodat Komend de planning toont
-  const empty = live.filter(r => r.days.size === 0 && r.partial.size === 0 && !kept.includes(r.habitId) && plannedOf(r).size === 0)
-  const visible = showEmpty ? live : live.filter(r => !empty.includes(r))
   const rows = q === '' ? visible : live.filter(r => monthMatches(r.name, q))
   const goneRows = q === '' ? gone : gone.filter(r => monthMatches(r.name, q))
   const locale = I18n.locale(db.lang); const firstDay = firstDayOfWeek(locale)
