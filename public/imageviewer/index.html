@@ -45,6 +45,8 @@ button.on { background: var(--green); color: #fff; border-color: var(--green); }
 .thumb { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; aspect-ratio: 9 / 16; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; min-height: 0; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .thumb.sel { border-color: var(--green); }
+.thumb { position: relative; }
+.tbadge { position: absolute; right: 3px; bottom: 3px; background: rgba(0,0,0,.7); color: #fff; font-size: 10px; line-height: 1; padding: 3px 4px; border-radius: 4px; }
 .thumbname { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
 #stage { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
 #scaleNote { font-size: 0.8rem; color: var(--muted); }
@@ -88,6 +90,8 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     <div class="thumbname" id="thumbName"></div>
     <label for="file">Eigen bestand testen (blijft op dit toestel)</label>
     <input id="file" type="file" accept="image/*">
+    <label for="set">Versie</label>
+    <select id="set"></select>
     <label for="variant">Variant</label>
     <select id="variant"></select>
 
@@ -172,9 +176,17 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     ['iPhone 15 Pro Max (430 x 932, DPR 3)', 430, 932, 3],
     ['Galaxy S24 Ultra (384 x 832, DPR 3.75)', 384, 832, 3.75],
     ['Vouwtelefoon open (673 x 841, DPR 2.625)', 673, 841, 2.625],
-    ['iPad (820 x 1180, DPR 2)', 820, 1180, 2],
+    ['iPad mini (744 x 1133, DPR 2)', 744, 1133, 2],
+    ['iPad / iPad Air 11 (820 x 1180, DPR 2)', 820, 1180, 2],
+    ['iPad Pro 11 (834 x 1210, DPR 2)', 834, 1210, 2],
+    ['iPad Pro 13 (1032 x 1376, DPR 2)', 1032, 1376, 2],
+    ['Galaxy Tab A9+ (800 x 1280, DPR 1.5)', 800, 1280, 1.5],
+    ['Galaxy Tab S9 / S10 (800 x 1280, DPR 2)', 800, 1280, 2],
+    ['Galaxy Tab S9+ / S10+ (876 x 1400, DPR 2)', 876, 1400, 2],
+    ['Galaxy Tab S9 / S10 Ultra (924 x 1480, DPR 2)', 924, 1480, 2],
   ];
-  const DEF = { img: '', v: 'auto', d: 2, w: 393, h: 852, dpr: 3, fit: 'cover', fx: 50, fy: 50, zoom: 100, tile: 256, op: 100, ov: 0, blur: 0, pt: 'light', app: 1, guides: 0, scr: 1 };
+  const SETS = { auto: 'Automatisch (past bij toestel)', phone: 'Telefoon', tp: 'Tablet staand', tl: 'Tablet liggend' };
+  const DEF = { img: '', set: 'auto', v: 'auto', d: 2, w: 393, h: 852, dpr: 3, fit: 'cover', fx: 50, fy: 50, zoom: 100, tile: 256, op: 100, ov: 0, blur: 0, pt: 'light', app: 1, guides: 0, scr: 1 };
   let S = { ...DEF };
   let items = [], local = null, natural = {};
 
@@ -211,9 +223,39 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
   const lum = ([r, g, b]) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   function gcdRatio(w, h) { const g = (a, b) => b ? g(b, a % b) : a; const d = g(w, h); return (w / d) + ':' + (h / d); }
+  // verhouding als bekende vorm (4:3, 16:10, 19,5:9 ...) of anders afgerond op x:9
+  function ratioTxt(w, h) {
+    const land = w > h, r = Math.max(w, h) / Math.min(w, h);
+    const known = [[4, 3], [3, 2], [16, 10], [16, 9]].find(([a, b]) => Math.abs(r - a / b) < 0.02);
+    if (known) return 'verhouding ' + (land ? known.join(':') : known[1] + ':' + known[0]);
+    const n = String(r1(r * 9)).replace('.', ',');
+    return 'verhouding ' + (land ? n + ':9' : '9:' + n);
+  }
 
   function current() { return local || items.find(i => i.id === S.img) || items[0]; }
+  // welke versies een afbeelding heeft: telefoon, tablet staand, tablet liggend
+  function setsOf(it) {
+    const out = [];
+    if (it.variants || it.url) out.push('phone');
+    if (it.tablet && it.tablet.tp) out.push('tp');
+    if (it.tablet && it.tablet.tl) out.push('tl');
+    return out;
+  }
+  function activeSet(it) {
+    const av = setsOf(it);
+    if (S.set !== 'auto' && av.includes(S.set)) return S.set;
+    const land = S.w > S.h, tabletish = Math.min(S.w, S.h) / Math.max(S.w, S.h) >= 0.6;
+    const pref = land ? ['tl', 'tp', 'phone'] : tabletish ? ['tp', 'phone', 'tl'] : ['phone', 'tp', 'tl'];
+    return pref.find(x => av.includes(x));
+  }
+  // de bron van de actieve versie: zelfde velden als een telefoonitem (original, origW, variants, ...)
+  function src(it) { const k = activeSet(it); return k === 'phone' ? it : it.tablet[k]; }
+  function thumbOf(it) {
+    const s = it.variants ? it : it.tablet ? (it.tablet.tp || it.tablet.tl) : it;
+    return s.variants ? [...s.variants].sort((a, c) => a.w - c.w)[0].file : s.url;
+  }
   function pickVariant(it) {
+    it = src(it);
     if (!it.variants) return { file: it.url, w: it.origW, h: it.origH, bytes: it.origBytes, tag: 'origineel' };
     if (S.v !== 'auto') return it.variants.find(v => v.tag === S.v) || it.variants[0];
     // kleinste variant die zonder vergroten scherp genoeg is (schermpixels per bronpixel <= 1)
@@ -230,10 +272,15 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
   function buildControls() {
     const dev = $('device');
     dev.innerHTML = DEVICES.map((d, i) => `<option value="${i}">${d[0]}</option>`).join('') + '<option value="-1">Eigen maat</option>';
-    dev.onchange = () => { const i = +dev.value; S.d = i; if (i >= 0) { [, S.w, S.h, S.dpr] = DEVICES[i]; } render(); };
+    dev.onchange = () => {
+      const i = +dev.value, land = S.w > S.h; S.d = i; S.v = 'auto';
+      if (i >= 0) { [, S.w, S.h, S.dpr] = DEVICES[i]; if (land) [S.w, S.h] = [S.h, S.w]; }
+      render();
+    };
+    $('set').onchange = () => { S.set = $('set').value; S.v = 'auto'; render(); };
     const num = (id, key) => { $(id).oninput = () => { const v = parseFloat($(id).value); if (v > 0) { S[key] = v; S.d = -1; render(); } }; };
     num('dw', 'w'); num('dh', 'h'); num('dpr', 'dpr');
-    $('rotate').onclick = () => { [S.w, S.h] = [S.h, S.w]; S.d = -1; render(); };
+    $('rotate').onclick = () => { [S.w, S.h] = [S.h, S.w]; S.v = 'auto'; render(); };
     $('fitScreen').onclick = () => { S.scr = S.scr ? 0 : 1; render(); };
     for (const k of ['fx', 'fy', 'zoom', 'tile', 'op', 'ov', 'blur']) $(k).oninput = () => { S[k] = +$(k).value; render(); };
     $('fit').onchange = () => { S.fit = $('fit').value; render(); };
@@ -279,8 +326,8 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
       b.type = 'button'; b.className = 'thumb' + (it === current() ? ' sel' : '');
       b.setAttribute('aria-label', it.name);
       b.title = it.name;
-      const smallest = it.variants ? [...it.variants].sort((a, c) => a.w - c.w)[0].file : it.url;
-      b.innerHTML = `<img alt="" loading="lazy" src="${smallest}">`;
+      const badge = it.tablet ? `<span class="tbadge">${it.variants ? 'T' : 'alleen T'}</span>` : '';
+      b.innerHTML = `<img alt="" loading="lazy" src="${thumbOf(it)}">${badge}`;
       b.onclick = () => { if (it === local) { S.img = 'lokaal'; } else { local = null; S.img = it.id; } S.v = 'auto'; renderThumbs(); render(); };
       $('thumbs').appendChild(b);
     }
@@ -346,10 +393,14 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     $('tile').disabled = S.fit !== 'tile';
     for (const k of ['fx', 'fy', 'zoom']) $(k).disabled = S.fit === 'tile';
     $('showApp').checked = !!S.app; $('showGuides').checked = !!S.guides;
+    const av = setsOf(it), active = activeSet(it), sv = src(it);
+    const ss = $('set');
+    ss.innerHTML = ['auto', ...av].map(k => `<option value="${k}">${k === 'auto' ? 'Automatisch: ' + SETS[active].toLowerCase() : SETS[k]}</option>`).join('');
+    ss.value = av.includes(S.set) ? S.set : 'auto'; ss.disabled = av.length < 2;
     const vs = $('variant');
     vs.innerHTML = '<option value="auto">Automatisch (past bij toestel)</option>' +
-      (it.variants || []).map(v => `<option value="${v.tag}">${v.w} x ${v.h} px, ${kb(v.bytes)}</option>`).join('');
-    vs.value = it.variants ? S.v : 'auto'; vs.disabled = !it.variants;
+      (sv.variants || []).map(v => `<option value="${v.tag}">${v.w} x ${v.h} px, ${kb(v.bytes)}</option>`).join('');
+    vs.value = sv.variants ? S.v : 'auto'; vs.disabled = !sv.variants;
 
     const v = pickVariant(it), g = geom();
     const frame = $('frame');
@@ -397,13 +448,14 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     const scaleTxt = devPerSrc > 1.05
       ? `<span class="bad">${r1(devPerSrc)}x vergroot: minder scherp</span>`
       : `<span class="ok">${r1(1 / devPerSrc)} bronpixels per schermpixel: scherp</span>`;
-    const ratio = it.origW / it.origH, scr = S.w / S.h;
+    const ratio = sv.origW / sv.origH, scr = S.w / S.h;
     const cropW = g.tile ? 0 : 1 - g.sw / g.iw, cropH = g.tile ? 0 : 1 - g.sh / g.ih;
     const rows = [
-      ['Origineel', `${it.original}<br>${it.origW} x ${it.origH} px, ${kb(it.origBytes)}, ${gcdRatio(it.origW, it.origH).length < 6 ? gcdRatio(it.origW, it.origH) : r1(it.origW / it.origH * 9) + ':9'}`],
-      ['Transparant', it.alpha == null ? 'onbekend (lokaal bestand)' : it.alpha ? 'ja (alfakanaal behouden)' : 'nee'],
-      ['Getoonde variant', `${v.tag === 'origineel' ? 'origineel' : v.file.split('/').pop()}<br>${v.w} x ${v.h} px, ${kb(v.bytes)}${it.quality ? ', WebP kwaliteit ' + it.quality : ''}`],
-      ['Toestel', `${S.w} x ${S.h} pt, DPR ${S.dpr}<br>${devW} x ${devH} schermpixels, verhouding ${r1(Math.max(S.w, S.h) / Math.min(S.w, S.h) * 9)}:9`],
+      ['Versie', `${SETS[active]}${S.set === 'auto' ? ' (automatisch)' : ''}<br>beschikbaar: ${av.map(k => SETS[k].toLowerCase()).join(', ')}`],
+      ['Origineel', `${sv.original}<br>${sv.origW} x ${sv.origH} px, ${kb(sv.origBytes)}, ${ratioTxt(sv.origW, sv.origH)}`],
+      ['Transparant', sv.alpha == null ? 'onbekend (lokaal bestand)' : sv.alpha ? 'ja (alfakanaal behouden)' : 'nee'],
+      ['Getoonde variant', `${v.tag === 'origineel' ? 'origineel' : v.file.split('/').pop()}<br>${v.w} x ${v.h} px, ${kb(v.bytes)}${v.quality || sv.quality ? ', WebP kwaliteit ' + (v.quality || sv.quality) : ''}`],
+      ['Toestel', `${S.d >= 0 ? DEVICES[S.d][0].split(' (')[0] + ', ' : ''}${S.w > S.h ? 'liggend' : 'staand'}<br>${S.w} x ${S.h} pt, DPR ${S.dpr}<br>${devW} x ${devH} schermpixels, ${ratioTxt(S.w, S.h)}`],
       ['Weergave', { cover: 'vullen (cover)', contain: 'passen (contain)', tile: 'tegelen' }[S.fit] + (g.tile ? `, tegel ${Math.round(g.dw)} x ${Math.round(g.dh)} pt` : `, zoom ${S.zoom}%`)],
       ['Focuspunt', g.tile ? 'n.v.t.' : `${S.fx}% ${S.fy}%`],
       ['Schaal', `${r1(g.s * 1000) / 1000} pt per bronpixel<br>${scaleTxt}`],
@@ -424,7 +476,7 @@ pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; 
     };
     if (imgEl.complete && imgEl.naturalWidth) done(); else { $('dl').innerHTML = rows.map(([a, bb]) => `<dt>${a}</dt><dd>${bb}</dd>`).join(''); imgEl.onload = done; }
 
-    const set = it.variants ? [...it.variants].sort((a, c) => a.w - c.w).map(x => `${x.file} ${x.w}w`).join(',\n        ') : '';
+    const set = sv.variants ? [...sv.variants].sort((a, c) => a.w - c.w).map(x => `${x.file} ${x.w}w`).join(',\n        ') : '';
     $('css').textContent = g.tile
       ? `background: url("${v.file}") 0 0 / ${Math.round(g.dw)}px auto repeat;\nopacity: ${S.op / 100};` + (S.blur ? `\nfilter: blur(${S.blur}px);` : '') +
         (S.ov ? `\n/* laag erover */\nbackground-color: rgba(${r}, ${gg}, ${b}, ${S.ov / 100});` : '')
