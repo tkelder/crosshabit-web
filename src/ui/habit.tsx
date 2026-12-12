@@ -136,7 +136,8 @@ export function HabitForm({ initName = '', initTimes = [], initDays = ALL_DAYS, 
           <SmallChip text={'+ ' + tr('time')} description={tr('add_time')} enabled={!noDays} onClick={() => pickTime(suggestNextTime(times), nv => { if (times.includes(nv)) say(webText('time_exists', nv)); else set([...times, nv]) })} />
         </div>
         <div role="status" aria-live="polite" data-testid="tijd-melding" style={{ color: 'var(--muted)', fontSize: 13, paddingTop: timeMsg ? 4 : 0 }}>{timeMsg}</div>
-        <div class="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        {/* U8 (11 dec): "Alles uit" iets hoger, met ruimte boven de zondag */}
+        <div class="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 8 }}>
           <Legend text={tr('weekdays')} />
           <button type="button" class="btn small" data-testid="dagen-alles-uit" disabled={noDays} style={{ minHeight: 48 }}
             onClick={() => { setDays(new Set()); setTimes([]) }}>{tr('habit_days_all_off')}</button>

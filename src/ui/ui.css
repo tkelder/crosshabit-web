@@ -506,18 +506,20 @@ svg { display: block; }
  * Briefing 16: compacte kalender in Maand: cellen van 26 × 24 px met 3 px ruimte, cijfers 0,75rem, weekdagen 10 px.
  * Afgevinkt = gevuld (mapkleur of de kleur van de bevestigknop), gemist = holle rand, komend = stippelrand, niet gepland = alleen het cijfer.
  */
-.mcal { width: auto; margin: 0 auto; table-layout: fixed; border-collapse: separate; border-spacing: 3px; }
-.mcal th { padding: 0; font-size: 10px; line-height: 14px; font-weight: 600; color: var(--muted); text-align: center; text-transform: capitalize; }
-.mcal td { padding: 0; width: 26px; height: 24px; }
-.mcell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 26px; height: 24px;
-  padding: 0; border-radius: 6px; border: 1.2px solid transparent; background: transparent; color: var(--ink); font: inherit; font-size: .75rem; line-height: 1;
+.mcal { width: 100%; margin: 0; table-layout: fixed; border-collapse: separate; border-spacing: 5px; }
+.mcal th { padding: 0; font-size: 11px; line-height: 16px; font-weight: 600; color: var(--muted); text-align: center; text-transform: capitalize; }
+.mcal td { padding: 0; }
+/* Maand (11 dec): de kalender gebruikt de volle breedte; cellen schalen mee en blijven bijna vierkant (zelfde hoogte in elke kaart) */
+.mcell { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; aspect-ratio: 1.15; min-height: 28px; max-height: 52px;
+  padding: 0; border-radius: 8px; border: 1.2px solid transparent; background: transparent; color: var(--ink); font: inherit; font-size: .95rem; line-height: 1;
   font-variant-numeric: tabular-nums; }
 .mcell.on { font-weight: 700; }
 .mcell.missed { border-color: var(--muted); }
 .mcell.upcoming { border: 1.2px dotted color-mix(in srgb, var(--ink) 50%, transparent); }
 .mcell.free-future { color: var(--muted); }
 .mcell.part { border: 1.2px dashed var(--muted); }
-.mcell.today { box-shadow: 0 0 0 2px var(--green); }
+/* Maand/U7 (11 dec): vandaag één rand van 2 px in inktkleur (zwart, in donker wit), ook als hij gevuld is; geen groene rand meer */
+.mcell.today { border: 2px solid var(--ink); }
 .month-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 8px; padding: 0 2px; list-style: none; font-size: .75rem; line-height: 16px; color: var(--muted); }
 .month-legend li { display: flex; align-items: center; gap: 6px; }
 .month-legend .lg { width: 12px; height: 11px; border-radius: 3px; box-sizing: border-box; flex: 0 0 auto; }

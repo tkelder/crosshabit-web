@@ -146,7 +146,7 @@ export function MonthCard({ r, tint, fill: folderFill, folderName, planned, icon
         <Arrow open={open} style={{ paddingLeft: 10 }} />
       </button>
       <Expand open={open}>
-        <div data-testid="maand-kalender" style={{ padding: 8 }}>
+        <div data-testid="maand-kalender" style={{ padding: '6px 2px 8px' }}>
           <table class="mcal" aria-label={tr('calendar_0', r.name)}>
             <thead><tr>{heads.map((x, i) => <th key={i} scope="col" abbr={x.long}>{x.short}</th>)}</tr></thead>
             <tbody>
