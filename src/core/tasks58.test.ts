@@ -36,28 +36,30 @@ describe('to-do met tijd', () => {
     const back = Json.parseImport(Json.exportText(d))!
     expect(back.task(a.id)).toMatchObject({ dueTime: '08:00', doneOn: T })
   })
-  it('oude taak zonder de nieuwe velden blijft ongewijzigd', () => {
-    const d = Json.parseImport(JSON.stringify({ app: 'habit-tracker', versie: 2, tasks: [{ id: 't_oud1', text: 'Oud', done: true, status: 'archived', day: '2026-01-05', seq: 3 }] }))!
-    expect(d.task('t_oud1')).toMatchObject({ text: 'Oud', done: true, status: 'archived', day: '2026-01-05', seq: 3, dueTime: null, doneOn: null })
+  it('oude taak zonder de nieuwe velden blijft ongewijzigd; gearchiveerde verdwijnt (G1)', () => {
+    const d = Json.parseImport(JSON.stringify({ app: 'habit-tracker', versie: 2, tasks: [{ id: 't_oud1', text: 'Oud', done: true, day: '2026-01-05', seq: 3 },
+      { id: 't_oud2', text: 'Archief', done: true, status: 'archived', day: '2026-01-05', seq: 4 }] }))!
+    expect(d.task('t_oud1')).toMatchObject({ text: 'Oud', done: true, status: 'active', day: '2026-01-05', seq: 3, dueTime: null, doneOn: null })
+    expect(d.task('t_oud2')).toBeUndefined()
   })
 })
 
-describe('toekomstige to-do\'s en archiveren', () => {
-  it('toekomstige taak staat op zijn eigen dag, niet vandaag, en wordt niet gearchiveerd', () => {
+describe('toekomstige to-do\'s en doorrollen', () => {
+  it('toekomstige taak staat op zijn eigen dag, niet vandaag, en rolt niet', () => {
     const d = Db.seeded('nl'); d.addTask('Later', '2026-12-24', '10:00'); d.addTask('Nu', T)
     expect(d.tasksOn(T).map(t => t.text)).toEqual(['Nu'])
     expect(d.tasksOn('2026-12-24').map(t => t.text)).toEqual(['Later'])
-    expect(d.archiveTasks('2026-12-11')).toBe(1)               // alleen "Nu" (van gisteren)
+    expect(d.rollTasks('2026-12-11')).toBe(1)                  // alleen "Nu" (van gisteren)
     expect(d.tasksOn('2026-12-24').length).toBe(1)
-    expect(d.archiveTasks('2026-12-24')).toBe(0)
-    expect(d.tasksOn('2026-12-24').map(t => t.text)).toEqual(['Later'])   // op de dag zelf: zichtbaar bij Vandaag
+    expect(d.rollTasks('2026-12-24')).toBe(1)                  // "Nu" schuift weer door; "Later" staat al op die dag
+    expect(d.tasksOn('2026-12-24').map(t => t.text)).toEqual(['Later', 'Nu'])   // op de dag zelf: zichtbaar bij Vandaag
   })
-  it('terugzetten: datum wordt vandaag, zonder tijd (briefing 17), volgende middernacht weer archief', () => {
-    const d = Db.seeded('nl'); const t = d.addTask('Taak', '2026-12-01', '18:45')!
-    d.archiveTasks(T); expect(t.active).toBe(false)
-    d.reactivateTask(t.id, T)
+  it('terugzetten: datum wordt vandaag, zonder tijd (briefing 17); open rolt daarna door', () => {
+    const d = Db.seeded('nl'); const t = d.addTask('Taak', '2026-12-01', '18:45')!; d.toggleTask(t.id, '2026-12-01')
+    d.rollTasks(T); expect(t.day).toBe('2026-12-01')
+    d.reopenTask(t.id, T)
     expect(t).toMatchObject({ day: T, dueTime: null, done: false, status: 'active' })
-    d.archiveTasks('2026-12-11'); expect(t.active).toBe(false)
+    d.rollTasks('2026-12-11'); expect(t.day).toBe('2026-12-11')
   })
   it('dubbel geldt per dag', () => {
     const d = Db.seeded('nl'); d.addTask('Zelfde', T)
@@ -89,14 +91,14 @@ describe('Gegevensbeheer (21)', () => {
     expect([...d.checks.values()].map(c => c.date).sort()).toEqual(['2026-11-01', '2026-12-10'])
     expect(d.tasks.length).toBe(1)
   })
-  it('alle afgeronde to-do\'s wissen: niet-afgeronde (ook toekomstig en archief) blijven, habits ongemoeid', () => {
+  it('alle afgeronde to-do\'s wissen: niet-afgeronde (ook toekomstig en doorgerold) blijven, habits ongemoeid', () => {
     const d = Db.seeded('nl'); withChecks(d, [T])
     const a = d.addTask('Af', T)!; d.toggleTask(a.id, T)
     d.addTask('Open', T); d.addTask('Toekomst', '2027-02-01')
-    const arch = d.addTask('Oud open', '2026-10-01')!; d.archiveTasks(T)
+    const arch = d.addTask('Oud open', '2026-10-01')!; d.rollTasks(T)
     expect(d.clearDoneTasks()).toBe(1)
     expect(d.tasks.map(t => t.text).sort()).toEqual(['Open', 'Oud open', 'Toekomst'])
-    expect(d.task(arch.id)?.active).toBe(false); expect(d.checks.size).toBe(1)
+    expect(d.task(arch.id)?.day).toBe(T); expect(d.checks.size).toBe(1)
   })
   it('afgeronde to-do\'s ouder dan een maand: afrondingsdag telt, niet de geplande dag', () => {
     const d = Db.seeded('nl')
@@ -104,15 +106,15 @@ describe('Gegevensbeheer (21)', () => {
     const old = d.addTask('Af in oktober', '2026-10-06')!; d.toggleTask(old.id, '2026-10-06')
     const nov = d.addTask('Af in november', '2026-11-03')!; d.toggleTask(nov.id, '2026-11-03')
     const open = d.addTask('Open uit september', '2026-09-01')!
-    d.archiveTasks(T)
+    d.rollTasks(T)
     expect(d.clearDoneTasksBefore(T)).toBe(1)
     expect(d.task(old.id)).toBeUndefined()
     expect(d.task(late.id)).toBeDefined(); expect(d.task(nov.id)).toBeDefined(); expect(d.task(open.id)).toBeDefined()
   })
   it('oude afgeronde taak zonder afrondingsdag: de geplande dag telt', () => {
     const d = Json.parseImport(JSON.stringify({ app: 'habit-tracker', versie: 2, tasks: [
-      { id: 't_oud1', text: 'Oud', done: true, status: 'archived', day: '2026-08-05', seq: 1 },
-      { id: 't_oud2', text: 'Recent', done: true, status: 'archived', day: '2026-11-20', seq: 2 }] }))!
+      { id: 't_oud1', text: 'Oud', done: true, day: '2026-08-05', seq: 1 },
+      { id: 't_oud2', text: 'Recent', done: true, day: '2026-11-20', seq: 2 }] }))!
     expect(d.clearDoneTasksBefore(T)).toBe(1); expect(d.task('t_oud2')).toBeDefined()
   })
 })

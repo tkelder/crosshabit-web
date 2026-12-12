@@ -110,9 +110,9 @@ export const AppStore = {
     AppStore.replaceDb(d); AppStore.rt = new Runtime({ cursor: Date.now() })
     AppStore.commit(); return true
   },
-  /** Nieuwe dag? Actieve taken van eerdere dagen gaan naar het Archief (idempotent). Ook: de klok tikt (Ui.clock). */
+  /** Nieuwe dag? Open to-do's van eerdere dagen schuiven door naar vandaag (G1, idempotent). Ook: de klok tikt (Ui.clock). */
   dayCheck(): void {
-    if (_db.archiveTasks(today()) > 0) { AppStore.save(); AppStore.bump() }
+    if (_db.rollTasks(today()) > 0) { AppStore.save(); AppStore.bump() }
     Ui.clock++
   },
   /** Alleen voor tests: opnieuw laden uit [store] (standaard een lege geheugenopslag). */

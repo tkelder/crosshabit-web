@@ -297,7 +297,6 @@ export class Settings {
   todayZones = false
   /** 4.0: Taken opengeklapt (standaard open) en Archief opengeklapt (standaard dicht). */
   tasksOpen = true
-  archiveOpen = false
   /** 4.0: volgorde van de drie blokken in Dag. */
   blocks: string[] = [...BLOCKS]
   blocksSeeded = false
@@ -767,8 +766,6 @@ export class Db {
     const timed = list.filter(t => t.dueTime != null).sort((a, b) => a.dueTime!.localeCompare(b.dueTime!))
     return [...timed, ...list.filter(t => t.dueTime == null)]
   }
-  /** Archief: één lijst, nieuwste bovenaan. */
-  archivedTasks(): Task[] { return this.tasks.filter(t => !t.active).sort((a, b) => b.seq - a.seq) }
   task(id: string | null | undefined): Task | undefined { return this.tasks.find(t => t.id === id) }
   /** Nette tekst: geen regeleinden of stuurtekens, enkele spaties, getrimd. */
   cleanTask(text: string): string { return text.replace(/[\p{Cc}\s]+/gu, ' ').trim() }
@@ -821,20 +818,8 @@ export class Db {
   /** Briefing 11/13: to-do's met een afronding op [date] (ook gearchiveerde en teruggezette). */
   completedOn(date: string): Task[] { return this.tasks.filter(t => t.completions.includes(date)) }
   /**
-   * Briefing 13: archief = alle afrondingen (één regel per afronding, nieuwste eerst) en, zoals voorheen, gearchiveerde to-do's die
-   * nooit zijn afgerond (date = null; die zet je terug naar vandaag).
-   */
-  taskArchive(): { task: Task; date: string | null }[] {
-    const rows: { task: Task; date: string | null; at: string }[] = []
-    for (const t of this.tasks) {
-      for (const d of t.completions) rows.push({ task: t, date: d, at: d })
-      if (!t.active && t.completions.length === 0) rows.push({ task: t, date: null, at: t.day })
-    }
-    return rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : b.task.seq - a.task.seq)).map(({ task, date }) => ({ task, date }))
-  }
-  /**
-   * Briefing 17: terugzetten = de to-do staat weer open in de lijst van [today], zonder tijd. Een afronding van vandaag verdwijnt
-   * (ook uit het archief); eerdere afrondingen blijven. Zelfde functie voor "Terugzetten" in het archief en "Terug naar To-do's" in Gedaan.
+   * Briefing 17: terugzetten = de to-do staat weer open in de lijst van [today], zonder tijd. Een afronding van vandaag verdwijnt;
+   * eerdere afrondingen blijven ("Terug naar To-do's" in Gedaan).
    */
   reopenTask(id: string, today: string = todayKey()): boolean {
     const t = this.task(id); if (!t) return false
@@ -853,16 +838,14 @@ export class Db {
     insertAt(this.tasks, idx, t)
   }
   /**
-   * Nieuwe dag (rond middernacht): alle actieve taken van eerdere dagen gaan naar het Archief (zoals sinds 4.0, ook de afgeronde).
-   * Taken voor vandaag of later blijven staan. Idempotent.
+   * G1 (11 dec): nieuwe dag (rond middernacht): open to-do's van eerdere dagen schuiven door naar [today] en houden hun tijd.
+   * Afgevinkte blijven op hun dag (in Gedaan van die dag). Er is geen archief meer; verwijderen doe je zelf. Idempotent.
    */
-  archiveTasks(today: string): number {
-    const old = this.activeTasks().filter(t => t.day < today); if (old.length === 0) return 0
-    for (let i = old.length - 1; i >= 0; i--) { old[i].status = 'archived'; old[i].seq = ++this.settings.taskSeq }
+  rollTasks(today: string): number {
+    const old = this.activeTasks().filter(t => !t.done && t.day !== '' && t.day < today)
+    for (const t of old) t.day = today
     return old.length
   }
-  /** Terugzetten (oude naam): zie [reopenTask]. */
-  reactivateTask(id: string, today: string): void { this.reopenTask(id, today) }
 
   /* ---------------- 5.8: Gegevensbeheer (opschonen) ---------------- */
 

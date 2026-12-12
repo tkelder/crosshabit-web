@@ -1,7 +1,7 @@
 /*
  * Taken / To-do's (Tasks.kt): eenmalige taken, alleen in Dag en alleen voor vandaag. Tik op het rondje = afvinken,
  * tik op de tekst = bewerken, vegen → bewerken, ← verwijderen, lang indrukken = slepen (dat regelt Dag via [row]).
- * Elke nieuwe dag gaan de taken van eerdere dagen naar het Archief (Db.archiveTasks); daar kun je ze terugzetten.
+ * G1 (11 dec): open to-do's schuiven elke nieuwe dag door naar vandaag (Db.rollTasks); er is geen archief meer.
  */
 import type { ComponentChildren, VNode } from 'preact'
 import { useRef, useState } from 'preact/hooks'
@@ -12,13 +12,13 @@ import type { Task } from '../core/model'
 import { tr } from '../core/i18n'
 import { today, Days } from '../core/dates'
 import { taskProblemText } from '../core/labels'
-import { ARCHIVE, Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TimeField, TRASH, UNARCHIVE, dayFontFamily, pickDate } from '../ui'
+import { Btn, DayTokens, FoldHeader, PlusMark, SvgPaths, SwipeCard, TextField, TimeField, TRASH, dayFontFamily, pickDate } from '../ui'
 import type { DragHandle } from '../ui'
 import { CheckCard, useTodayCss } from './today-card'
 
 /**
  * Het blok Taken: kop (lang indrukken = heel blok verslepen) met rechts het plusje, de actieve taken, het invoerveld voor een
- * nieuwe taak en onderaan het Archief. [row] wikkelt elke actieve taak in de sleepbare buitenkant/binnenlaag van Dag.
+ * nieuwe taak. [row] wikkelt elke actieve taak in de sleepbare buitenkant/binnenlaag van Dag.
  */
 export function TasksSection({ tasks, all, date, headerHandle, headerExtra, row, onToggled }: {
   tasks: Task[]; all: Task[]; date: string; headerHandle?: DragHandle; headerExtra?: ComponentChildren
@@ -52,38 +52,12 @@ export function TasksSection({ tasks, all, date, headerHandle, headerExtra, row,
         ))
       ))}
       {open && edit === 'new' && <TaskEditor key="new" task={null} date={date} />}
-      {/* briefing 13: het archief staat onder To-do's, ook als het nog leeg is */}
-      {open && date === now && <Archive now={now} />}
     </>
   )
 }
 
 /**
- * Archief: kop met alleen een icoon (de schermlezer zegt de naam) en het aantal; standaard dicht, nieuwste bovenaan.
- * Briefing 13: één regel per afronding (naam en datum) met "Terugzetten"; gearchiveerde to-do's die nooit zijn afgerond staan er
- * zoals voorheen (met het icoon om ze terug te zetten naar vandaag).
- */
-function Archive({ now }: { now: string }) {
-  const db = AppStore.db; const rows = db.taskArchive()
-  const aOpen = db.settings.archiveOpen
-  return (
-    <>
-      <FoldHeader title={tr('tasks_archive')} badge={`${rows.length}`} open={aOpen} icon={ARCHIVE} style={{ paddingTop: 8 }}
-        onToggle={() => { db.settings.archiveOpen = !aOpen; Ui.commit() }} />
-      {aOpen && rows.length === 0 && <p class="archive-empty" data-testid="archief-leeg">{tr('archive_empty')}</p>}
-      {aOpen && rows.length > 0 && (
-        <ul class="archive-list" data-testid="taak-archief">
-          {rows.map(r => r.date != null
-            ? <CompletionRow key={'c:' + r.task.id + ':' + r.date} task={r.task} date={r.date} now={now} />
-            : <li key={'a:' + r.task.id}><ArchivedRow task={r.task} now={now} /></li>)}
-        </ul>
-      )}
-    </>
-  )
-}
-
-/**
- * Briefing 17: to-do terugzetten (archief en Gedaan): open in de lijst van vandaag, zonder tijd; een afronding van vandaag verdwijnt.
+ * Briefing 17: to-do terugzetten (vanuit Gedaan): open in de lijst van vandaag, zonder tijd; een afronding van vandaag verdwijnt.
  * Lukt opslaan niet, dan blijft alles zoals het was.
  */
 export function reopenTaskNow(task: Task, now: string): void {
@@ -100,21 +74,6 @@ export function reopenTaskNow(task: Task, now: string): void {
   AppStore.bump(); Feedback.haptic(); Ui.fb = tr('0_is_back_in_to_do', t.text)
 }
 
-/** Briefing 13/17: één afronding: naam, datum en "Terugzetten" (altijd aan). */
-function CompletionRow({ task, date, now }: { task: Task; date: string; now: string }) {
-  const lang = AppStore.db.lang
-  return (
-    <li class="archive-row" data-testid="archief-afronding">
-      <div class="grow" style={{ minWidth: 0 }}>
-        <div class="archive-name">{task.text}</div>
-        <div class="archive-date">{Days.longLabel(date, now, lang)}</div>
-      </div>
-      <button type="button" class="btn small" data-testid="archief-terugzetten" aria-label={`${tr('archive_restore')}: ${task.text}, ${Days.longLabel(date, now, lang)}`}
-        onClick={() => reopenTaskNow(task, now)}>{tr('archive_restore')}</button>
-    </li>
-  )
-}
-
 /** Alleen een plusje (Hindeloopen-blauw, zonder cirkel); tikvlak zo groot als het vinkrondje eronder. */
 function AddTaskButton({ onClick }: { onClick: () => void }) {
   const t = DayTokens.of(AppStore.db.settings.dayView)
@@ -122,21 +81,6 @@ function AddTaskButton({ onClick }: { onClick: () => void }) {
     <button type="button" class="iconbtn" style={{ width: t.touch, height: t.touch }} aria-label={tr('add_to_do')} onClick={onClick}>
       <PlusMark size={20} stroke={2.6} color="var(--acc)" />
     </button>
-  )
-}
-
-/** Archiefregel: zelfde vinkstijl (alleen tonen), gedaan = doorgestreept en lichter, met een klein icoon om terug te zetten. */
-function ArchivedRow({ task, now }: { task: Task; now: string }) {
-  return (
-    <div style={{ paddingBottom: 6 }}>
-      <CheckCard name={task.text} done={task.done} canCheck={false} style="archived" onToggle={null} middle={<>
-        <TaskTime task={task} />
-        <button type="button" class="iconbtn" aria-label={tr('restore_0_to_today', task.text)}
-          onClick={() => reopenTaskNow(task, now)}>
-          <SvgPaths paths={UNARCHIVE} size={22} color="var(--chip-text)" stroke={1.8} />
-        </button>
-      </>} />
-    </div>
   )
 }
 

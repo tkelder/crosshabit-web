@@ -108,7 +108,7 @@ export const Json = {
       settings: {
         lang: s.lang, paused: s.paused, customOrder: s.customOrder, sort: s.sort, personSort: s.personSort, foldersSeeded: s.foldersSeeded, personCopies: s.personCopies,
         theme: s.theme, sound: s.sound, goalsFromHints: s.goalsFromHints, startDates: s.startDates, todayZones: s.todayZones, looseExpanded: s.looseExpanded,
-        tasksOpen: s.tasksOpen, archiveOpen: s.archiveOpen, blocks: [...s.blocks], blocksSeeded: s.blocksSeeded, taskSeq: s.taskSeq,
+        tasksOpen: s.tasksOpen, blocks: [...s.blocks], blocksSeeded: s.blocksSeeded, taskSeq: s.taskSeq,
         timedOpen: s.timedOpen, untimedOpen: s.untimedOpen, rainbow: s.rainbow, quotes: s.quotes,
         dayView: s.dayView, dayFont: s.dayFont, introOpens: s.introOpens, introActs: s.introActs, monthOrder: [...s.monthOrder], monthOpen: [...s.monthOpen], pausedCategories: [...s.pausedCategories],
         migrated55: s.migrated55, monthSort: s.monthSort, iconsSeeded: s.iconsSeeded, pickedSeeded: s.pickedSeeded, removedPeople: [...s.removedPeople],
@@ -192,7 +192,7 @@ export const Json = {
       t.sound = optBoolean(s, 'sound', true); t.goalsFromHints = optBoolean(s, 'goalsFromHints'); t.startDates = optBoolean(s, 'startDates'); t.todayZones = optBoolean(s, 'todayZones')
       t.looseExpanded = optBoolean(s, 'looseExpanded', true)
       // "energy" (stemming, tot en met 3.10) wordt niet meer gelezen en verdwijnt bij de volgende keer opslaan
-      t.tasksOpen = optBoolean(s, 'tasksOpen', true); t.archiveOpen = optBoolean(s, 'archiveOpen', false)
+      t.tasksOpen = optBoolean(s, 'tasksOpen', true)
       t.timedOpen = optBoolean(s, 'timedOpen', true); t.untimedOpen = optBoolean(s, 'untimedOpen', true); t.rainbow = optBoolean(s, 'rainbow', false); t.quotes = optBoolean(s, 'quotes', false)
       t.blocksSeeded = optBoolean(s, 'blocksSeeded'); t.taskSeq = optLong(s, 'taskSeq')
       // 5.5: één keuze "Weergave dagplanning". Uit 5.4: Tekstgrootte Klein werd Compact, anders Groot
@@ -215,12 +215,14 @@ export const Json = {
     }
     for (const t of optArray(o, 'tasks') ?? []) if (isObj(t)) {
       const id = str(t, 'id'); if (id == null || !ID_RE.test(id) || d.task(id) != null) continue
+      // G1 (11 dec): het to-do-archief bestaat niet meer; gearchiveerde to-do's worden bij het laden verwijderd (gekozen: alles weg)
+      if (optString(t, 'status') === 'archived') continue
       const text = d.cleanTask(optString(t, 'text')).substring(0, TASK_MAX); if (text.length === 0) continue
       const day = str(t, 'day'); if (day == null || !KEY_RE.test(day)) continue
       const due = str(t, 'dueTime'); const doneOn = str(t, 'doneOn'); const done = optBoolean(t, 'done')
       const comp = optArray(t, 'completions')
       const completions = comp == null ? null : comp.map(x => toStr(x)).filter(x => KEY_RE.test(x)).slice(0, 5000)
-      d.tasks.push(new Task(id, text, done, optString(t, 'status') === 'archived' ? 'archived' : 'active', day, optLong(t, 'seq'),
+      d.tasks.push(new Task(id, text, done, 'active', day, optLong(t, 'seq'),
         due != null && validHm(due) ? due : null, done && doneOn != null && KEY_RE.test(doneOn) ? doneOn : null, completions))
     }
     const m = optObject(o, 'dayTimes')

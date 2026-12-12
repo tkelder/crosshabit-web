@@ -34,6 +34,8 @@ describe('round-trip Android-JSON', () => {
     expect(d).not.toBeNull()
     // 5.8: een 5.7-bestand krijgt het blok Gedaan erbij (onderaan); verder blijft alles gelijk
     const want = JSON.parse(ANDROID); want.settings.blocks = [...want.settings.blocks, 'done']
+    // G1 (11 dec): geen to-do-archief meer: gearchiveerde to-do's en de inklapstand van het archief vallen weg
+    want.tasks = want.tasks.filter((t: { status?: string }) => t.status !== 'archived'); delete want.settings.archiveOpen
     expect(canon(Json.writeV2(d))).toEqual(canon(want))
   })
   test('inhoud_komtGoedBinnen', () => {
@@ -45,7 +47,7 @@ describe('round-trip Android-JSON', () => {
     expect(d.person('p_darw')!.emoji()).toBe(''); expect(d.person('p_oma1')!.habitIds).toEqual(['h_p001'])
     expect(d.dayTime('2026-12-01', 'h_k9x2', '08:00')).toBe('09:15')
     expect(d.settings.removedPeople.has('kant')).toBe(true); expect(d.settings.blocks).toEqual(['tasks', 'untimed', 'timed', 'done'])
-    expect(d.activeTasks().map(t => t.id)).toEqual(['t_2']); expect(d.archivedTasks().map(t => t.id)).toEqual(['t_1'])
+    expect(d.activeTasks().map(t => t.id)).toEqual(['t_2']); expect(d.task('t_1')).toBeUndefined()     // G1: archief bij laden verwijderd
   })
   test('import_export_import_isStabiel_naAanvullen', () => {
     const a = Json.parseImport(ANDROID)!          // import vult standaardinhoud aan (addMissingDefaults), zoals op Android

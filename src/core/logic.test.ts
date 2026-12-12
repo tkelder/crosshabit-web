@@ -664,38 +664,35 @@ describe('4.0: taken en blokken', () => {
     d.undoDeleteTask(r); expect(texts()).toEqual(['A', 'C', 'B'])
     expect(d.habits.every(h => !h.active)).toBe(true)
   })
-  test('taken_nieuweDag_archiveert_idempotent_meerdereDagenDicht_geenDubbelen', () => {
-    const d = db(); const a = d.addTask('Gedaan op maandag', MA)!; d.toggleTask(a.id); const b = d.addTask('Open op maandag', MA)!
+  test('taken_nieuweDag_openRoltDoor_gedaanBlijft_idempotent (G1)', () => {
+    const d = db(); const a = d.addTask('Gedaan op maandag', MA)!; d.toggleTask(a.id, MA); const b = d.addTask('Open op maandag', MA)!
     const c = d.addTask('Dinsdag', DI)!
-    expect(d.archiveTasks(MA)).toBe(0)
-    expect(d.archiveTasks(DI)).toBe(2); expect(ids(d.activeTasks())).toEqual([c.id])
-    expect(d.archiveTasks(DI)).toBe(0)
-    expect(d.archiveTasks(VR)).toBe(1)
-    expect(d.activeTasks()).toEqual([]); expect(d.tasks.length).toBe(3)
-    expect(d.archivedTasks().map(t => t.text)).toEqual(['Dinsdag', 'Gedaan op maandag', 'Open op maandag'])
-    expect(d.task(a.id)!.done).toBe(true); expect(d.task(b.id)!.done).toBe(false)
-    expect(d.archiveTasks(VR)).toBe(0)
+    expect(d.rollTasks(MA)).toBe(0)
+    expect(d.rollTasks(DI)).toBe(1); expect(d.task(b.id)!.day).toBe(DI); expect(d.task(a.id)!.day).toBe(MA)
+    expect(d.rollTasks(DI)).toBe(0)
+    expect(d.rollTasks(VR)).toBe(2); expect(new Set(ids(d.tasksOn(VR)))).toEqual(new Set([b.id, c.id]))
+    expect(d.tasks.length).toBe(3); expect(d.task(a.id)!.done).toBe(true)
   })
-  test('taken_terugzetten_zelfdeRecord_onderaan_nietGedaan_morgenWeerArchief', () => {
-    const d = db(); const a = d.addTask('Oud', MA)!; d.toggleTask(a.id); d.archiveTasks(DI)
+  test('taken_terugzetten_zelfdeRecord_onderaan_nietGedaan', () => {
+    const d = db(); const a = d.addTask('Oud', MA)!; d.toggleTask(a.id, MA); d.rollTasks(DI)
     const n = d.addTask('Nieuw', DI)!
-    d.reactivateTask(a.id, DI)
-    expect(ids(d.activeTasks())).toEqual([n.id, a.id]); expect(d.archivedTasks()).toEqual([])
+    d.reopenTask(a.id, DI)
+    expect(ids(d.tasksOn(DI))).toEqual([n.id, a.id])
     const t = d.task(a.id)!; expect(t).toBe(a); expect(t.done).toBe(false); expect(t.day).toBe(DI); expect(d.tasks.length).toBe(2)
-    expect(d.archiveTasks(WO)).toBe(2); expect(new Set(ids(d.archivedTasks()))).toEqual(new Set([a.id, n.id]))
-    expect(d.activeTasks().filter(x => x.id === a.id).length).toBe(0)
+    expect(d.rollTasks(WO)).toBe(2); expect(new Set(ids(d.tasksOn(WO)))).toEqual(new Set([a.id, n.id]))
   })
-  test('taken_opslaan_enInklapstanden_blokvolgorde_blijvenBewaard', () => {
-    const d = db(); const a = d.addTask('Bellen', MA)!; d.toggleTask(a.id); d.archiveTasks(DI); d.addTask('Mail', DI)
-    d.settings.tasksOpen = false; d.settings.archiveOpen = true; d.setBlocks(['tasks', 'untimed', 'timed'])
+  test('taken_opslaan_enInklapstanden_blokvolgorde_blijvenBewaard_archiefVerdwijnt', () => {
+    const d = db(); const a = d.addTask('Bellen', MA)!; d.toggleTask(a.id, MA); d.addTask('Mail', DI)
+    d.settings.tasksOpen = false; d.setBlocks(['tasks', 'untimed', 'timed'])
     const json: any = roundTrip(Json.writeV2(d))
     json.tasks.push({ id: 'kapot', text: '', day: DI })
+    json.tasks.push({ id: 't_arch1', text: 'Oud archief', day: MA, status: 'archived', done: false })
     const back = Json.readV2(json)!; back.addMissingDefaults()
-    expect(back.activeTasks().map(t => t.text)).toEqual(['Mail']); expect(back.archivedTasks().map(t => t.text)).toEqual(['Bellen'])
-    expect(back.archivedTasks()[0].done).toBe(true); expect(back.settings.tasksOpen).toBe(false); expect(back.settings.archiveOpen).toBe(true)
+    expect(back.activeTasks().map(t => t.text)).toEqual(['Bellen', 'Mail']); expect(back.task('t_arch1')).toBeUndefined()
+    expect(back.settings.tasksOpen).toBe(false)
     expect(back.settings.blocks).toEqual(['tasks', 'untimed', 'timed', 'done'])     // 5.8: Gedaan komt erbij, onderaan
     expect(back.settings.taskSeq).toBe(d.settings.taskSeq)
-    const fresh = db(); expect(fresh.settings.tasksOpen).toBe(true); expect(fresh.settings.archiveOpen).toBe(false); expect(fresh.settings.blocks).toEqual(BLOCKS)
+    const fresh = db(); expect(fresh.settings.tasksOpen).toBe(true); expect(fresh.settings.blocks).toEqual(BLOCKS)
   })
   test('blokken_slepen_onzichtbareBlokkenHoudenPlek_migratieUitBovenOnder', () => {
     const d = db()
