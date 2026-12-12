@@ -83,7 +83,7 @@ export function personNameTaken(name: string, lang: string): boolean {
 }
 
 /**
- * Kaart "Nieuw rolmodel": rond icoon (36 px, standaard het persoonicoon) in het veld Naam, daaronder Omschrijving (= de rol) met
+ * Kaart "Nieuw rolmodel" (U11: met microfoon in beide velden): rond icoon (36 px, standaard het persoonicoon) in het veld Naam, daaronder Omschrijving (= de rol) met
  * een groen vinkje. Opslaan met Enter in een van beide velden of het vinkje; naam verplicht en uniek. Daarna leeg, focus terug in Naam.
  */
 function NewPersonCard() {
@@ -92,6 +92,8 @@ function NewPersonCard() {
   const nameRef = useRef<HTMLInputElement>(null)
   const dup = personNameTaken(name, db.lang)
   const ok = name.trim() !== '' && !dup
+  // U2 (11 dec): het vinkje is groen zodra er tekst staat; zonder geldige naam zet een tik de focus in Naam
+  const filled = ok || about.trim() !== ''
   const save = () => {
     if (!ok) { nameRef.current?.focus(); return }
     const d = AppStore.dbRaw; const n = name.trim()
@@ -104,15 +106,15 @@ function NewPersonCard() {
   return (
     <section class="newperson" data-testid="nieuw-rolmodel" aria-labelledby="nieuw-rolmodel-titel">
       <h2 id="nieuw-rolmodel-titel" class="newperson-title">{tr('person_new_title')}</h2>
-      <TextField value={name} onValue={v => setName(v.slice(0, 60))} max={60} label={tr('person_name_label')} inputRef={nameRef} capitalize="words"
+      <TextField value={name} onValue={v => setName(v.slice(0, 60))} max={60} label={tr('person_name_label')} mic={tr('person_name_label')} inputRef={nameRef} capitalize="words"
         enterKey="done" onEnter={save} testId="nieuw-rolmodel-naam" class="newperson-name"
         inputAttrs={{ 'aria-invalid': dup ? 'true' : undefined, 'aria-describedby': dup ? 'nieuw-rolmodel-dubbel' : undefined } as JSX.HTMLAttributes<HTMLInputElement>}
         leading={<EmojiButton emoji={icon ?? DEFAULT_PERSON_ICON} fallback={DEFAULT_PERSON_ICON} description={tr('person_icon_pick_description')} size={36} onPick={e => setIcon(e)} />} />
       <div id="nieuw-rolmodel-dubbel" class="newperson-err" role="status" aria-live="polite">{dup ? tr('person_name_duplicate') : ''}</div>
-      <TextField value={about} onValue={v => setAbout(v.slice(0, 80))} max={80} label={tr('person_description_label')} enterKey="done" onEnter={save}
+      <TextField value={about} onValue={v => setAbout(v.slice(0, 80))} max={80} label={tr('person_description_label')} mic={tr('person_description_label')} capitalize="sentences" enterKey="done" onEnter={save}
         testId="nieuw-rolmodel-omschrijving"
-        trailing={<button type="button" class="newperson-save" aria-label={tr('person_save_description')} disabled={!ok} data-testid="nieuw-rolmodel-opslaan"
-          onClick={save}><SvgPaths paths={CHECK} size={26} stroke={2.6} color={ok ? 'var(--green)' : 'var(--disabled-fg)'} /></button>} />
+        trailing={<button type="button" class="newperson-save" aria-label={tr('person_save_description')} disabled={!filled} data-testid="nieuw-rolmodel-opslaan"
+          onClick={save}><SvgPaths paths={CHECK} size={26} stroke={2.6} color={filled ? 'var(--green)' : 'var(--disabled-fg)'} /></button>} />
     </section>
   )
 }
