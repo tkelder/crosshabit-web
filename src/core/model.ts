@@ -125,6 +125,9 @@ export function suggestNextTime(times: Iterable<string>): string | null {
 
 /* ---------------- klassen ---------------- */
 
+/** B11 (11 dec): standaardicoon van een categorie. */
+export const DEFAULT_CATEGORY_ICON = '🌱'
+
 export class Category {
   readonly id: string
   readonly key: string | null
@@ -133,6 +136,8 @@ export class Category {
   constructor(id: string, key: string | null, customName: string | null = null, emoji: string | null = null) {
     this.id = id; this.key = key; this.customName = customName; this.emoji = emoji
   }
+  /** B11 (11 dec): zonder eigen keuze is het icoon het zaadplantje. */
+  get icon(): string { return this.emoji != null && this.emoji !== '' ? this.emoji : DEFAULT_CATEGORY_ICON }
   /** Standaardcategorieën wisselen mee met de taal; een zelf gekozen naam blijft in elke taal. */
   name(lang: string): string { return this.customName ?? STD_CATEGORIES.find(c => c[0] === this.key)?.[1].of(lang) ?? '?' }
 }

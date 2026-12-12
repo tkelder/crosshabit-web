@@ -168,14 +168,14 @@ export function SmileyPlus({ size }: { size: number }) {
 }
 
 /** Rond icoon (tikvlak minstens 48) dat de icoonkiezer opent. [clearable]: zonder icoon de smiley met plusje, en "Geen icoon" in de kiezer. */
-export function EmojiButton({ emoji, fallback, description, size = 44, onPick, clearable = false }: { emoji: string | null; fallback: string; description: string; size?: number; onPick: (e: string | null) => void; clearable?: boolean }) {
+export function EmojiButton({ emoji, fallback, description, size = 44, onPick, clearable = false, plusWhenEmpty = clearable }: { emoji: string | null; fallback: string; description: string; size?: number; onPick: (e: string | null) => void; clearable?: boolean; plusWhenEmpty?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button type="button" class="iconbtn" style={{ width: Math.max(size, 48), height: Math.max(size, 48) }} aria-label={description} onClick={() => setOpen(true)}>
         <span style={{ width: size, height: size, borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center',
           fontSize: size * 0.55, lineHeight: 1, letterSpacing: 0 }}>
-          {(emoji == null || emoji === '') && clearable ? <SmileyPlus size={size * 0.7} /> : Emoji.show(emoji, fallback)}
+          {(emoji == null || emoji === '') && plusWhenEmpty ? <SmileyPlus size={size * 0.7} /> : Emoji.show(emoji, fallback)}
         </span>
       </button>
       {open && <EmojiSheet clearable={clearable && emoji != null && emoji !== ''} onDismiss={() => setOpen(false)} onPick={e => { onPick(e); setOpen(false) }} />}

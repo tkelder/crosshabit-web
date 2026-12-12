@@ -14,6 +14,7 @@ import { WEB_VERSION, webText, lastCalendar, saveCalendar, dayFontScale } from '
 import { startExport, startImport } from './export-flow'
 import { Calendar } from '../core/calendar'
 import { today } from '../core/dates'
+import { DEFAULT_CATEGORY_ICON } from '../core/model'
 import { CLEAN_CHOICES, DEFAULT_CHOICE, cleanStats, runCleanup, type CleanChoice, type CleanKind } from '../core/cleanup'
 import { applyImport, ownCounts, planImport, type PersonsFile } from '../core/persons-share'
 import type { ComponentChildren } from 'preact'
@@ -146,7 +147,7 @@ function CategoriesCard() {
           <SwipeCard key={c.id} onEdit={() => setEditId(c.id)} onDelete={() => setDelId(c.id)} editButton={tr('category_action_edit')}
             editLabel={tr('category_action_edit') + ': ' + name} deleteLabel={tr('category_action_delete') + ': ' + name} class="cat-swipe">
             <div class="cat-row" data-testid="categorie">
-              <EmojiButton emoji={c.emoji} fallback="" description={tr('category_icon_for_0', name)} size={34} clearable onPick={e => { c.emoji = e; Ui.commit() }} />
+              <EmojiButton emoji={c.emoji} fallback={DEFAULT_CATEGORY_ICON} description={tr('category_icon_for_0', name)} size={34} clearable plusWhenEmpty={false} onPick={e => { c.emoji = e; Ui.commit() }} />
               <span class="grow" style={{ minWidth: 0 }}>
                 <span class="ellipsis" style={{ display: 'block', fontSize: 16, color: 'var(--ink)' }}>{name}</span>
                 <span class="count" style={{ display: 'block' }}>{trn('n_habits', db.categoryUsage(c.id))}</span>

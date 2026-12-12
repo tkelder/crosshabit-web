@@ -232,7 +232,7 @@ export function FilterButton({ tabKey }: { tabKey: string }) {
   const db = AppStore.db; const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
   const filter = Ui.filter(tabKey)
-  const items: Choice[] = db.categories.map(c => ({ id: c.id, label: (c.emoji ? c.emoji + '  ' : '') + c.name(db.lang) }))
+  const items: Choice[] = db.categories.map(c => ({ id: c.id, label: c.icon + '  ' + c.name(db.lang) }))
   const on = filter !== ALL
   return (
     <span style={{ display: 'inline-block', flex: '0 0 auto' }}>

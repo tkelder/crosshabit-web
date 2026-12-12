@@ -198,14 +198,14 @@ export function FilterChip({ tabKey, class: c, style }: { tabKey: string } & Cls
   const name = cat.name(db.lang)
   return (
     <button type="button" class={cx('filterchip', c)} style={style} aria-label={tr('clear_filter_0', name)} onClick={() => Ui.setFilter(tabKey, ALL)}>
-      <span class="ellipsis">{(cat.emoji ? cat.emoji + ' ' : '') + name}</span><span style={{ fontWeight: 700 }}>&nbsp;&nbsp;✕</span>
+      <span class="ellipsis">{cat.icon + ' ' + name}</span><span style={{ fontWeight: 700 }}>&nbsp;&nbsp;✕</span>
     </button>
   )
 }
 /** Categorie als kleine, niet-tikbare chip (12sp). */
 export function CategoryChip({ categoryId }: { categoryId: string | null }) {
   const db = AppStore.db; const c = db.category(categoryId); if (!c) return null
-  return <span class="catchip">{(c.emoji ? c.emoji + ' ' : '') + c.name(db.lang)}</span>
+  return <span class="catchip">{c.icon + ' ' + c.name(db.lang)}</span>
 }
 
 /** Geen klikanimaties: in de webapp staat dat al centraal uit (CSS); dit is alleen een doorgeefluik. */
