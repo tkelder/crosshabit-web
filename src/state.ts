@@ -179,6 +179,10 @@ export const Ui = {
     if (fbTimer) { clearTimeout(fbTimer); fbTimer = null }
     s.fbText.value = text; s.fbMs.value = ms; s.fbSeq.value++
     if (text !== '') { const seq = s.fbSeq.value; fbTimer = setTimeout(() => { if (s.fbSeq.value === seq) s.fbText.value = '' ; fbTimer = null }, ms) }
+    // A3/B9 (11 dec): elke melding staat onderin (zelfde toast als "Ongedaan maken"), nooit meer in de layout bovenin.
+    // Leeg maakt alleen een melding zonder actie weg; een toast met "Ongedaan maken" blijft zijn eigen tijd staan.
+    if (text !== '') void Ui.toast(text, null, ms)
+    else if (s.toast.peek() != null && s.toast.peek()!.action == null) endToast(false)
   },
   /** Toegankelijkheid: duur van een melding (Android rekent hier met TalkBack; op het web ongewijzigd). */
   showMs(ms: number, _controls: boolean = false): number { return ms },

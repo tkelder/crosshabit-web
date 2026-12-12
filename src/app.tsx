@@ -49,7 +49,6 @@ export function App() {
         <Header settingsOpen={tab === 4} onSettings={() => { setTab(4); leave() }} onDateChange={() => { if (tab !== 0) { setTab(0); Ui.openSwipe = null } }} />
         <QuoteBox />
         <TabRow tabs={tabs} sel={tab} onSel={t => { setTab(t); leave() }} />
-        <Melding />
         <main>
           {tab === 0 && <ExportReminder />}
           {tab === 0 ? <TodayScreen onAllDone={() => setConfetti(c => c + 1)} /> : tab === 1 ? <InspoScreen /> : tab === 2 ? <PeopleScreen /> : tab === 3 ? <MonthScreen /> : <SettingsScreen />}
@@ -244,17 +243,6 @@ function TabRow({ tabs, sel, onSel }: { tabs: string[]; sel: number; onSel: (i: 
 }
 
 /* ---------------- meldingen ---------------- */
-
-/** 5.6: de centrale melding onder de tabbladen: klapt open met een veereffect en vervaagt na de ingestelde duur (Ui.fb / Ui.say). */
-function Melding() {
-  const text = Ui.fb; const last = useRef('')
-  if (text !== '') last.current = text
-  return (
-    <div class={'melding-wrap' + (text !== '' ? ' open' : '')}>
-      <div><div class="melding" role="status" aria-live="polite" data-testid="melding">{last.current}</div></div>
-    </div>
-  )
-}
 
 /** Melding onderin (Snackbar) met eventueel een actie ("Ongedaan maken"). Ui.toast(...) zet hem neer. */
 function Snackbar({ raised }: { raised: boolean }) {
