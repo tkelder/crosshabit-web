@@ -54,10 +54,23 @@ def slug(name, taken):
     return s
 
 
+NAMES = {'davinci': 'Da Vinci', 'vangogh': 'Van Gogh', 'marukami': 'Murakami'}
+
+
+def pretty_name(stem):
+    """'Armstrong1-topaz-standard v2-4x' -> 'Armstrong 1', 'VanGogh3-tablet' -> 'Van Gogh 3'."""
+    base = re.sub(r'[-_ ](topaz|tablet).*$', '', stem, flags=re.I)
+    m = re.match(r'^(.*?)(\d+)$', base)
+    word, num = (m.group(1), m.group(2)) if m else (base, '')
+    word = NAMES.get(word.lower(), word[:1].upper() + word[1:])
+    return f'{word} {num}'.strip()
+
+
 def base_key(name):
     """'Armstrong1-topaz-standard v2-4x.png' en 'Armstrong1_tablet.png' geven allebei 'armstrong1'."""
     stem = os.path.splitext(os.path.basename(name))[0]
-    return re.split(r'[-_ ]', stem, maxsplit=1)[0].lower()
+    key = re.split(r'[-_ ]', stem, maxsplit=1)[0].lower()
+    return key.replace('marukami', 'murakami')  # tikfout in de eerste reeks
 
 
 def file_hash(path):
@@ -209,6 +222,9 @@ def main():
     else:
         run_phone(a, files, manifest, img_dir, warnings, written)
 
+    for m in manifest:  # korte namen, ook voor items uit een ouder manifest
+        if not m.get('builtin') and m.get('original') and m.get('name') == os.path.splitext(m['original'])[0]:
+            m['name'] = pretty_name(m['name'])
     manifest.sort(key=lambda m: (bool(m.get('builtin')), m['name'].lower()))
     with open(man_path, 'w', encoding='utf-8') as f:
         json.dump(manifest, f, indent=1, ensure_ascii=False)
@@ -244,7 +260,7 @@ def run_phone(a, files, manifest, img_dir, warnings, written):
             print(f'  ! {name}: overgeslagen, kan niet gelezen worden')
             continue
         if item is None:
-            item = {'id': slug(name, taken), 'name': os.path.splitext(name)[0]}
+            item = {'id': slug(name, taken), 'name': pretty_name(os.path.splitext(name)[0])}
             taken.add(item['id'])
             manifest.append(item)
         remove_files(a.uit, item.get('variants'))
@@ -289,7 +305,7 @@ def run_tablet(a, files, manifest, img_dir, warnings, written):
         key = base_key(name)
         item = phones.get(key)
         if item is None:  # geen telefoonversie: losse afbeelding
-            item = {'id': slug(name, taken), 'name': os.path.splitext(name)[0], 'key': key, 'tabletOnly': True}
+            item = {'id': slug(name, taken), 'name': pretty_name(os.path.splitext(name)[0]), 'key': key, 'tabletOnly': True}
             taken.add(item['id'])
             manifest.append(item)
             phones[key] = item
