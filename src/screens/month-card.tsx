@@ -64,17 +64,18 @@ export function Expand({ open, children }: { open: boolean; children?: Component
     if (open) {
       setMounted(true)
       let r2 = 0; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setOn(true)) })
-      const t = setTimeout(() => setSettled(true), reducedMotion() ? 0 : 240)
+      const t = setTimeout(() => setSettled(true), reducedMotion() ? 0 : 360)
       return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(t) }
     }
     setSettled(false); setOn(false)
-    const t = setTimeout(() => setMounted(false), reducedMotion() ? 0 : 260)
+    const t = setTimeout(() => setMounted(false), reducedMotion() ? 0 : 340)
     return () => clearTimeout(t)
   }, [open])
   if (!mounted) return null
   return (
     <div style={{ display: 'grid', gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0,
-      transition: on ? 'grid-template-rows 220ms cubic-bezier(.4, 0, .2, 1), opacity 220ms' : 'grid-template-rows 200ms cubic-bezier(.2, 0, 0, 1), opacity 150ms' }}>
+      // U14 (11 dec): rustiger in- en uitklappen (zachte versnelling en vertraging, inhoud vervaagt mee)
+      transition: on ? 'grid-template-rows 340ms cubic-bezier(.45, 0, .2, 1), opacity 300ms ease-out' : 'grid-template-rows 300ms cubic-bezier(.45, 0, .2, 1), opacity 220ms ease-in' }}>
       <div style={{ overflow: on && settled ? 'visible' : 'hidden', minHeight: 0 }}>{children}</div>
     </div>
   )

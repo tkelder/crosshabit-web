@@ -100,7 +100,7 @@ svg { display: block; }
 .quote::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--acc); }
 .quote-text { font-size: 14px; line-height: 17px; font-style: italic; color: var(--ink); }
 .quote-by { font-size: 12px; line-height: 24px; color: var(--muted); text-align: right; padding-top: 1px; }
-.quote-in { opacity: 1; transition: opacity 320ms ease-in-out; }
+.quote-in { opacity: 1; transition: opacity 700ms ease-in-out; }   /* U15 (11 dec): rustiger overgang, 0,7 s uit en 0,7 s in */
 /* 5.8 (punt 16): uitfaden naar 0, dan pas de volgende quote van 0 naar 1; de hoogte van het blok staat vast (geen verspringen) */
 .quote-in.out, .quote-in.in { opacity: 0; }
 .quote-in.in { transition: none; }
