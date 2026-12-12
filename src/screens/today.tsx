@@ -198,14 +198,16 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
   }
   const onMove = (e: PointerEvent) => { if (st.current.id != null && e.pointerId === st.current.pointer) { e.preventDefault(); moveTo(e.clientY) } }
   const onUp = (e: PointerEvent) => { if (e.pointerId === st.current.pointer) end(false) }
-  const onCancel = (e: PointerEvent) => { if (e.pointerId === st.current.pointer) st.current.pointer = -2 }      // verder via touch-events
+  // vinger: verder via touch-events; muis of pen (Firefox op de Mac na een native sleepbegin): neerzetten op de laatste plek
+  const onCancel = (e: PointerEvent) => { if (e.pointerId !== st.current.pointer) return; if (e.pointerType === 'touch') st.current.pointer = -2; else end(false) }
+  const noNative = (e: Event) => { if (st.current.id != null) e.preventDefault() }
   const onTouch = (e: TouchEvent) => { if (st.current.id != null && e.touches[0]) moveTo(e.touches[0].clientY) }
   const onTouchEnd = (e: TouchEvent) => { if (st.current.id != null && st.current.pointer === -2 && e.touches.length === 0) end(e.type === 'touchcancel') }
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') end(true) }
   const listeners: [string, EventListener, AddEventListenerOptions?][] = [
     ['pointermove', onMove as EventListener], ['pointerup', onUp as EventListener], ['pointercancel', onCancel as EventListener],
     ['touchmove', onTouch as EventListener, { passive: true }], ['touchend', onTouchEnd as EventListener], ['touchcancel', onTouchEnd as EventListener],
-    ['keydown', onKey as EventListener],
+    ['keydown', onKey as EventListener], ['dragstart', noNative as EventListener],
   ]
   const attached = useRef<typeof listeners | null>(null)
   function attach() { attached.current = listeners; for (const [n, f, o] of listeners) window.addEventListener(n, f, o) }
@@ -218,20 +220,28 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
     return {
       'data-drag': id,
       onContextMenu: (e: Event) => e.preventDefault(),
+      onDragStart: (e: Event) => e.preventDefault(),
       onPointerDown: (e: PointerEvent) => {
         if (e.button > 0 || st.current.id != null) return
         if (e.pointerType === 'mouse' && !(e.target as Element).closest?.('input')) e.preventDefault()      // geen tekstselectie met de muis
         const sx = e.clientX, sy = e.clientY, pid = e.pointerId; let lastY = sy
         const cancel = () => { clearTimeout(t); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel) }
-        const mv = (ev: PointerEvent) => { if (ev.pointerId !== pid) return; lastY = ev.clientY; if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > SLOP || Gesture.swiping) cancel() }
-        const t = setTimeout(() => {
+        // G (11 dec): met de muis start slepen meteen bij een verticale beweging; met een vinger na een korte druk
+        const mv = (ev: PointerEvent) => {
+          if (ev.pointerId !== pid) return; lastY = ev.clientY
+          const dx = ev.clientX - sx, dy = ev.clientY - sy
+          if (Math.hypot(dx, dy) <= SLOP || Gesture.swiping) { if (Gesture.swiping) cancel(); return }
+          if (e.pointerType === 'mouse' && Math.abs(dy) > Math.abs(dx)) start(); else cancel()
+        }
+        const t = setTimeout(() => start(), LONG_PRESS_MS)
+        const start = () => {
           cancel()
           const sp = specs.current.get(id)?.(); const r = sp?.rect(); if (!sp || !r) return
           const s = st.current
           s.id = id; s.pointer = pid; s.fingerY = lastY; s.startY = lastY; s.grab = lastY - r.top; s.last = 0; s.acc = 0; s.mouse = e.pointerType === 'mouse'
           Gesture.dragging = true; Ui.openSwipe = null; Feedback.haptic(); try { getSelection()?.removeAllRanges() } catch { /* geen selectie */ }
           setDragId(id); attach(); paint(); s.raf = requestAnimationFrame(frame)
-        }, LONG_PRESS_MS)
+        }
         window.addEventListener('pointermove', mv); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel)
       },
     }

@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Ui } from '../state'
 import { Feedback, Gesture, LONG_PRESS_MS, SLOP, installTouchGuard, swallowNextClick, viewportRect } from './dom'
 
-export type DragHandle = Pick<JSX.HTMLAttributes<HTMLElement>, 'onPointerDown' | 'onContextMenu'> & { style?: JSX.CSSProperties; 'data-drag'?: string }
+export type DragHandle = Pick<JSX.HTMLAttributes<HTMLElement>, 'onPointerDown' | 'onContextMenu' | 'onDragStart'> & { style?: JSX.CSSProperties; 'data-drag'?: string }
 
 const EDGE = 72
 
@@ -72,7 +72,9 @@ export function ReorderColumn<T>({ items, keyOf, onMove, onDragAt, onDropAt, ren
   const onMoveEv = (e: PointerEvent) => { if (d.current.key && e.pointerId === d.current.pointer) { e.preventDefault(); moveTo(e.clientY) } }
   const onTouch = (e: TouchEvent) => { if (d.current.key && e.touches[0]) moveTo(e.touches[0].clientY) }
   const onUp = (e: PointerEvent) => { if (e.pointerId === d.current.pointer) end(false) }
-  const onCancel = (e: PointerEvent) => { if (e.pointerId === d.current.pointer) d.current.pointer = -2 }   // verder via touch-events
+  // vinger: verder via touch-events; muis of pen (bijv. Firefox op de Mac na een native sleepbegin): neerzetten op de laatste plek
+  const onCancel = (e: PointerEvent) => { if (e.pointerId !== d.current.pointer) return; if (e.pointerType === 'touch') d.current.pointer = -2; else end(false) }
+  const noNative = (e: Event) => { if (d.current.key) e.preventDefault() }
   const onTouchEnd = (e: TouchEvent) => { if (d.current.key && e.touches.length === 0) end(e.type === 'touchcancel') }
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') end(true) }
   const attached = useRef<(() => void) | null>(null)
@@ -80,13 +82,13 @@ export function ReorderColumn<T>({ items, keyOf, onMove, onDragAt, onDropAt, ren
     attached.current = detachNow
     window.addEventListener('pointermove', onMoveEv); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel)
     window.addEventListener('touchmove', onTouch, { passive: true }); window.addEventListener('touchend', onTouchEnd); window.addEventListener('touchcancel', onTouchEnd)
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey); window.addEventListener('dragstart', noNative)
   }
   function detach() { attached.current?.(); attached.current = null }
   function detachNow() {
     window.removeEventListener('pointermove', onMoveEv); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onCancel)
     window.removeEventListener('touchmove', onTouch); window.removeEventListener('touchend', onTouchEnd); window.removeEventListener('touchcancel', onTouchEnd)
-    window.removeEventListener('keydown', onKey)
+    window.removeEventListener('keydown', onKey); window.removeEventListener('dragstart', noNative)
   }
   useEffect(() => () => { if (d.current.key) { Gesture.dragging = false; detach() } }, [])
 
@@ -95,20 +97,28 @@ export function ReorderColumn<T>({ items, keyOf, onMove, onDragAt, onDropAt, ren
     'data-drag': k,
     style: { WebkitTouchCallout: 'none', userSelect: 'none', WebkitUserSelect: 'none' } as JSX.CSSProperties,
     onContextMenu: (e: Event) => e.preventDefault(),
+    onDragStart: (e: Event) => e.preventDefault(),          // G: geen native slepen (afbeeldingen, links), anders volgt pointercancel
     onPointerDown: (e: PointerEvent) => {
       if (e.button > 0 || d.current.key) return
       if (e.pointerType === 'mouse') e.preventDefault()                         // geen tekstselectie met de muis
       const sx = e.clientX, sy = e.clientY, id = e.pointerId; let lastY = sy
       const cancel = () => { clearTimeout(t); window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel) }
-      const mv = (ev: PointerEvent) => { if (ev.pointerId !== id) return; lastY = ev.clientY; if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > SLOP || Gesture.swiping) cancel() }
-      const t = setTimeout(() => {
+      // G (11 dec): met de muis start slepen meteen bij een verticale beweging; met een vinger na een korte druk (zonder bewegen = scrollen)
+      const mv = (ev: PointerEvent) => {
+        if (ev.pointerId !== id) return; lastY = ev.clientY
+        const dx = ev.clientX - sx, dy = ev.clientY - sy
+        if (Math.hypot(dx, dy) <= SLOP || Gesture.swiping) { if (Gesture.swiping) cancel(); return }
+        if (e.pointerType === 'mouse' && Math.abs(dy) > Math.abs(dx)) start(); else cancel()
+      }
+      const t = setTimeout(() => start(), LONG_PRESS_MS)
+      const start = () => {
         cancel()
         const o = outers.current.get(k); if (!o) return
         const s = d.current
         s.key = k; s.pointer = id; s.y = lastY; s.grab = lastY - o.getBoundingClientRect().top; s.wait = false
         Gesture.dragging = true; Ui.openSwipe = null; Feedback.haptic(); try { getSelection()?.removeAllRanges() } catch { /* geen selectie */ }
         setDragKey(k); attach(); latest.current.onDragAt?.(k, s.y)
-      }, LONG_PRESS_MS)
+      }
       window.addEventListener('pointermove', mv); window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel)
     },
   })

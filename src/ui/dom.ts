@@ -98,8 +98,8 @@ export function swallowNextClick(): void {
 }
 /** Afstand voordat een beweging telt (touchSlop van Android ≈ 8dp). */
 export const SLOP = 8
-/** Lang indrukken (ViewConfiguration). */
-export const LONG_PRESS_MS = 400
+/** Lang indrukken om te slepen (G, 11 dec: korter, 300 ms; met de muis start slepen al bij een verticale beweging). */
+export const LONG_PRESS_MS = 300
 
 /* ---------------- Feedback ---------------- */
 
