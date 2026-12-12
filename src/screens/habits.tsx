@@ -15,7 +15,7 @@ import { tr } from '../core/i18n'
 import { SpotSearch } from '../core/search'
 import {
   AddBar, Btn, FilterButton, FilterChip, FOLDER, FOLDER_PLUS, HabitRow, Muted, PastelPicker, ReorderColumn, SortIcon, SvgPaths, SwipeCard,
-  TextField, DeviceHints, alpha, bringIntoView, pastel, usePal, webText,
+  TextField, DeviceHints, alpha, bringIntoView, pastel, usePal, viewportRect, webText,
 } from '../ui'
 import type { DragHandle } from '../ui'
 import { PlanToggle, deleteWithUndo, openEditHabit, planLineOf } from './habits-edit'
@@ -122,6 +122,8 @@ export function InspoScreen() {
       {addingFolder && <NewFolderRow onDone={id => { setAddingFolder(false); if (id) setJustAdded(id) }} />}
       {q === '' && showHint && <Muted text={tr('press_hold_and_drag_onto_a')} size={11} style={{ paddingLeft: 4, paddingBottom: 8 }} />}
       {sections}
+      {/* B13 (11 dec): tijdens zoeken genoeg ruimte eronder, zodat de zoekbalk bovenaan blijft en niet terugzakt */}
+      {q !== '' && <div aria-hidden="true" style={{ height: Ui.viewport?.height ?? viewportRect().height }} />}
     </div>
   )
 }
