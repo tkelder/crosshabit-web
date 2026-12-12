@@ -62,6 +62,17 @@ export const PASTELS = ['F8D0C8', 'FADCC6', 'EBD8C8', 'F3E3C3', 'F7EBB5', 'E3E7C
   'C9ECE6', 'CFE4F4', 'CDD6F4', 'D8D2F4', 'DCD8E6', 'E0D6F2', 'F2D9EC', 'F6D6DC', 'E4E1DC']
 export const TASK_MAX = 100
 export const NEW_FOLDER = 'folder:new'
+/** E (11 dec): gecombineerd filter in Habits en Maand. Binnen categorieën OF, binnen mappen OF, ertussen EN. Leeg = alles. */
+export interface HabitFilter { cats: readonly string[]; folders: readonly string[] }
+/** Eén categorie (Dag) of een gecombineerd filter (Habits, Maand). */
+export type FilterArg = string | HabitFilter
+export function catPass(f: FilterArg, categoryId: string | null): boolean {
+  return typeof f === 'string' ? f === ALL || categoryId === f : f.cats.length === 0 || (categoryId != null && f.cats.includes(categoryId))
+}
+export function folderPass(f: FilterArg, folderId: string | null | undefined): boolean {
+  return typeof f === 'string' || f.folders.length === 0 || f.folders.includes(folderId ?? NEW_FOLDER)
+}
+export function filterOff(f: FilterArg): boolean { return typeof f === 'string' ? f === ALL : f.cats.length === 0 && f.folders.length === 0 }
 /** 5.6: tijden vóór 04:00 horen bij de nacht. */
 export const NIGHT_END = 4 * 60
 
@@ -1161,9 +1172,9 @@ export class Db {
 
   userFolders(): Folder[] { return this.folders.filter(f => !f.system) }
   /** Habits in een map (null = "Ongesorteerd"), met het categoriefilter; volgorde = prioriteit. */
-  folderHabits(folderId: string | null, filter: string = ALL): Habit[] {
+  folderHabits(folderId: string | null, filter: FilterArg = ALL): Habit[] {
     const id = folderId ?? NEW_FOLDER
-    return this.library().filter(h => (h.folderId ?? NEW_FOLDER) === id && (filter === ALL || h.categoryId === filter))
+    return this.library().filter(h => (h.folderId ?? NEW_FOLDER) === id && catPass(filter, h.categoryId) && folderPass(filter, h.folderId))
   }
   folderNameTaken(name: string, exceptId: string | null = null): boolean {
     const n = name.trim().toLowerCase()
@@ -1417,15 +1428,17 @@ export class Db {
   /* ---------------- Maand ---------------- */
 
   /** Per habit de afgevinkte dagen in deze maand ([first] = een datum in de maand, "yyyy-MM-dd"). Ook voor verwijderde habits. */
-  month(first: string, filter: string = ALL, keep: Iterable<string> = []): MonthRow[] {
+  month(first: string, filter: FilterArg = ALL, keep: Iterable<string> = []): MonthRow[] {
     const prefix = first.substring(0, 8)          // "2026-12-"
-    const inMonth = [...this.checks.values()].filter(c => c.date.startsWith(prefix) && (filter === ALL || c.categoryId === filter))
+    const fOf = (id: string) => this.habit(id)?.folderId ?? this.archived(id)?.habit.folderId
+    const inMonth = [...this.checks.values()].filter(c => c.date.startsWith(prefix) && catPass(filter, c.categoryId) && folderPass(filter, fOf(c.habitId)))
     const ids = new Set<string>()
-    this.habits.filter(h => h.active && (filter === ALL || h.categoryId === filter)).forEach(h => ids.add(h.id))
+    const ok = (h: Habit) => catPass(filter, h.categoryId) && folderPass(filter, h.folderId)
+    this.habits.filter(h => h.active && ok(h)).forEach(h => ids.add(h.id))
     inMonth.forEach(c => { if (this.habit(c.habitId) != null) ids.add(c.habitId) })
-    for (const k of keep) { const h = this.habit(k); if (h && (filter === ALL || h.categoryId === filter)) ids.add(k) }
+    for (const k of keep) { const h = this.habit(k); if (h && ok(h)) ids.add(k) }
     // 5.6.1: verwijderde habits met geschiedenis staan in het Archief (onderaan)
-    const gone = this.archivedIds().filter(id => filter === ALL || this.archivedCategory(id) === filter || inMonth.some(c => c.habitId === id))
+    const gone = this.archivedIds().filter(id => (filterOff(filter) || (catPass(filter, this.archivedCategory(id)) && folderPass(filter, fOf(id)))) || inMonth.some(c => c.habitId === id))
     const perDayOf = (id: string) => {
       const m = new Map<number, number>()
       for (const c of inMonth) if (c.habitId === id) { const d = parseInt(c.date.substring(8), 10); m.set(d, (m.get(d) ?? 0) + 1) }

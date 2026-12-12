@@ -19,9 +19,9 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 /* ---------------- icoontjes ---------------- */
 
 /** Lijnicoon uit SVG-paden (24-raster), zoals SvgPaths in Ui.kt. [stroke] in rastereenheden (standaard 1,8). */
-export function SvgPaths({ paths, size, color = 'currentColor', stroke = 1.8, class: c, style, label }: { paths: readonly string[]; size: number; color?: string; stroke?: number; label?: string } & Cls) {
+export function SvgPaths({ paths, size, color = 'currentColor', stroke = 1.8, fill = 'none', class: c, style, label }: { paths: readonly string[]; size: number; color?: string; stroke?: number; fill?: string; label?: string } & Cls) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round"
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} stroke-width={stroke} stroke-linecap="round" stroke-linejoin="round"
       class={c} style={{ flex: '0 0 auto', ...style }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
       {paths.map((d, i) => <path key={i} d={d} />)}
     </svg>
@@ -192,7 +192,27 @@ export function AddHabitButton({ onClick }: { onClick: () => void }) {
 
 /** Gekozen categorie als chip met ✕ (wist het filter van tabblad [tabKey]). Alleen zichtbaar zolang er een filter actief is. */
 export function FilterChip({ tabKey, class: c, style }: { tabKey: string } & Cls) {
-  const db = AppStore.db; const f = Ui.filter(tabKey)
+  const db = AppStore.db
+  // E (11 dec): in Habits en Maand één chip per gekozen categorie of map (✕ haalt alleen die weg)
+  if (tabKey === 'insp' || tabKey === 'month') {
+    const hf = Ui.habitFilter()
+    const chips = [
+      ...hf.cats.map(id => { const cat = db.category(id); return cat ? { kind: 'cat' as const, id, text: cat.icon + ' ' + cat.name(db.lang) } : null }),
+      ...hf.folders.map(id => { const fo = db.folder(id); return fo ? { kind: 'folder' as const, id, text: '📁 ' + fo.name(db.lang) } : null }),
+    ].filter((x): x is { kind: 'cat' | 'folder'; id: string; text: string } => x != null)
+    if (chips.length === 0) return null
+    return (
+      <div class={cx('filterchips', c)} style={style} data-testid="filter-chips">
+        {chips.map(x => (
+          <button key={x.kind + x.id} type="button" class="filterchip" style={{ marginBottom: 0 }} aria-label={tr('clear_filter_0', x.text.slice(x.text.indexOf(' ') + 1))}
+            onClick={() => Ui.toggleHabitFilter(x.kind, x.id)}>
+            <span class="ellipsis">{x.text}</span><span style={{ fontWeight: 700 }}>&nbsp;&nbsp;✕</span>
+          </button>
+        ))}
+      </div>
+    )
+  }
+  const f = Ui.filter(tabKey)
   if (f === ALL) return null
   const cat = db.category(f); if (!cat) return null
   const name = cat.name(db.lang)

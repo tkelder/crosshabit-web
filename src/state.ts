@@ -6,7 +6,7 @@
  */
 import { signal } from '@preact/signals'
 import type { ComponentChildren } from 'preact'
-import { Db, ALL } from './core/model'
+import { Db, ALL, type HabitFilter } from './core/model'
 import { Json, BrowserStore, MemoryStore, STORE_KEY, loadStored, rescueKey, writeStored } from './core/store'
 import type { KeyValueStore, MigrationReport, StoredProblem } from './core/store'
 import { Runtime } from './core/planner'
@@ -146,6 +146,8 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null
 let toastResolve: ((acted: boolean) => void) | null = null
 const filters: Record<string, string> = { today: ALL, insp: ALL, month: ALL }
 const openPersons: string[] = []
+/** E (11 dec): één gecombineerd filter, gedeeld door Habits en Maand. */
+const hf: { cats: string[]; folders: string[] } = { cats: [], folders: [] }
 const open: Record<string, boolean> = {}
 
 function endToast(acted: boolean): void {
@@ -210,7 +212,7 @@ export const Ui = {
   get resetSeq(): number { return s.resetSeq.value },
   /** 5.6 (F3): schermtoestand terug naar het begin. */
   resetState(): void {
-    Object.keys(filters).forEach(k => { filters[k] = ALL }); openPersons.length = 0; Object.keys(open).forEach(k => delete open[k])
+    Object.keys(filters).forEach(k => { filters[k] = ALL }); hf.cats = []; hf.folders = []; openPersons.length = 0; Object.keys(open).forEach(k => delete open[k])
     s.day.value = null; s.openSwipe.value = null; s.taskEdit.value = null; s.overlay.value = null; s.bottomBar.value = null; Ui.fb = ''
     endToast(false); s.resetSeq.value++; Ui.touch()
   },
@@ -231,8 +233,21 @@ export const Ui = {
   setFilter(tab: string, categoryId: string): void { filters[tab] = categoryId; Ui.touch() },
   /** Filters die op deze (verwijderde) categorie stonden, terug naar Alles. */
   resetFilters(categoryId?: string): void {
-    Object.keys(filters).forEach(k => { if (categoryId === undefined || filters[k] === categoryId) filters[k] = ALL }); Ui.touch()
+    Object.keys(filters).forEach(k => { if (categoryId === undefined || filters[k] === categoryId) filters[k] = ALL })
+    if (categoryId === undefined) { hf.cats = []; hf.folders = [] } else hf.cats = hf.cats.filter(x => x !== categoryId)
+    Ui.touch()
   },
+  /** E: het gecombineerde filter van Habits en Maand (categorieën OF, mappen OF, ertussen EN). */
+  habitFilter(): HabitFilter { void uiVersion.value; return { cats: [...hf.cats], folders: [...hf.folders] } },
+  /** Aantal actieve filters (elke categorie en elke map telt één). */
+  habitFilterCount(): number { void uiVersion.value; return hf.cats.length + hf.folders.length },
+  toggleHabitFilter(kind: 'cat' | 'folder', id: string): void {
+    const k = kind === 'cat' ? 'cats' : 'folders'
+    hf[k] = hf[k].includes(id) ? hf[k].filter(x => x !== id) : [...hf[k], id]; Ui.touch()
+  },
+  clearHabitFilter(): void { hf.cats = []; hf.folders = []; Ui.touch() },
+  /** Een verwijderde map uit het filter halen. */
+  dropFolderFilter(folderId: string): void { if (hf.folders.includes(folderId)) { hf.folders = hf.folders.filter(x => x !== folderId); Ui.touch() } },
   /** 5.6: welke personen zijn uitgeklapt (meerdere tegelijk). */
   get openPersons(): readonly string[] { void uiVersion.value; return openPersons },
   isPersonOpen(id: string): boolean { void uiVersion.value; return openPersons.includes(id) },

@@ -222,6 +222,11 @@ svg { display: block; }
 .menu-scroll { overflow-y: auto; overscroll-behavior: contain; flex: 0 1 auto; min-height: 0; }
 .menurow { width: 100%; min-height: 38px; display: flex; align-items: center; padding: 0 14px; text-align: left; font-size: 15px; letter-spacing: 0; color: var(--ink); }
 .menurow-label { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+.menu-heading { padding: 10px 14px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--soft-text); text-transform: uppercase; }
+/* E (11 dec): cijferbolletje op het filtericoon (aantal actieve filters) */
+.filter-badge { position: absolute; top: 4px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--acc-btn);
+  color: var(--on-btn); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; pointer-events: none; }
+.filterchips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .menu-divider { height: 0.5px; background: var(--menu-line); flex: 0 0 auto; }
 .menu-search { margin: 4px; height: 38px; border-radius: 12px; border: 0.5px solid var(--menu-line); display: flex; align-items: center; padding: 0 10px; flex: 0 0 auto; }
 .menu-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; margin-left: 8px; font-size: 15px; letter-spacing: 0; }

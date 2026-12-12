@@ -227,23 +227,88 @@ export function CategoryDropdown({ value, includeAll, includeNone = false, label
     items={items} selected={value} searchPlaceholder={tr('search_category')} emptyText={tr('no_categories_found')} tag="categoriemenu" onPick={onChange} block={block} />
 }
 
-/** 5.3: filtericoon (48) met het keuzemenu: "Alles" vast bovenaan, daaronder de categorieën. [tabKey] = "today", "insp" of "month". */
+/**
+ * 5.3: filtericoon (48) met het keuzemenu: "Alles" vast bovenaan, daaronder de categorieën. [tabKey] = "today", "insp" of "month".
+ * E (11 dec): in Habits ("insp") en Maand ("month") één gecombineerd menu met meerdere categorieën en mappen (zie [MultiFilterPopup]);
+ * het cijferbolletje rechtsboven telt de actieve filters.
+ */
 export function FilterButton({ tabKey }: { tabKey: string }) {
   const db = AppStore.db; const ref = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false); const [fit, setFit] = useState<MenuFit | null>(null)
+  const multi = tabKey === 'insp' || tabKey === 'month'
   const filter = Ui.filter(tabKey)
   const items: Choice[] = db.categories.map(c => ({ id: c.id, label: c.icon + '  ' + c.name(db.lang) }))
-  const on = filter !== ALL
+  const count = multi ? Ui.habitFilterCount() : 0
+  const on = multi ? count > 0 : filter !== ALL
+  const rows = multi ? db.categories.length + db.folders.length + 2 : items.length
+  const desc = multi ? (count === 0 ? tr('all') : tr('filters_active_0', String(count))) : db.categoryName(on ? filter : null) ?? tr('all')
   return (
-    <span style={{ display: 'inline-block', flex: '0 0 auto' }}>
-      <button ref={ref} type="button" class="iconbtn" aria-haspopup="listbox" aria-label={tr('filter')} aria-description={db.categoryName(on ? filter : null) ?? tr('all')}
-        onClick={() => { setFit(fitFor(ref.current, choiceNeed(items.length))); setOpen(true) }}>
+    <span style={{ display: 'inline-block', flex: '0 0 auto', position: 'relative' }}>
+      <button ref={ref} type="button" class="iconbtn" aria-haspopup={multi ? 'menu' : 'listbox'} aria-expanded={open} aria-label={tr('filter')} aria-description={desc}
+        data-testid={'filter-' + tabKey} onClick={() => { setFit(fitFor(ref.current, multi ? Math.min(MENU_ROW * rows + 2 * 28 + (rows > 12 ? MENU_ROW + 8 : 0), 400) : choiceNeed(rows))); setOpen(true) }}>
         <SvgPaths paths={FILTER} size={22} color={on ? 'var(--acc)' : 'var(--muted)'} stroke={on ? 2.4 : 1.8} />
       </button>
-      {open && fit && <ChoicePopup anchor={ref.current} fit={fit} maxW={menuWidth(ref.current, 16, 160, 240)} pinned={{ id: ALL, label: tr('all') }} items={items}
-        selected={filter} searchPlaceholder={tr('search_category')} emptyText={tr('no_categories_found')} tag="filtermenu"
-        onDismiss={() => setOpen(false)} onPick={id => Ui.setFilter(tabKey, id ?? ALL)} />}
+      {count > 0 && <span class="filter-badge" aria-hidden="true" data-testid="filter-teller">{count}</span>}
+      {open && fit && (multi
+        ? <MultiFilterPopup anchor={ref.current} fit={fit} maxW={menuWidth(ref.current, 16, 180, 260)} onDismiss={() => setOpen(false)} />
+        : <ChoicePopup anchor={ref.current} fit={fit} maxW={menuWidth(ref.current, 16, 160, 240)} pinned={{ id: ALL, label: tr('all') }} items={items}
+          selected={filter} searchPlaceholder={tr('search_category')} emptyText={tr('no_categories_found')} tag="filtermenu"
+          onDismiss={() => setOpen(false)} onPick={id => Ui.setFilter(tabKey, id ?? ALL)} />)}
     </span>
+  )
+}
+
+/** Kopje boven een groep in een menu (Categorieën, Mappen). */
+function MenuHeading({ text }: { text: string }) {
+  return <div role="presentation" class="menu-heading">{text}</div>
+}
+
+/** Regel met een vinkje dat aan en uit kan (meervoudige keuze). [lead] = icoon links. */
+function CheckRow({ label, lead, checked, onClick, testId }: { label: string; lead?: ComponentChildren; checked: boolean; onClick: () => void; testId?: string }) {
+  return (
+    <button type="button" role="menuitemcheckbox" aria-checked={checked} class="menurow" data-testid={testId}
+      style={{ background: checked ? 'var(--sel-tint)' : undefined }} onClick={onClick}>
+      {lead}
+      <span class="menurow-label" style={{ color: 'var(--ink)' }}>{label}</span>
+      <span style={{ paddingLeft: 10, width: 30, flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end' }}>
+        {checked && <SvgPaths paths={CHECK} size={20} color="var(--green)" stroke={2.4} />}
+      </span>
+    </button>
+  )
+}
+
+/**
+ * E (11 dec): één filtermenu voor Habits en Maand. "Alles" bovenaan (groen vinkje als er niets gekozen is), dan Categorieën en
+ * Mappen, elk met meerdere keuzes. Binnen een groep OF, tussen de groepen EN. Een tik werkt meteen en het menu blijft open;
+ * het sluit door erbuiten (of opnieuw op het icoon) te tikken. Vlak, zonder schaduw, zoals de andere menu's.
+ */
+function MultiFilterPopup({ anchor, fit, maxW, onDismiss }: { anchor: Element | null; fit: MenuFit; maxW: number; onDismiss: () => void }) {
+  const db = AppStore.db; const p = usePal()
+  const [query, setQuery] = useState(''); const [closing, close] = useClosing()
+  const f = Ui.habitFilter()
+  const searchable = db.categories.length + db.folders.length > 10; const q = query.trim().toLowerCase()
+  const hit = (label: string) => !searchable || q === '' || label.toLowerCase().includes(q)
+  const cats = db.categories.filter(c => hit(c.name(db.lang)))
+  const folders = db.folders.filter(x => hit(x.name(db.lang)))
+  const none = f.cats.length === 0 && f.folders.length === 0
+  return (
+    <MenuPopup anchor={anchor} up={fit.up} onDismiss={() => close(onDismiss)} closing={closing} testId="filtermenu"
+      style={{ minWidth: 180, maxWidth: maxW, maxHeight: fit.height }}>
+      {searchable && <MenuSearch value={query} placeholder={tr('filter_search')} onValue={setQuery} />}
+      <CheckRow label={tr('all')} checked={none} onClick={() => Ui.clearHabitFilter()} testId="filter-alles" />
+      <MenuDivider />
+      <div class="menu-scroll">
+        {cats.length > 0 && <MenuHeading text={tr('categories')} />}
+        {cats.map(c => <CheckRow key={c.id} label={c.name(db.lang)} checked={f.cats.includes(c.id)} onClick={() => Ui.toggleHabitFilter('cat', c.id)}
+          lead={<span aria-hidden="true" style={{ width: 26, flex: '0 0 auto' }}>{c.icon}</span>} />)}
+        {cats.length > 0 && folders.length > 0 && <MenuDivider />}
+        {folders.length > 0 && <MenuHeading text={tr('filter_folders')} />}
+        {folders.map(x => <CheckRow key={x.id} label={x.name(db.lang)} checked={f.folders.includes(x.id)} onClick={() => Ui.toggleHabitFilter('folder', x.id)}
+          lead={<span aria-hidden="true" style={{ width: 26, flex: '0 0 auto', display: 'flex' }}>
+            <SvgPaths paths={FOLDER} size={18} color="var(--ink)" fill={pastel(x.color, p) ?? 'none'} /></span>} />)}
+        {cats.length === 0 && folders.length === 0 && <div style={{ minHeight: MENU_ROW, padding: '0 14px', display: 'flex', alignItems: 'center', color: 'var(--soft-text)', fontSize: 14 }}>{tr('no_categories_found')}</div>}
+      </div>
+    </MenuPopup>
   )
 }
 

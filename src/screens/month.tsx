@@ -33,7 +33,7 @@ function purgeWithUndo(id: string, name: string): void {
 export function MonthScreen() {
   const p = usePal(); const db = AppStore.db; void Ui.clock
   const [off, setOff] = useState(0)
-  const filter = Ui.filter('month')
+  const filter = Ui.habitFilter(); const filterKey = JSON.stringify(filter)
   const now = todayKey(); const first = addMonthsKey(firstOfMonth(now), off)
   const n = daysInMonth(first); const nowDay = parseKey(now)[2]; const upto = off === 0 ? nowDay : n
 
@@ -56,8 +56,8 @@ export function MonthScreen() {
   // 5.6: tijdens zoeken klappen de gevonden habits tijdelijk uit; hier dichtgetikt = alleen voor deze zoekopdracht
   const [searchClosed, setSearchClosed] = useState<string[]>([])
   useEffect(() => { if (q === '') setSearchClosed([]) }, [q === ''])
-  const seenFilter = useRef(filter)
-  useEffect(() => { if (filter !== seenFilter.current) { seenFilter.current = filter; toTop() } }, [filter])
+  const seenFilter = useRef(filterKey)
+  useEffect(() => { if (filterKey !== seenFilter.current) { seenFilter.current = filterKey; toTop() } }, [filterKey])
   // het toetsenbord opent pas na de focus: daarna nog een keer bovenaan zetten
   useEffect(() => {
     const vv = window.visualViewport; if (!focused || !vv) return
