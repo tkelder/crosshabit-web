@@ -12,21 +12,20 @@ describe('afvinkanimatie (briefing 12)', () => {
     expect(bandDuration(15)).toBe(600)
     expect(bandDuration(40)).toBe(600)
   })
-  it('7. totaal ongeveer 900 ms bij 1 tot 5 rijen en 1100 ms bij 15 of meer', () => {
-    expect(totalDuration(1)).toBe(900); expect(totalDuration(5)).toBe(900); expect(totalDuration(15)).toBe(1100)
+  it('7. totaal: terugtrekken (260 ms) plus band', () => {
+    expect(totalDuration(1)).toBe(660); expect(totalDuration(5)).toBe(660); expect(totalDuration(15)).toBe(860)
   })
-  it('1 en 2. stoot binnen 150 ms, terugtrekken tot 500 ms', () => {
-    expect(DM.STOOT).toBe(150); expect(DM.LEAVE).toBe(500)
+  it('A1 (11 dec): geen stoot, zacht naar achteren in 260 ms (200 tot 300 ms)', () => {
+    expect(DM.STOOT).toBe(0); expect(DM.LEAVE).toBeGreaterThanOrEqual(200); expect(DM.LEAVE).toBeLessThanOrEqual(300)
+    expect(DM.LAND).toBeGreaterThanOrEqual(200); expect(DM.LAND).toBeLessThanOrEqual(300)
   })
-  it('6. landing: fade van 550 tot 850 ms; pop .92 → 1,05 → 1 en eindigt met de band', () => {
-    expect(DM.LEAVE + DM.LAND_DELAY).toBe(550); expect(DM.LEAVE + DM.LAND_DELAY + DM.LAND).toBe(850)
+  it('A1: landing 0,97 → 1 zonder overschot, eindigt met de band', () => {
     for (const d of [400, 600]) {
       const f = landingFrames(d, false)
-      expect(scaleOf(f[0].transform as string)).toBe(0.92)
-      expect(f[1].offset).toBeCloseTo((d - 200) / d)             // pop begint 200 ms voor het einde van de band
-      expect(scaleOf(f[2].transform as string)).toBe(1.05)
+      expect(scaleOf(f[0].transform as string)).toBe(0.97)
+      expect(f[1].offset).toBeCloseTo((d - DM.POP) / d)
       expect(f[f.length - 1]).toMatchObject({ offset: 1, transform: 'none' })
-      for (const k of f) { const s = scaleOf(k.transform as string); expect(s).toBeGreaterThanOrEqual(0.92); expect(s).toBeLessThanOrEqual(1.05) }
+      for (const k of f) { const s = scaleOf(k.transform as string); expect(s).toBeGreaterThanOrEqual(0.97); expect(s).toBeLessThanOrEqual(1) }
     }
   })
   it('10. ongedaan maken: de 4 px gaat mee terug naar 0', () => {

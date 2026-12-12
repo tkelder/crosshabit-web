@@ -242,7 +242,8 @@ function useLift(box: { current: HTMLDivElement | null }, line: { current: HTMLD
 /* ---------------- briefing 12: afvinkanimatie ---------------- */
 
 /** Briefing 12: de tijdlijn (ms). De bandduur hangt af van het aantal rijen dat meebeweegt. Alles instelbaar. */
-export const DM = { STOOT: 150, LEAVE: 500, LAND_DELAY: 50, LAND: 300, BAND_BASE: 400, BAND_STEP: 20, BAND_MAX: 600, BAND_FREE: 5, POP: 200, REDUCED: 200 }
+/** A1 (11 dec): geen stoot of pop meer: zacht naar achteren (0,97) met een cross dissolve, 260 ms ease-out; landen 260 ms ease-in. */
+export const DM = { STOOT: 0, LEAVE: 260, LAND_DELAY: 0, LAND: 260, BAND_BASE: 400, BAND_STEP: 20, BAND_MAX: 600, BAND_FREE: 5, POP: 260, REDUCED: 200, BACK: 0.97 }
 
 /** Duur D van de band: 400 ms bij 1 tot 5 rijen, daarna 20 ms per extra rij, hoogstens 600 ms (bij 15 rijen). */
 export function bandDuration(rows: number): number {
@@ -252,17 +253,15 @@ export function bandDuration(rows: number): number {
 export function totalDuration(rows: number): number { return DM.LEAVE + bandDuration(rows) }
 
 /**
- * Landing en pop van de habit op zijn nieuwe plek, als keyframes over de bandduur [d] (start = begin van de band). Tot d − 200 ms
- * staat hij op 0,92 (onzichtbaar tot de fade begint), dan veert hij via 1,05 naar 1,00 en staat stil als de band stilstaat.
- * [undo]: bij ongedaan maken gaat ook de verschuiving van 4 px terug naar 0.
+ * Landing van de habit op zijn nieuwe plek, als keyframes over de bandduur [d] (start = begin van de band). Hij staat op 0,97 tot
+ * [DM.POP] ms voor het einde en groeit dan met ease-in naar 1, zonder overschot (A1, 11 dec). [undo]: de 4 px gaan mee terug naar 0.
  */
 export function landingFrames(d: number, undo: boolean): Keyframe[] {
   const y = undo ? 'translateY(4px) ' : ''
-  const hold = Math.max(0, (d - DM.POP) / d), peak = Math.max(hold, (d - DM.POP * 0.45) / d)
+  const hold = Math.max(0, (d - DM.POP) / d)
   return [
-    { offset: 0, transform: `${y}scale(0.92)` },
-    { offset: hold, transform: `${y}scale(0.92)`, easing: 'cubic-bezier(0.3, 0, 0.4, 1)' },
-    { offset: peak, transform: 'scale(1.05)', easing: 'cubic-bezier(0.4, 0, 0.6, 1)' },
+    { offset: 0, transform: `${y}scale(${DM.BACK})` },
+    { offset: hold, transform: `${y}scale(${DM.BACK})`, easing: 'ease-in' },
     { offset: 1, transform: 'none' },
   ]
 }
@@ -275,15 +274,14 @@ export function playArrive(el: HTMLElement): void {
   if (typeof el.animate !== 'function') return
   if (reducedMotion()) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DM.REDUCED, easing: 'ease-out' }); return }
   const d = bandDuration(1)
-  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: DM.LAND_DELAY, easing: 'ease-out', fill: 'backwards' })
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: Math.max(0, d - DM.LAND), easing: 'ease-in', fill: 'backwards' })
   el.animate(landingFrames(d, false), { duration: d, fill: 'backwards' })
 }
 
 /**
- * Overgang naar en uit Gedaan (briefing 12). Afvinken: 0–150 ms een stoot (1 → 1,04 → 1), 150–500 ms trekt de rij zich terug
- * (0,92, 4 px omlaag, vervaagt; CSS-klasse row-leave). Dan schuift de band (alle rijen die van plek veranderen, groepskoppen
- * inbegrepen) als één blok met duur D en ease-in-out (FLIP), en landt de habit: fade 550–850 ms en een pop die eindigt als de band
- * stilstaat. Ongedaan maken spiegelt dit (row-leave-undo, zonder stoot). De invoer blijft vrij: animaties lopen naast elkaar, een
+ * Overgang naar en uit Gedaan (briefing 12, A1 van 11 dec). Afvinken: in 260 ms gaat de rij zacht naar achteren (0,97) en vervaagt
+ * (ease-out; CSS-klasse row-leave). Dan schuift de band (alle rijen die van plek veranderen, groepskoppen inbegrepen) als één blok
+ * met duur D en ease-in-out (FLIP), en landt de habit in de laatste 260 ms van de band: fade in en 0,97 → 1 (ease-in), geen pop. Ongedaan maken spiegelt dit (row-leave-undo, zonder stoot). De invoer blijft vrij: animaties lopen naast elkaar, een
  * nieuwe meting gaat uit van wat er op dat moment te zien is. Minder beweging: alleen een fade van 200 ms.
  */
 const DoneMove = {
@@ -369,7 +367,7 @@ const DoneMove = {
     for (const el of arrivals) {
       this.started.add(el)
       const undo = el.classList.contains('row-arrive-undo')
-      this.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: DM.LAND_DELAY, easing: 'ease-out', fill: 'backwards' })
+      this.play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: DM.LAND, delay: Math.max(0, d - DM.LAND), easing: 'ease-in', fill: 'backwards' })
       this.play(el, landingFrames(d, undo), { duration: d, fill: 'backwards' })
     }
     this.settle(d)

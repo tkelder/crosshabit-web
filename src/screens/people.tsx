@@ -100,7 +100,7 @@ function NewPersonCard() {
     const pr = d.addPerson(n, []); d.setPersonNameAndRole(pr.id, n, about.trim())
     d.setPersonEmoji(pr.id, icon ?? DEFAULT_PERSON_ICON)
     JustAddedPerson.id = pr.id; Ui.commit()
-    Ui.fb = tr('0_is_at_the_top_add', n)
+    Ui.fb = tr('person_add_habits_to_0', n)          // A2 (11 dec): toast onderin
     setName(''); setAbout(''); setIcon(null); nameRef.current?.focus()
   }
   return (

@@ -344,19 +344,13 @@ svg { display: block; }
 .btn.btn-danger:active { background: color-mix(in srgb, var(--remove) 14%, transparent); }
 
 /* 5.8 (19): regel die net naar of uit Gedaan is verplaatst */
-/* Briefing 12: terugtrekken in de diepte (500 ms). 0–150 ms een stoot (1 → 1,04 → 1), dan 0,92, 4 px omlaag en weg. De invoer
-   blijft vrij (geen pointer-events: none). De landing en de band regelt today.tsx (Web Animations, duur hangt af van de band). */
-.row-leave { animation: rowLeave 500ms both; transform-origin: 50% 50%; }
-.row-leave-undo { animation: rowLeaveUndo 500ms cubic-bezier(.42, 0, .58, 1) both; transform-origin: 50% 50%; }
+/* A1 (11 dec): zacht naar achteren (1 → 0,97) met een cross dissolve, 260 ms ease-out; geen stoot of schaal omhoog meer.
+   De landing en de band regelt today.tsx (Web Animations). */
+.row-leave { animation: rowLeave 260ms cubic-bezier(0, 0, .2, 1) both; transform-origin: 50% 50%; }
+.row-leave-undo { animation: rowLeaveUndo 260ms cubic-bezier(0, 0, .2, 1) both; transform-origin: 50% 50%; }
 .row-arrive { transform-origin: 50% 50%; }
-/* 5.9 (1.1): schaalpuls 1 → 1,04 → 0,98 → 1 terwijl de regel op zijn plek vervaagt; aankomen: fade en 0,96 → 1 */
-@keyframes rowLeave {
-  0% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
-  15% { opacity: 1; transform: scale(1.04); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
-  30% { opacity: 1; transform: none; animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
-  100% { opacity: 0; transform: translateY(4px) scale(.92); }
-}
-@keyframes rowLeaveUndo { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(.92); } }
+@keyframes rowLeave { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.97); } }
+@keyframes rowLeaveUndo { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(.97); } }
 /* minder beweging: alleen een fade van 200 ms (today.tsx slaat het terugtrekken dan over) */
 @media (prefers-reduced-motion: reduce) { .row-leave, .row-leave-undo { animation: fadeOut 200ms both; } }
 @keyframes fadeOut { to { opacity: 0; } }
