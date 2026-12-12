@@ -129,6 +129,8 @@ export const Json = {
         ...(t.completions.join() !== defaultCompletions(t).join() ? { completions: [...t.completions] } : {}) })),
       // briefing 11: volgorde in Gedaan per dag (alleen als er een is)
       ...(d.doneOrder.size > 0 ? { doneOrder: Object.fromEntries([...d.doneOrder].map(([k, v]) => [k, [...v]])) } : {}),
+      // D (11 dec): probeer-modus van vandaag (één waarde)
+      ...(d.dayOverride != null ? { dayOverride: { date: d.dayOverride.date, personId: d.dayOverride.personId, done: d.dayOverride.done } } : {}),
     }
   },
 
@@ -236,6 +238,19 @@ export const Json = {
     if (order) for (const k of Object.keys(order).filter(k => KEY_RE.test(k)).sort().slice(-DONE_ORDER_DAYS)) {
       const list = (optArray(order, k) ?? []).map(x => toStr(x)).filter(x => /^(h:[^|]{1,80}\|(\d{2}:\d{2})?|t:.{1,80})$/.test(x)).slice(0, 500)
       if (list.length > 0) d.doneOrder.set(k, [...new Set(list)])
+    }
+    // D (11 dec): probeer-modus; kapot of onbekend = negeren
+    const ov = optObject(o, 'dayOverride')
+    if (ov) {
+      const date = optString(ov, 'date'); const pid = (ov as Record<string, unknown>)['personId']; const done = optObject(ov, 'done')
+      if (date != null && KEY_RE.test(date) && (pid === null || (typeof pid === 'string' && d.person(pid) != null))) {
+        const clean: Record<string, string[]> = {}
+        if (done) for (const k of Object.keys(done)) {
+          const v = (done as Record<string, unknown>)[k]
+          if (Array.isArray(v)) { const ids = [...new Set(v.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 120))].slice(0, 200); if (ids.length > 0) clean[k] = ids }
+        }
+        d.dayOverride = { date, personId: (pid as string | null), done: clean }
+      }
     }
     // habits met een persoon als bron worden koppelingen (oude exports)
     d.habits.forEach(h => { if (h.source.startsWith('person:')) { const p = d.person(h.source.substring('person:'.length)); if (p && !p.habitIds.includes(h.id)) p.habitIds.push(h.id) } })

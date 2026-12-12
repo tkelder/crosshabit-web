@@ -13,7 +13,7 @@ import { tr, trn } from '../core/i18n'
 import { today, Days } from '../core/dates'
 import { Planner } from '../core/planner'
 import {
-  Body, CLOCK_PLUS, DayTokens, Feedback, FilterButton, FilterChip, FoldHeader, Gesture, LONG_PRESS_MS, MenuPopup, MenuRow, Muted, SLOP, SvgPaths,
+  Body, CLOCK_PLUS, TheaterIcon, DayTokens, Feedback, FilterButton, FilterChip, FoldHeader, Gesture, LONG_PRESS_MS, MenuPopup, MenuRow, Muted, SLOP, SvgPaths,
   pastel, pickTime, swallowNextClick, usePal, viewportRect,
 } from '../ui'
 import type { DragHandle } from '../ui'
@@ -51,7 +51,7 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   const openTasks = dayTasks.filter(t => !isDoneTask(t))
 
   const toggled = (sl: Slot, nowDone: boolean) => {
-    if (nowDone && date === now) Planner.dismiss(rt, sl.habit.id, sl.time)
+    if (nowDone && date === now && trying == null) Planner.dismiss(rt, sl.habit.id, sl.time)
     DoneMove.moved(date + '|' + sl.id, nowDone)
     const [d, t] = AppStore.dbRaw.progress(date, ALL); const allDone = d === t && t > 0
     Ui.commit()
@@ -59,8 +59,22 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
   }
   const countLabel = date === now ? tr('0_of_1_done_today', done, total) : tr('0_of_1_done', done, total)
   const pausedInfo = db.pausedToday(date)
+  // D (11 dec): probeer-modus van vandaag (alleen op de echte vandaag)
+  const trying = date === now ? db.overridePerson(now) : null
   return (
     <div>
+      {/* D: vaste statusregel zolang je vandaag als iemand anders leeft; "Mijn schema" brengt je meteen terug */}
+      <div role="status" aria-live="polite">
+        {trying && (
+          <div class="ov-bar ov-in" data-testid="leef-als-balk">
+            <TheaterIcon size={20} />
+            <span class="ov-bar-text">{tr('ov_on_0', trying.name(db.lang))}</span>
+            <button type="button" class="ov-bar-btn" data-testid="mijn-schema" onClick={() => {
+              AppStore.dbRaw.endOverride(); Ui.commit(); void Ui.toast(tr('ov_toast_off'))
+            }}>{tr('ov_my_schedule') + ' ↩'}</button>
+          </div>
+        )}
+      </div>
       {/* briefing 7: regel boven de voortgangsbalk als er vandaag habits van een gepauzeerde categorie verborgen zijn */}
       {pausedInfo && (
         <button type="button" class="paused-line" data-testid="pauze-regel" onClick={() => { Ui.goto = 'categorieen' }}>
@@ -90,12 +104,20 @@ export function TodayScreen({ onAllDone }: { onAllDone: () => void }) {
         <Muted text={!db.habits.some(h => h.active) ? tr('no_habits_planned_yet_pick_habits') : date === now ? tr('no_habits_planned_for_today') : tr('no_habits_planned_for_this_day')}
           size={15} style={{ padding: '12px 4px' }} />
       )}
+      <div key={trying ? 'p:' + trying.id : 'eigen'} class={OvSwitch.seen(trying?.id ?? null) ? undefined : 'ov-in'}>
       <TodayList parts={open} full={parts} done={doneSlots} doneTasks={doneTasks} openTasks={openTasks} allTasks={dayTasks} date={date} canCheck={!future}
-        toggled={toggled} taskToggled={(t, d) => { DoneMove.moved(date + '|task:' + t.id, d); Ui.commit() }} showTasks={date >= now} />
+        toggled={toggled} taskToggled={(t, d) => { DoneMove.moved(date + '|task:' + t.id, d); Ui.commit() }} showTasks={date >= now} readOnly={trying != null} />
+      </div>
       {/* 5.5: de uitleg staat er alleen tijdens de eerste 5 keer dat de app wordt geopend */}
       {AppStore.introThisOpening && <Muted text={tr('tap_a_header_to_fold_or')} size={11} style={{ paddingTop: 6 }} />}
     </div>
   )
+}
+
+/** D: zachte overgang alleen als de weergave echt wisselt (niet bij het openen van het scherm). */
+const OvSwitch = {
+  last: undefined as string | null | undefined,
+  seen(id: string | null): boolean { const first = OvSwitch.last === undefined; const same = OvSwitch.last === id; OvSwitch.last = id; return first || same },
 }
 
 /* ---------------- voortgangsbalk ---------------- */
@@ -401,9 +423,11 @@ const DoneMove = {
  * Drie blokken in de volgorde van settings.blocks. Een heel blok verplaats je door het kader met tijden of de kop lang in te drukken;
  * habits zonder tijd en taken versleep je los binnen hun blok. Een lijntje in de accentkleur toont de neerzetplek.
  */
-function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, canCheck, toggled, taskToggled, showTasks }: {
+function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, canCheck, toggled, taskToggled, showTasks, readOnly = false }: {
   parts: TodayParts; full: TodayParts; done: Slot[]; doneTasks: Task[]; openTasks: Task[]; allTasks: Task[]; date: string; canCheck: boolean
-  toggled: (sl: Slot, nowDone: boolean) => void; taskToggled: (t: Task, nowDone: boolean) => void; showTasks: boolean }) {
+  toggled: (sl: Slot, nowDone: boolean) => void; taskToggled: (t: Task, nowDone: boolean) => void; showTasks: boolean
+  /** D: habits van een persoon in de probeer-modus: alleen afvinken (niet slepen, geen tijd wijzigen). */
+  readOnly?: boolean }) {
   const db = AppStore.db; const p = usePal()
   const box = useRef<HTMLDivElement>(null); const line = useRef<HTMLDivElement>(null)
   // vaste buitenkant (gemeten) en de meeschuivende binnenlaag van regels ("task:id" of slot-id) en blokken
@@ -471,12 +495,12 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
     }
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(untimedIds, k), drop: to => { if (to !== i) place(to) } }))
     return (
-      <div key={k} ref={reg(rows, k)} data-flip={k} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
+      <div key={k} ref={reg(rows, k)} data-flip={k} {...(readOnly ? {} : h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
         <div ref={reg(rowIn, k)} class={DoneMove.cls(date, sl)} style={{ paddingBottom: 6 }}>
-          <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={untimedSlot} onToggled={d => toggled(sl, d)} />
+          <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={untimedSlot} onToggled={d => toggled(sl, d)} readOnly={readOnly} />
         </div>
-        {i > 0 && <button type="button" class="sr" onClick={() => place(i - 1)}>{tr('move_up') + ': ' + sl.habit.name(db.lang)}</button>}
-        {i < parts.untimed.length - 1 && <button type="button" class="sr" onClick={() => place(i + 1)}>{tr('move_down') + ': ' + sl.habit.name(db.lang)}</button>}
+        {!readOnly && i > 0 && <button type="button" class="sr" onClick={() => place(i - 1)}>{tr('move_up') + ': ' + sl.habit.name(db.lang)}</button>}
+        {!readOnly && i < parts.untimed.length - 1 && <button type="button" class="sr" onClick={() => place(i + 1)}>{tr('move_down') + ': ' + sl.habit.name(db.lang)}</button>}
       </div>
     )
   }
@@ -503,12 +527,13 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
   const DoneItem = (kind: 'h' | 't', k: string, i: number, count: number, name: string, child: VNode, cls: string | undefined) => {
     const ids = kind === 'h' ? done.map(s => 'done:' + s.id) : doneTasks.map(t => 'done:task:' + t.id)
     const place = (to: number) => { placeDone(kind, i, to); Feedback.haptic() }
+    const fixed = readOnly && kind === 'h'         // D: persoon-habits in Gedaan staan vast
     const h = handle(k, () => ({ rect: () => rect(rows.current, k), inner: () => rowIn.current.get(k) ?? null, calc: () => dropIn(ids, k), drop: to => { if (to !== i) place(to) } }))
     return (
-      <div key={k} ref={reg(rows, k)} data-flip={k} {...(h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
+      <div key={k} ref={reg(rows, k)} data-flip={k} {...(fixed ? {} : h as JSX.HTMLAttributes<HTMLDivElement>)} style={{ position: 'relative', zIndex: dragId === k ? 1 : undefined }}>
         <div ref={reg(rowIn, k)} class={cls} style={{ paddingBottom: 6 }}>{child}</div>
-        {i > 0 && <button type="button" class="sr" onClick={() => place(i - 1)}>{tr('move_up') + ': ' + name}</button>}
-        {i < count - 1 && <button type="button" class="sr" onClick={() => place(i + 1)}>{tr('move_down') + ': ' + name}</button>}
+        {!fixed && i > 0 && <button type="button" class="sr" onClick={() => place(i - 1)}>{tr('move_up') + ': ' + name}</button>}
+        {!fixed && i < count - 1 && <button type="button" class="sr" onClick={() => place(i + 1)}>{tr('move_down') + ': ' + name}</button>}
       </div>
     )
   }
@@ -548,7 +573,7 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
                       <div key={sl.id} data-flip={sl.id}>
                         {i > 0 && <div style={{ margin: '0 12px', height: 0.5, background: 'var(--line)' }} />}
                         <div class={DoneMove.cls(date, sl)}>
-                          <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} />
+                          <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed={false} iconSlot={timedSlot} onToggled={d => toggled(sl, d)} readOnly={readOnly} />
                         </div>
                       </div>
                     ))}
@@ -585,7 +610,7 @@ function TodayList({ parts, full, done, doneTasks, openTasks, allTasks, date, ca
                 {open && n > 0 && (
                   <div role="group" aria-label={tr('done_group')}>
                     {done.map((sl, i) => DoneItem('h', 'done:' + sl.id, i, done.length, sl.habit.name(db.lang), (
-                      <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={done.some(s => !!s.habit.icon)} onToggled={d => toggled(sl, d)} />
+                      <TodayCard slot={sl} screenDate={date} canCheck={canCheck} framed iconSlot={done.some(s => !!s.habit.icon)} onToggled={d => toggled(sl, d)} readOnly={readOnly} />
                     ), DoneMove.cls(date, sl)))}
                     {doneTasks.map((t, i) => DoneItem('t', 'done:task:' + t.id, i, doneTasks.length, t.text, (
                       <DoneTaskCard t={t} date={date} now={now} onToggled={d => taskToggled(t, d)} />
@@ -644,7 +669,7 @@ function alphaHex(hex: string, a: number): string {
 
 /* ---------------- één habitregel ---------------- */
 
-function TodayCard({ slot, screenDate, canCheck, framed, iconSlot, onToggled }: { slot: Slot; screenDate: string; canCheck: boolean; framed: boolean; iconSlot: boolean; onToggled: (nowDone: boolean) => void }) {
+function TodayCard({ slot, screenDate, canCheck, framed, iconSlot, onToggled, readOnly = false }: { slot: Slot; screenDate: string; canCheck: boolean; framed: boolean; iconSlot: boolean; onToggled: (nowDone: boolean) => void; readOnly?: boolean }) {
   const db = AppStore.db; const p = usePal()
   const date = slot.dateOn(screenDate)          // 5.6: een regel van gisteren na middernacht hoort bij gisteren
   const h = slot.habit; const time = slot.time
@@ -658,7 +683,7 @@ function TodayCard({ slot, screenDate, canCheck, framed, iconSlot, onToggled }: 
   let middle: VNode
   if (time != null) {
     // tijdstip rechts; vandaag en later direct tikbaar: de tijdkiezer verandert alleen de tijd van deze dag (Habits blijft gelijk)
-    const canEdit = screenDate >= today()
+    const canEdit = screenDate >= today() && !readOnly
     const label = tr('change_time_0', shownTime) + (moved ? tr('usually_0', time) : '')
     const text = (
       <span style={{ color: moved ? 'var(--chip-text)' : current ? 'var(--ink)' : 'var(--muted)', fontSize: d.timeSp, fontWeight: current ? 700 : moved ? 600 : 400, lineHeight: `${d.timeSp * 1.4}px` }}>{shownTime}</span>
@@ -667,6 +692,8 @@ function TodayCard({ slot, screenDate, canCheck, framed, iconSlot, onToggled }: 
       ? <button type="button" class="dtime" aria-label={label} aria-description={tr('change')}
           onClick={() => pickTime(shownTime, tm => { AppStore.dbRaw.setDayTime(date, h.id, time, tm); Planner.clearSlot(AppStore.rt, h.id, time, date); Ui.commit() })}>{text}</button>
       : <span class="dtime" role={moved ? 'img' : undefined} aria-label={moved ? tr('time_0_usually_1', shownTime, time) : undefined}>{text}</span>
+  } else if (readOnly) {
+    middle = <span />                                  // D: persoon-habit zonder tijd: niets om te kiezen
   } else {
     // zonder tijdstip: klein klokje met plus op de plek van de tijd; een tik opent de tijdkiezer
     middle = (

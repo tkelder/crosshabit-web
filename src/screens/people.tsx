@@ -14,8 +14,9 @@ import { planLabel } from '../core/labels'
 import { DEFAULT_PERSON_ICON } from '../core/content'
 import {
   Body, Btn, DeviceHints, EmojiButton, HabitRow, Legend, Muted, ReorderColumn, SearchField, SortIcon, SvgPaths, SwipeCard,
-  TextField, CHECK, scrollElementToTop, useEscape,
+  TextField, CHECK, TheaterIcon, scrollElementToTop, useEscape,
 } from '../ui'
+import { today } from '../core/dates'
 import { playArrive } from './today'
 import type { DragHandle } from '../ui'
 import { LibraryToggle } from './people-library'
@@ -178,6 +179,8 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
   person: Person; isOpen: boolean; isEditing: boolean; handle?: DragHandle; onToggle: () => void; onEdit: () => void; onEditDone: () => void; onDelete: () => void }) {
   const db = AppStore.db; const name = person.name(db.lang); const about = person.about(db.lang); const emoji = person.emoji()
   const habits = person.habitIds.map(id => db.habit(id)).filter((h): h is Habit => h != null)
+  // D (11 dec): deze persoon wordt vandaag uitgeprobeerd (altijd de echte vandaag)
+  const trying = db.overridePerson(today())?.id === person.id
   return (
     <div data-testid="persoon-kaart" style={{ width: '100%', marginBottom: 10, borderRadius: 14, background: 'var(--surface)', border: '1px solid var(--line)', overflow: 'hidden' }}>
       {isEditing
@@ -192,7 +195,7 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
             {/* de hele kop is aan te tikken; de schermlezer krijgt de knop (met uitgeklapt/ingeklapt) op naam en rol, los van de icoonknop */}
             <div {...(handle as JSX.HTMLAttributes<HTMLDivElement>)} data-testid="persoon-kop" onClick={onToggle}
               class="row" style={{ width: '100%', background: 'var(--surface)', padding: '8px 6px', cursor: 'pointer', WebkitTapHighlightColor: 'transparent', ...handle?.style }}>
-              <span onClick={e => e.stopPropagation()} style={{ display: 'flex', flex: '0 0 auto' }}>
+              <span onClick={e => e.stopPropagation()} class={trying ? 'ov-ring' : undefined} style={{ display: 'flex', flex: '0 0 auto', borderRadius: '50%' }}>
                 <EmojiButton emoji={emoji} fallback={DEFAULT_PERSON_ICON} description={emoji === '' ? tr('choose_icon_for_0', name) : tr('icon_0', emoji)} size={40} clearable
                   onPick={e => { db.setPersonEmoji(person.id, e); Ui.commit() }} />
               </span>
@@ -202,6 +205,7 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
                   <Body text={name} size={17} weight={700} />
                   {about !== '' && <Muted text={about} size={13} />}
                 </div>
+                {trying && <span class="ov-mode" data-testid="persoon-modus" title={tr('ov_mode_0', name)}>{tr('ov_mode_0', name.trim().split(/\s+/)[0] ?? name)}</span>}
                 {/* ▴/▾ (16sp in Roboto is een klein driehoekje; het weblettertype tekent hem groter, dus kleiner gezet) */}
                 <span aria-hidden="true" style={{ color: 'var(--muted)', fontSize: 11, lineHeight: '16px', paddingRight: 8, flex: '0 0 auto' }}>{isOpen ? '▴' : '▾'}</span>
               </div>
@@ -212,7 +216,11 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
         <>
           <div style={{ width: '100%', height: 1, background: 'var(--line)' }} />{/* dun lijntje: alleen de kop is horizontaal veegbaar */}
           <div style={{ padding: '8px 12px 12px' }}>
-            <Legend text={tr('habits')} />
+            {/* D: de pil staat rechts op de regel "Habits" (de kaart wordt er niet hoger van) */}
+            <div class="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <Legend text={tr('habits')} />
+              {habits.length > 0 && <TryPill person={person} on={trying} />}
+            </div>
             <ReorderColumn items={habits} keyOf={h => h.id} onMove={(from, to) => { AppStore.dbRaw.movePersonHabit(person.id, from, to); Ui.commit() }}
               render={(h, _d, dragHandle) => (
                 // veeg → bewerken, ← verwijderen (met Ongedaan maken); een kopie in Habits blijft gewoon staan. Lang indrukken = slepen
@@ -230,6 +238,33 @@ function PersonCard({ person, isOpen, isEditing, handle, onToggle, onEdit, onEdi
         </>
       )}</Expand>
     </div>
+  )
+}
+
+/**
+ * D (11 dec): "Leef vandaag als...". Aan: vandaag het schema van deze persoon in Dag (de vorige persoon gaat uit). Nog eens tikken: terug
+ * naar het eigen schema. Beide labels staan in dezelfde rastercel, zodat de pil bij wisselen niet van breedte verandert.
+ */
+function TryPill({ person, on }: { person: Person; on: boolean }) {
+  const name = person.name(AppStore.db.lang)
+  const flip = (e: Event) => {
+    e.stopPropagation()
+    const d = AppStore.dbRaw
+    if (on) { d.endOverride(); Ui.commit(); void Ui.toast(tr('ov_toast_off')); return }
+    const prev = d.startOverride(person.id, today()); Ui.commit()
+    void Ui.toast(tr('ov_toast_on_0', name), tr('undo')).then(undo => { if (undo) { AppStore.dbRaw.restoreOverride(prev); Ui.commit() } })
+  }
+  return (
+    <button type="button" class={'ov-pill' + (on ? ' on' : '')} aria-pressed={on} aria-label={on ? tr('ov_off_0', name) : tr('ov_on_0', name)}
+      data-testid="leef-als" onClick={flip}>
+      <span class="ov-pill-in">
+        {on ? <SvgPaths paths={CHECK} size={18} color="currentColor" stroke={2.4} /> : <TheaterIcon size={18} />}
+        <span class="ov-pill-labels">
+          <span style={{ visibility: on ? 'hidden' : undefined }}>{tr('ov_pill_off')}</span>
+          <span style={{ visibility: on ? undefined : 'hidden' }}>{tr('ov_pill_on')}</span>
+        </span>
+      </span>
+    </button>
   )
 }
 

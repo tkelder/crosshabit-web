@@ -112,7 +112,9 @@ export const AppStore = {
   },
   /** Nieuwe dag? Open to-do's van eerdere dagen schuiven door naar vandaag (G1, idempotent). Ook: de klok tikt (Ui.clock). */
   dayCheck(): void {
-    if (_db.rollTasks(today()) > 0) { AppStore.save(); AppStore.bump() }
+    const t = today(); let changed = _db.rollTasks(t) > 0
+    if (_db.expireOverride(t)) changed = true                     // D: na middernacht (of persoon weg) terug naar het eigen schema
+    if (changed) { AppStore.save(); AppStore.bump() }
     Ui.clock++
   },
   /** Alleen voor tests: opnieuw laden uit [store] (standaard een lege geheugenopslag). */

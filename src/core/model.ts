@@ -407,6 +407,9 @@ export class Folder {
 }
 
 /** Regels van Dag in twee habitblokken: zonder tijd (eigen volgorde) en met tijd (op tijd). */
+/** D (11 dec): probeer-modus voor één dag. [personId] null = eigen schema; [done] = persoonId -> afgevinkte habit-ids. */
+export interface DayOverride { date: string; personId: string | null; done: Record<string, string[]> }
+
 export class TodayParts {
   readonly untimed: Slot[]; readonly timed: Slot[]
   constructor(untimed: Slot[], timed: Slot[]) { this.untimed = untimed; this.timed = timed }
@@ -452,6 +455,11 @@ export class Db {
    * komt bovenaan; slepen binnen Gedaan verandert de volgorde. Alleen de laatste [DONE_ORDER_DAYS] dagen worden bewaard.
    */
   doneOrder: Map<string, string[]> = new Map()
+  /**
+   * D (11 dec) "Leef vandaag als": de enige opgeslagen waarde van deze functie. Geldt alleen op [DayOverride.date]; daarna vervalt hij.
+   * Tijdelijke vinkjes staan alleen in [DayOverride.done] en komen nooit in checks, Maand of statistieken.
+   */
+  dayOverride: DayOverride | null = null
 
   folder(id: string | null | undefined): Folder | undefined { return this.folders.find(f => f.id === id) }
   get lang(): string { return this.settings.lang }
@@ -676,10 +684,54 @@ export class Db {
 
   /** Afgevinkt op deze dag en dit tijdstip (weggelaten: het eerste tijdstip van de habit). */
   isChecked(habitId: string, date: string, time: string | null | undefined = this.habit(habitId)?.time): boolean {
+    const p = this.overridePerson(date)
+    if (p != null && p.habitIds.includes(habitId)) return (this.dayOverride!.done[p.id] ?? []).includes(this.overrideKey(habitId, time))
     return this.checks.has(checkKey(date, habitId, time))
+  }
+
+  /* ---------------- D (11 dec): "Leef vandaag als" ---------------- */
+
+  /** De persoon die op [date] wordt uitgeprobeerd (met minstens één habit), of null. */
+  overridePerson(date: string): Person | null {
+    const o = this.dayOverride; if (o == null || o.personId == null || o.date !== date) return null
+    const p = this.person(o.personId); return p != null && this.personHabits(p).length > 0 ? p : null
+  }
+  personHabits(p: Person): Habit[] { return p.habitIds.map(id => this.habit(id)).filter((h): h is Habit => h != null) }
+  /** Vinkje-sleutel: de habit-id; bij meer tijdstippen per tijdstip ("id@07:00"). */
+  private overrideKey(habitId: string, time: string | null | undefined): string {
+    const h = this.habit(habitId); return h != null && h.times.length > 1 && time != null ? `${habitId}@${time}` : habitId
+  }
+  /** Probeer [personId] vandaag. Geeft de vorige stand terug (voor Ongedaan maken). */
+  startOverride(personId: string, today: string): DayOverride | null {
+    const prev = this.copyOverride()
+    const o = this.dayOverride
+    this.dayOverride = o != null && o.date === today ? { date: today, personId, done: o.done } : { date: today, personId, done: {} }
+    return prev
+  }
+  /** Terug naar het eigen schema; de tijdelijke vinkjes van vandaag blijven bewaard. */
+  endOverride(): DayOverride | null {
+    const prev = this.copyOverride(); if (this.dayOverride != null) this.dayOverride = { ...this.dayOverride, personId: null }
+    return prev
+  }
+  restoreOverride(prev: DayOverride | null): void { this.dayOverride = prev == null ? null : { ...prev, done: { ...prev.done } } }
+  private copyOverride(): DayOverride | null {
+    const o = this.dayOverride; return o == null ? null : { date: o.date, personId: o.personId, done: Object.fromEntries(Object.entries(o.done).map(([k, v]) => [k, [...v]])) }
+  }
+  /** Na middernacht of als de persoon weg is: stil wissen. Geeft true als er iets veranderde. */
+  expireOverride(today: string): boolean {
+    const o = this.dayOverride; if (o == null) return false
+    if (o.date !== today || (o.personId != null && this.person(o.personId) == null)) { this.dayOverride = null; return true }
+    return false
   }
   /** Regels van Dag (één per tijdstip) in twee habitblokken; de volgorde van de blokken staat in settings.blocks. */
   todayParts(date: string, filter: string = ALL): TodayParts {
+    // D: probeer-modus: alle habits van de persoon, ongeacht weekdag; zonder tijd = ongepland
+    const op = this.overridePerson(date)
+    if (op != null) {
+      const hs = this.personHabits(op).filter(h => filter === ALL || h.categoryId === filter)
+      const slots = hs.flatMap(h => (h.times.length ? h.times : [null]).map(t => new Slot(h, t)))
+      return new TodayParts(slots.filter(s => s.time == null), sortedBy(slots.filter(s => s.time != null), s => s.time ?? ''))
+    }
     const base = this.planned(date, filter).flatMap(h => {
       const scheduled = this.scheduledOn(h, date)
       let ts: (string | null)[]
@@ -904,6 +956,13 @@ export class Db {
   }
   /** Afvinken of terugdraaien, per tijdstip. Wijzigt nooit de habit zelf. */
   toggleCheck(habitId: string, date: string, time: string | null | undefined = this.habit(habitId)?.time): boolean {
+    // D: in de probeer-modus alleen het tijdelijke vinkje (geen check, geen Gedaan-volgorde)
+    const p = this.overridePerson(date)
+    if (p != null && p.habitIds.includes(habitId)) {
+      const o = this.dayOverride!; const key = this.overrideKey(habitId, time); const l = o.done[p.id] ?? []
+      const on = !l.includes(key); o.done = { ...o.done, [p.id]: on ? [...l, key] : l.filter(x => x !== key) }
+      return on
+    }
     const k = checkKey(date, habitId, time)
     if (this.checks.delete(k)) { this.noteDone(date, doneKeyHabit(habitId, time ?? null), false); return false }
     const h = this.habit(habitId); if (!h) return false
@@ -1379,6 +1438,7 @@ export class Db {
   deletePerson(id: string): RemovedPerson | null {
     const i = this.persons.findIndex(p => p.id === id); if (i < 0) return null
     const k = this.persons[i].key; if (k != null) this.settings.removedPeople.add(k)     // 5.4: een standaardpersoon blijft weg
+    if (this.dayOverride?.personId === id) this.dayOverride = null                         // D: probeer-modus stil wissen
     return new RemovedPerson(i, this.persons.splice(i, 1)[0])                              // habits blijven bestaan
   }
   undoDeletePerson(r: RemovedPerson): void {
