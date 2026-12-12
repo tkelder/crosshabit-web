@@ -499,6 +499,8 @@ svg { display: block; }
 .sgroup.danger { margin-top: 24px; }
 .sgroup.danger .sgroup-title { color: var(--remove); }
 .scard + .scard { margin-top: 0; }
+.scard-merged > .scard { border: 0; background: none; border-radius: 0; padding: 0 !important; margin: 0 0 20px; }
+.scard-merged > .scard:last-child { margin-bottom: 0; }
 
 /*
  * Briefing 16: compacte kalender in Maand: cellen van 26 × 24 px met 3 px ruimte, cijfers 0,75rem, weekdagen 10 px.

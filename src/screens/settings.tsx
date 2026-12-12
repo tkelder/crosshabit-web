@@ -23,7 +23,8 @@ export function SettingsScreen() {
   // briefing 8: vaste volgorde in groepen; elke groepskop is een kop (h2), de kaarten eronder h3
   return (
     <>
-      <h1 class="settings-title">{tr('settings')}</h1>
+      {/* U3 (11 dec): geen zichtbare dubbele titel (het tandwiel staat al aan); de kop blijft voor de schermlezer */}
+      <h1 class="sr">{tr('settings')}</h1>
       <Group title={tr('settings_group_language')} testId="groep-taal">
         <SCard>
           <LanguageDropdown row current={AppStore.db.lang} onPick={l => { AppStore.db.setLang(l); Ui.commit() }} />
@@ -31,9 +32,12 @@ export function SettingsScreen() {
       </Group>
       <Group title={tr('settings_group_appearance')} testId="groep-weergave"><AppearanceCard /></Group>
       <Group title={tr('settings_group_day')} testId="groep-dag">
-        <DayPlannerCard />
-        <FontCard />
-        <SoundCard />
+        {/* U4 (11 dec): Dag is één kaart; Dagplanning, Lettertype en Geluid staan erin zonder scheiding */}
+        <div class="scard scard-merged">
+          <DayPlannerCard />
+          <FontCard />
+          <SoundCard />
+        </div>
       </Group>
       <Group title={tr('settings_group_habits')} testId="groep-habits"><CategoriesCard /></Group>
       <Group title={tr('settings_group_notifications')} testId="groep-meldingen">
